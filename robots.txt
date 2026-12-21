@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# Adicionar a linha Sitemap quando o domínio oficial estiver confirmado.
