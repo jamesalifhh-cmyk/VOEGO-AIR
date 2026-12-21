@@ -90,7 +90,7 @@
 const menu=document.querySelector('.menu'),nav=document.querySelector('.navlinks');
 menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'×':'☰';});
 nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.textContent='☰';}));
-const filters=[...document.querySelectorAll('.filter')],cards=[...document.querySelectorAll('#offerCards .card')],empty=document.querySelector('#emptyState');
-filters.forEach(button=>button.addEventListener('click',()=>{filters.forEach(b=>b.classList.remove('active'));button.classList.add('active');const value=button.dataset.filter;let count=0;cards.forEach(card=>{const show=value==='todos'||card.dataset.category===value;card.hidden=!show;if(show)count++;});empty.style.display=count?'none':'block';}));
+const filters=[...document.querySelectorAll('.filter')],empty=document.querySelector('#emptyState');
+filters.forEach(button=>button.addEventListener('click',()=>{filters.forEach(b=>b.classList.remove('active'));button.classList.add('active');const value=button.dataset.filter;let count=0;document.querySelectorAll('#offerCards .card').forEach(card=>{const show=value==='todos'||card.dataset.category===value;card.hidden=!show;if(show)count++;});empty.style.display=count?'none':'block';}));
 </script>
 </body></html>
