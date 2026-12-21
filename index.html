@@ -12,6 +12,18 @@
 @media(max-width:850px){.navlinks{display:none;position:absolute;top:76px;left:0;right:0;padding:20px 25px;background:white;box-shadow:var(--shadow);flex-direction:column;align-items:flex-start}.navlinks.open{display:flex}.menu{display:block}.nav>.btn{display:none}.categories{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr;gap:25px}.split img{height:300px}.footgrid{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.wrap{width:calc(100% - 30px)}.hero{padding:76px 0}.section{padding:55px 0}.sectionhead{display:block}.sectionhead p{margin-top:10px}.categories,.cards,.steps,.footgrid{grid-template-columns:1fr}.banner{display:block;padding:27px}.banner .btn{margin-top:18px}.brand{font-size:21px}.card img{height:205px}}
 </style>
+
+<!-- Sentry: monitoramento de erros e desempenho (ambiente de testes) -->
+<script src="https://browser.sentry-cdn.com/11.28.0/bundle.tracing.min.js" integrity="sha384-ZzQEfXQyMjFS0KUbLHkxAZS7WUhafSBjmhKYb/ytNZEHVmjFunTpMlY1PBU//sej" crossorigin="anonymous"></script>
+<script>
+  Sentry.init({
+    dsn: "https://859150b3d228f7403690625ae3207cc4@o4512638708088832.ingest.de.sentry.io/4512639115526224",
+    environment: "preview",
+    sendDefaultPii: false,
+    integrations: [Sentry.browserTracingIntegration()],
+    tracesSampleRate: 0.05
+  });
+</script>
 </head>
 <body>
 <div class="topline">INSPIRAÇÃO • PLANEJAMENTO • OPORTUNIDADES DE VIAGEM</div>
