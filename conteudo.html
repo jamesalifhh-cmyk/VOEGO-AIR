@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102b3a"><meta name="description" content="Guias e destinos selecionados pela VOEGO AIR."><title>Conteúdo | VOEGO AIR</title>
+<style>
+:root{--navy:#102b3a;--orange:#e99a4b;--ink:#20313a;--muted:#68777d;--line:#e4e8e8}*{box-sizing:border-box}body{margin:0;font:16px/1.75 system-ui,Arial;color:var(--ink);background:#f7f6f2}.top{background:var(--navy);color:white;padding:18px 24px}.top a{color:white;text-decoration:none;font-weight:900;letter-spacing:.08em}.wrap{width:min(850px,calc(100% - 30px));margin:35px auto;background:white;border-radius:14px;padding:clamp(22px,5vw,48px);box-shadow:0 15px 45px #102b3a12}.eyebrow{color:#ad652b;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:900}h1{color:var(--navy);font-size:clamp(30px,5vw,46px);line-height:1.15;margin:12px 0}#cover{width:100%;max-height:400px;object-fit:cover;border-radius:10px;margin:18px 0}#body{white-space:pre-wrap}.muted{color:var(--muted);font-size:13px}.back{color:#a85f25;font-weight:850;text-decoration:none}.state{padding:18px;background:#fff5e9;border-radius:8px;color:#71451f}
+</style></head><body><header class="top"><a href="index.html">✈ VOEGO AIR</a></header><main class="wrap"><a class="back" href="index.html">← Voltar ao site</a><p class="eyebrow" id="kind">Conteúdo VOEGO</p><h1 id="title">Carregando…</h1><p class="muted" id="meta"></p><img id="cover" hidden alt=""><div id="body"><p class="state">Buscando conteúdo…</p></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const db=window.supabase.createClient("https://iktcdnqwpkurwnmodfqc.supabase.co","sb_publishable_yEMc7WC5Hb6bdzMFjWqJqg_DLbudlu9");
+const params=new URLSearchParams(location.search),kind=params.get('tipo'),slug=params.get('slug');
+const title=document.querySelector('#title'),body=document.querySelector('#body'),cover=document.querySelector('#cover'),meta=document.querySelector('#meta');
+(async()=>{
+ if(!slug||!['artigo','destino'].includes(kind)){title.textContent='Conteúdo não encontrado';body.textContent='O endereço informado não é válido.';return;}
+ const table=kind==='artigo'?'articles':'destinations';
+ const {data,error}=await db.from(table).select('*').eq('slug',slug).eq('status','published').maybeSingle();
+ if(error||!data){title.textContent='Conteúdo indisponível';body.textContent='Este conteúdo pode ter sido removido ou ainda não foi publicado.';return;}
+ document.title=data.title+' | VOEGO AIR';title.textContent=data.title;
+ document.querySelector('#kind').textContent=kind==='artigo'?(data.category||'Guia de viagem'):[data.region,data.country].filter(Boolean).join(' · ')||'Destino';
+ meta.textContent=kind==='artigo'?(data.reading_minutes+' min de leitura'):[data.budget_label].filter(Boolean).join('');
+ const image=kind==='artigo'?data.cover_image:data.cover_image;
+ if(image&&/^https:\/\//i.test(image)){cover.src=image;cover.hidden=false;}
+ body.textContent=kind==='artigo'?(data.body||data.excerpt):(data.description||data.summary);
+})();
+</script></body></html>
