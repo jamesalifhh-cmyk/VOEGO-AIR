@@ -3,115 +3,93 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="VOEGO AIR: inspiração, guias e oportunidades para planejar sua próxima viagem gastando melhor.">
+<meta name="description" content="VOEGO AIR: descubra destinos, compare opções e planeje viagens com mais informação e economia.">
 <meta name="theme-color" content="#102b3a">
-<title>VOEGO AIR — Planeje • Reserve • Viaje</title>
+<title>VOEGO AIR — Viaje melhor, planeje com inteligência</title>
 <style>
-:root{--navy:#102b3a;--navy2:#173e50;--orange:#e58a32;--cream:#f7f8f8;--ink:#172a33;--muted:#63747b;--white:#fff;--line:#e4e9eb;--shadow:0 16px 40px rgba(16,43,58,.10)}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.6}a{color:inherit;text-decoration:none}.wrap{width:min(1160px,calc(100% - 40px));margin:auto}.top{background:var(--navy);color:#dce7eb;font-size:12px;text-align:center;padding:8px}.header{position:sticky;top:0;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);z-index:5;border-bottom:1px solid var(--line)}.nav{height:78px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:.06em;color:var(--navy);font-size:25px}.brand small{display:block;color:var(--orange);font-size:11px;letter-spacing:.25em;text-align:right;margin-top:-7px}.mark{width:43px;height:43px;border:2px solid var(--navy);border-radius:50%;display:grid;place-items:center;color:var(--orange);font-size:23px}.links{display:flex;gap:22px;align-items:center;font-size:13px;font-weight:700;color:#40535c}.links a:hover{color:var(--orange)}.menu{display:none;background:none;border:0;font-size:25px;color:var(--navy)}.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 19px;border-radius:7px;background:var(--orange);color:#fff;font-weight:800;font-size:13px;border:0;cursor:pointer;transition:.2s}.btn:hover{transform:translateY(-2px);filter:brightness(.96)}.btn.outline{background:transparent;border:1px solid #cbd6da;color:var(--navy)}.hero{background:linear-gradient(110deg,rgba(10,35,49,.94),rgba(16,43,58,.72)),url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2000&q=85') center/cover;color:white;padding:100px 0 92px}.eyebrow{color:#f2a653;text-transform:uppercase;letter-spacing:.18em;font-size:11px;font-weight:900}.hero h1{font-size:clamp(38px,6vw,66px);line-height:1.05;max-width:700px;margin:18px 0}.hero p{font-size:17px;color:#e2eaed;max-width:570px;margin-bottom:28px}.hero-actions{display:flex;gap:12px;flex-wrap:wrap}.hero .outline{border-color:#91a8b2;color:#fff}.section{padding:74px 0}.soft{background:var(--cream)}.section-head{display:flex;justify-content:space-between;align-items:end;gap:25px;margin-bottom:30px}.section h2{font-size:clamp(27px,4vw,38px);line-height:1.15;color:var(--navy);margin:8px 0}.section-head p{color:var(--muted);max-width:520px;margin:0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.card{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:white;box-shadow:0 6px 20px rgba(16,43,58,.04)}.card img{width:100%;height:190px;object-fit:cover;display:block}.card-body{padding:20px}.tag{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#bd6c20;font-weight:900}.card h3{color:var(--navy);margin:7px 0;font-size:19px}.card p{font-size:13px;color:var(--muted);margin:0 0 17px}.textlink{font-size:13px;font-weight:900;color:#bd6c20}.category-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.category{border:1px solid var(--line);padding:22px;border-radius:12px;background:#fff;display:flex;gap:14px;align-items:center;transition:.2s}.category:hover{border-color:#e9b47e;transform:translateY(-2px)}.ico{width:43px;height:43px;border-radius:10px;background:#fff1e3;color:#bd6c20;display:grid;place-items:center;font-size:21px;flex:none}.category strong{display:block;color:var(--navy);font-size:15px}.category small{color:var(--muted);font-size:12px}.split{display:grid;grid-template-columns:1fr 1fr;gap:45px;align-items:center}.split img{width:100%;height:370px;object-fit:cover;border-radius:15px}.split p{color:var(--muted)}.feature-list{padding:0;list-style:none}.feature-list li{padding:7px 0;color:#41555e}.feature-list li:before{content:"✓";color:var(--orange);font-weight:900;margin-right:10px}.banner{background:var(--navy);color:white;border-radius:16px;padding:38px;display:flex;justify-content:space-between;align-items:center;gap:25px}.banner h2{color:white;margin:6px 0}.banner p{color:#d0dce1;margin:0}.notice{font-size:11px;color:var(--muted);line-height:1.5;margin-top:18px}.footer{background:#0c2330;color:#d7e1e5;padding:55px 0 25px}.footer-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:35px}.footer h4{color:#fff;margin:0 0 12px}.footer p,.footer a{font-size:12px;color:#c0cdd2}.footer a{display:block;margin:7px 0}.footer a:hover{color:#f2a653}.copyright{border-top:1px solid #29414c;margin-top:35px;padding-top:18px;font-size:11px;color:#91a4ad}.disclosure{font-size:11px;color:#c0cdd2;margin-top:16px;max-width:760px}.pill{display:inline-block;padding:5px 9px;border-radius:30px;background:#fff0e0;color:#a85d18;font-size:10px;font-weight:900;letter-spacing:.08em}
-@media(max-width:850px){.links{display:none;position:absolute;top:78px;left:0;right:0;background:white;padding:18px 25px;box-shadow:var(--shadow);flex-direction:column;align-items:flex-start}.links.open{display:flex}.menu{display:block}.nav>.btn{display:none}.grid{grid-template-columns:repeat(2,1fr)}.category-grid{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr;gap:25px}.split img{height:280px}.footer-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.wrap{width:min(100% - 28px,1160px)}.hero{padding:75px 0}.section{padding:55px 0}.grid,.category-grid,.footer-grid{grid-template-columns:1fr}.section-head{display:block}.section-head p{margin-top:10px}.banner{display:block;padding:27px}.banner .btn{margin-top:18px}.brand{font-size:21px}}
+:root{--navy:#102b3a;--navy2:#1b4354;--orange:#e99a4b;--cream:#f7f6f2;--ink:#20313a;--muted:#68777d;--line:#e4e8e8;--white:#fff;--shadow:0 18px 50px rgba(16,43,58,.12)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);line-height:1.65}a{color:inherit;text-decoration:none}button{font:inherit}.wrap{width:min(1160px,calc(100% - 40px));margin:auto}.topline{background:var(--navy);color:#dbe6e9;text-align:center;padding:8px 12px;font-size:11px;letter-spacing:.12em}.header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:22px}.brand{display:flex;align-items:center;gap:10px;color:var(--navy);font-size:23px;font-weight:900;letter-spacing:.06em}.brandmark{width:42px;height:42px;border:1.7px solid var(--navy);border-radius:50%;display:grid;place-items:center;color:var(--orange);font-size:22px}.brand small{display:block;text-align:right;color:#b66b2b;font-size:10px;letter-spacing:.3em;line-height:1;margin-top:-4px}.navlinks{display:flex;align-items:center;gap:23px;font-size:13px;font-weight:750;color:#40535b}.navlinks a:hover{color:#b66b2b}.menu{display:none;border:0;background:none;font-size:25px;color:var(--navy)}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--orange);color:#172f3a;padding:12px 19px;border-radius:6px;font-size:13px;font-weight:850;border:1px solid var(--orange);transition:.2s;cursor:pointer}.btn:hover{transform:translateY(-2px);filter:brightness(.97)}.btn.dark{background:var(--navy);border-color:var(--navy);color:white}.btn.ghost{background:transparent;border-color:#aabac0;color:white}.hero{position:relative;overflow:hidden;background:linear-gradient(100deg,rgba(8,31,43,.93),rgba(16,43,58,.68)),url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2000&q=85') center/cover;color:white;padding:108px 0 96px}.hero:after{content:"";position:absolute;width:520px;height:520px;border:1px solid rgba(255,255,255,.15);border-radius:50%;right:-160px;top:-250px}.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#e9a45e;font-weight:900}.hero h1{font-size:clamp(40px,6.5vw,70px);line-height:1.04;letter-spacing:-.04em;max-width:760px;margin:18px 0}.hero p{max-width:570px;color:#e1e9eb;font-size:17px;margin:0 0 27px}.actions{display:flex;flex-wrap:wrap;gap:12px}.trustline{margin-top:35px;color:#c8d5d9;font-size:12px}.section{padding:76px 0}.soft{background:var(--cream)}.sectionhead{display:flex;justify-content:space-between;align-items:end;gap:28px;margin-bottom:30px}.section h2{font-size:clamp(28px,4vw,40px);line-height:1.15;letter-spacing:-.025em;color:var(--navy);margin:8px 0}.sectionhead p{max-width:510px;color:var(--muted);margin:0}.categories{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.category{display:flex;align-items:center;gap:14px;background:white;border:1px solid var(--line);border-radius:10px;padding:20px;transition:.2s}.category:hover{border-color:#e5b17f;transform:translateY(-2px);box-shadow:var(--shadow)}.ico{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:9px;background:#fff1e3;color:#ad652b;font-size:21px}.category strong{display:block;color:var(--navy);font-size:15px}.category small{display:block;color:var(--muted);font-size:12px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.card{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 7px 24px rgba(16,43,58,.045);display:flex;flex-direction:column}.card img{width:100%;height:190px;object-fit:cover;display:block}.cardbody{padding:20px;display:flex;flex-direction:column;align-items:flex-start;flex:1}.tag{font-size:10px;text-transform:uppercase;letter-spacing:.14em;font-weight:900;color:#b66b2b}.card h3{font-size:19px;line-height:1.3;color:var(--navy);margin:8px 0}.card p{font-size:13px;color:var(--muted);margin:0 0 18px}.card .textlink{margin-top:auto;color:#a85f25;font-size:13px;font-weight:900}.card .textlink:hover{text-decoration:underline}.filters{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 22px}.filter{border:1px solid #d7dede;background:white;color:#40535b;padding:8px 14px;border-radius:30px;font-size:12px;font-weight:800;cursor:pointer}.filter.active,.filter:hover{background:var(--navy);border-color:var(--navy);color:white}.split{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}.split img{width:100%;height:390px;object-fit:cover;border-radius:13px}.split p{color:var(--muted)}.checks{padding:0;list-style:none;margin:20px 0 25px}.checks li{padding:6px 0;color:#40535b}.checks li:before{content:"✓";color:#bd772f;font-weight:900;margin-right:11px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}.step{background:white;border:1px solid var(--line);border-radius:11px;padding:23px}.stepnum{font-size:12px;color:#b66b2b;font-weight:900;letter-spacing:.14em}.step h3{color:var(--navy);font-size:17px;margin:8px 0}.step p{font-size:13px;color:var(--muted);margin:0}.banner{background:var(--navy);color:white;border-radius:14px;padding:38px;display:flex;justify-content:space-between;align-items:center;gap:25px}.banner h2{color:white;margin:7px 0}.banner p{color:#d3dfe2;margin:0}.footer{background:#0b222e;color:#d7e1e4;padding:52px 0 24px}.footgrid{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:35px}.footer h4{color:white;margin:0 0 12px}.footer p,.footer a{font-size:12px;color:#c0cdd2}.footer a{display:block;margin:7px 0}.footer a:hover{color:#f0ad68}.disclosure{font-size:11px;color:#b8c7cc;line-height:1.6;margin-top:25px;max-width:900px}.copyright{border-top:1px solid #29414c;margin-top:28px;padding-top:17px;color:#91a4ad;font-size:11px}.notice{font-size:11px;color:var(--muted);margin-top:18px}.empty{display:none;color:var(--muted);font-size:14px;padding:20px 0}
+@media(max-width:850px){.navlinks{display:none;position:absolute;top:76px;left:0;right:0;padding:20px 25px;background:white;box-shadow:var(--shadow);flex-direction:column;align-items:flex-start}.navlinks.open{display:flex}.menu{display:block}.nav>.btn{display:none}.categories{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr;gap:25px}.split img{height:300px}.footgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.wrap{width:calc(100% - 30px)}.hero{padding:76px 0}.section{padding:55px 0}.sectionhead{display:block}.sectionhead p{margin-top:10px}.categories,.cards,.steps,.footgrid{grid-template-columns:1fr}.banner{display:block;padding:27px}.banner .btn{margin-top:18px}.brand{font-size:21px}.card img{height:205px}}
 </style>
-<!-- Google Analytics - VOEGO AIR -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-0C6ZGX9WYR"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-0C6ZGX9WYR');
-</script>
 </head>
 <body>
-<div class="top">INSPIRAÇÃO, PLANEJAMENTO E BOAS OPORTUNIDADES PARA SUA PRÓXIMA VIAGEM</div>
-<header class="header">
-  <div class="wrap nav">
-    <a class="brand" href="#inicio" aria-label="VOEGO AIR início"><span class="mark">✈</span><span>VOEGO<small>AIR</small></span></a>
-    <button class="menu" aria-label="Abrir menu" onclick="document.querySelector('.links').classList.toggle('open')">☰</button>
-    <nav class="links">
-      <a href="#inicio">Início</a><a href="#viagens">Viagens</a><a href="#ofertas">Ofertas</a><a href="#digital">VOEGO Digital</a><a href="#guias">Guias</a><a href="#sobre">Sobre</a>
-    </nav>
-    <a class="btn" href="#ofertas">Explorar ofertas</a>
-  </div>
-</header>
-
+<div class="topline">INSPIRAÇÃO • PLANEJAMENTO • OPORTUNIDADES DE VIAGEM</div>
+<header class="header"><div class="wrap nav">
+<a class="brand" href="#inicio"><span class="brandmark">✈</span><span>VOEGO<small>AIR</small></span></a>
+<button class="menu" aria-label="Abrir menu" aria-expanded="false">☰</button>
+<nav class="navlinks" aria-label="Navegação principal"><a href="#inicio">Início</a><a href="#explorar">Explorar</a><a href="#ofertas">Oportunidades</a><a href="#guias">Guias</a><a href="#sobre">Sobre</a></nav>
+<a class="btn dark" href="#ofertas">Começar a planejar ↗</a>
+</div></header>
 <main>
-<section class="hero" id="inicio">
- <div class="wrap">
-  <div class="eyebrow">Planeje • Reserve • Viaje</div>
-  <h1>Sua próxima viagem começa com uma boa escolha.</h1>
-  <p>Descubra destinos, organize seu roteiro e encontre caminhos inteligentes para viajar melhor — sem abrir mão do que importa.</p>
-  <div class="hero-actions"><a class="btn" href="#viagens">Explore possibilidades</a><a class="btn outline" href="#guias">Inspire-se com nossos guias</a></div>
- </div>
-</section>
+<section class="hero" id="inicio"><div class="wrap">
+<div class="eyebrow">Sua jornada começa aqui</div>
+<h1>O mundo é grande. Seu planejamento pode ser inteligente.</h1>
+<p>Encontre inspiração, compare possibilidades e organize sua próxima viagem com informação clara — respeitando seu estilo e seu orçamento.</p>
+<div class="actions"><a class="btn" href="#explorar">Descobrir destinos ↓</a><a class="btn ghost" href="#guias">Ver dicas de planejamento</a></div>
+<div class="trustline">VOEGO AIR · Planeje com calma. Escolha com confiança.</div>
+</div></section>
 
-<section class="section" id="viagens">
- <div class="wrap">
-  <div class="section-head"><div><span class="eyebrow">VOEGO Travel</span><h2>Planeje cada etapa da viagem</h2></div><p>Encontre informações e recomendações para comparar opções e preparar sua próxima experiência.</p></div>
-  <div class="category-grid">
-   <a class="category" href="#ofertas"><span class="ico">✈</span><span><strong>Passagens aéreas</strong><small>Pesquise rotas e compare opções</small></span></a>
-   <a class="category" href="#ofertas"><span class="ico">⌂</span><span><strong>Hotéis e resorts</strong><small>Hospedagens para diferentes estilos</small></span></a>
-   <a class="category" href="#ofertas"><span class="ico">▣</span><span><strong>Pacotes de viagens</strong><small>Ideias para organizar sua viagem</small></span></a>
-   <a class="category" href="#ofertas"><span class="ico">◎</span><span><strong>Passeios e atrações</strong><small>Experiências para incluir no roteiro</small></span></a>
-   <a class="category" href="#ofertas"><span class="ico">▰</span><span><strong>Aluguel de veículos</strong><small>Mobilidade no seu destino</small></span></a>
-   <a class="category" href="#ofertas"><span class="ico">＋</span><span><strong>Seguro viagem</strong><small>Informação para viajar prevenido</small></span></a>
-  </div>
- </div>
-</section>
+<section class="section" id="explorar"><div class="wrap">
+<div class="sectionhead"><div><span class="eyebrow">Explore com a VOEGO</span><h2>Uma viagem. Várias possibilidades.</h2></div><p>Comece pelo que você precisa: transporte, hospedagem, experiências ou informações para montar um roteiro melhor.</p></div>
+<div class="categories">
+<a class="category" href="#oportunidades"><span class="ico">✈</span><span><strong>Passagens aéreas</strong><small>Compare datas, rotas e regras</small></span></a>
+<a class="category" href="#oportunidades"><span class="ico">⌂</span><span><strong>Hospedagem</strong><small>Encontre estadias para seu perfil</small></span></a>
+<a class="category" href="#oportunidades"><span class="ico">◎</span><span><strong>Passeios e atrações</strong><small>Descubra o que fazer no destino</small></span></a>
+<a class="category" href="#oportunidades"><span class="ico">▰</span><span><strong>Aluguel de carros</strong><small>Pesquise opções de mobilidade</small></span></a>
+<a class="category" href="#guias"><span class="ico">▤</span><span><strong>Guias de viagem</strong><small>Planejamento simples e prático</small></span></a>
+<a class="category" href="#digital"><span class="ico">✦</span><span><strong>VOEGO Digital</strong><small>Materiais para organizar sua viagem</small></span></a>
+</div>
+</div></section>
 
-<section class="section soft" id="ofertas">
- <div class="wrap">
-  <div class="section-head"><div><span class="eyebrow">Seleção VOEGO</span><h2>Ofertas e oportunidades</h2></div><p>Esta área está preparada para receber recomendações e links oficiais de parceiros quando forem aprovados.</p></div>
-  <div class="grid">
-   <article class="card"><img src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=900&q=80" alt="Paisagem turística da Serra Gaúcha"><div class="card-body"><span class="tag">Passeios • Rio Grande do Sul</span><h3>Gramado e Canela: passeio de dia inteiro</h3><p>Conheça uma opção de passeio com retirada no hotel. Consulte disponibilidade, roteiro, idioma, condições e preço diretamente com o fornecedor. Os valores podem ser exibidos em reais conforme a disponibilidade da plataforma.</p><a class="textlink" href="https://www.getyourguide.com/gramado-l32317/gramado-and-canela-full-day-city-tour-with-hotel-pick-up-t1568803/" target="_blank" rel="noopener noreferrer">Ver atividade na GetYourGuide →</a><p class="notice">Demonstração não monetizada: este botão não contém seu identificador de afiliado.</p></div></article>
-   <article class="card"><img src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=900&q=80" alt="Hotel com piscina"><div class="card-body"><span class="tag">Hospedagem</span><h3>Encontre uma hospedagem para sua próxima viagem</h3><p>Compare localização, comodidades, avaliações e condições antes de reservar.</p><a class="textlink" href="#contato">Ver recomendações →</a></div></article>
-   <article class="card"><img src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=80" alt="Avião no céu"><div class="card-body"><span class="tag">Passagens</span><h3>Organize sua busca por passagens</h3><p>Considere datas flexíveis, bagagem, escalas e regras tarifárias.</p><a class="textlink" href="#contato">Ver recomendações →</a></div></article>
-   <article class="card"><img src="https://images.unsplash.com/photo-1530789253388-582c481c54b0?auto=format&fit=crop&w=900&q=80" alt="Viajante observando montanhas"><div class="card-body"><span class="tag">Experiências</span><h3>Descubra passeios e atrações</h3><p>Encontre atividades que combinam com seu destino e estilo de viagem.</p><a class="textlink" href="#contato">Ver recomendações →</a></div></article>
-  </div>
-  <p class="notice">As ofertas e os preços devem ser confirmados diretamente no site do fornecedor. A VOEGO AIR não vende nem emite passagens ou reservas nesta versão demonstrativa.</p>
- </div>
-</section>
+<section class="section soft" id="ofertas"><div class="wrap" id="oportunidades">
+<div class="sectionhead"><div><span class="eyebrow">Pontos de partida</span><h2>Encontre sua próxima oportunidade</h2></div><p>Atalhos para pesquisar em plataformas conhecidas. Confira sempre preço final, disponibilidade, regras e avaliações no fornecedor.</p></div>
+<div class="filters" role="group" aria-label="Filtrar categorias">
+<button class="filter active" data-filter="todos">Todos</button><button class="filter" data-filter="hospedagem">Hospedagem</button><button class="filter" data-filter="passeios">Passeios</button><button class="filter" data-filter="carros">Carros</button><button class="filter" data-filter="passagens">Passagens</button>
+</div>
+<div class="cards" id="offerCards">
+<article class="card" data-category="hospedagem"><img src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=900&q=82" alt="Hotel com piscina em um destino turístico" loading="lazy"><div class="cardbody"><span class="tag">Hospedagem</span><h3>Pesquise hotéis e acomodações</h3><p>Compare localização, avaliações, comodidades, política de cancelamento e preço total antes de reservar.</p><a class="textlink" href="https://www.booking.com/" target="_blank" rel="noopener noreferrer">Pesquisar hospedagens ↗</a></div></article>
+<article class="card" data-category="passeios"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=82" alt="Paisagem de montanhas e lago" loading="lazy"><div class="cardbody"><span class="tag">Passeios e experiências</span><h3>Descubra atividades no destino</h3><p>Veja passeios, ingressos e experiências. Confira idioma, duração, ponto de encontro e condições.</p><a class="textlink" href="https://www.getyourguide.com/" target="_blank" rel="noopener noreferrer">Explorar experiências ↗</a></div></article>
+<article class="card" data-category="carros"><img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=82" alt="Carro em estrada panorâmica" loading="lazy"><div class="cardbody"><span class="tag">Aluguel de carros</span><h3>Compare opções de veículos</h3><p>Analise seguro, caução, quilometragem, política de combustível e requisitos do condutor.</p><a class="textlink" href="https://www.discovercars.com/" target="_blank" rel="noopener noreferrer">Pesquisar carros ↗</a></div></article>
+<article class="card" data-category="passagens"><img src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=82" alt="Avião voando acima das nuvens" loading="lazy"><div class="cardbody"><span class="tag">Passagens aéreas</span><h3>Comece a comparar voos</h3><p>Considere datas flexíveis, bagagem incluída, escalas, aeroportos e regras para alteração.</p><a class="textlink" href="https://www.trip.com/flights/" target="_blank" rel="noopener noreferrer">Pesquisar voos ↗</a></div></article>
+<article class="card" data-category="hospedagem"><img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=82" alt="Resort com piscina e palmeiras" loading="lazy"><div class="cardbody"><span class="tag">Hospedagem</span><h3>Compare diferentes estilos de estadia</h3><p>Considere hospedagens próximas às atrações e calcule o custo do deslocamento.</p><a class="textlink" href="https://www.trip.com/hotels/" target="_blank" rel="noopener noreferrer">Ver opções de hotéis ↗</a></div></article>
+<article class="card" data-category="passeios"><img src="https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=900&q=82" alt="Praia tropical de água azul" loading="lazy"><div class="cardbody"><span class="tag">Inspiração</span><h3>Pesquise atrações e lugares especiais</h3><p>Monte uma lista de interesses e organize os passeios por região para otimizar o roteiro.</p><a class="textlink" href="https://www.getyourguide.com/" target="_blank" rel="noopener noreferrer">Buscar atrações ↗</a></div></article>
+</div>
+<p class="empty" id="emptyState">Nenhum item nesta categoria no momento.</p>
+<p class="notice">Importante: estes são links diretos de pesquisa e ainda não possuem identificação de afiliado da VOEGO AIR. A plataforma não processa pagamentos nem confirma reservas.</p>
+</div></section>
 
-<section class="section" id="digital">
- <div class="wrap split">
-  <div><span class="eyebrow">VOEGO Digital</span><h2>Conhecimento que ajuda você a viajar melhor.</h2><p>Guias digitais e materiais práticos para pesquisar destinos, organizar o orçamento e montar um roteiro com mais confiança.</p>
-   <ul class="feature-list"><li>E-books sobre destinos turísticos</li><li>Guias de viagens econômicas</li><li>Planejamento financeiro para viajar</li><li>Roteiros e checklists de viagem</li></ul>
-   <a class="btn" href="#guias">Conheça os guias</a>
-  </div>
-  <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1000&q=85" alt="Planejamento digital em notebook">
- </div>
-</section>
+<section class="section" id="guias"><div class="wrap split">
+<div><span class="eyebrow">Planejamento sem complicação</span><h2>Viajar melhor começa antes de fazer as malas.</h2><p>Uma boa pesquisa ajuda a evitar surpresas. Organize as prioridades e compare o custo total, não apenas o preço anunciado.</p>
+<ul class="checks"><li>Defina um orçamento e uma margem para imprevistos.</li><li>Compare datas, transporte e localização da hospedagem.</li><li>Confira documentos, regras e condições de cancelamento.</li><li>Monte um roteiro flexível, agrupando atrações por região.</li></ul>
+<a class="btn dark" href="#passos">Ver como planejar ↗</a></div>
+<img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1100&q=85" alt="Caderno e materiais de planejamento sobre uma mesa" loading="lazy">
+</div></section>
 
-<section class="section soft" id="guias">
- <div class="wrap">
-  <div class="section-head"><div><span class="eyebrow">Conteúdo para viajantes</span><h2>Guias e inspiração</h2></div><p>Artigos úteis para transformar vontade de viajar em um plano possível.</p></div>
-  <div class="grid">
-   <article class="card"><img src="https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=900&q=80" alt="Praia tropical"><div class="card-body"><span class="tag">Destinos</span><h3>Como escolher destinos que cabem no orçamento</h3><p>Considere transporte, hospedagem, alimentação e época do ano no custo total.</p><a class="textlink" href="#contato">Em breve →</a></div></article>
-   <article class="card"><img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=900&q=80" alt="Caderno de planejamento"><div class="card-body"><span class="tag">Planejamento</span><h3>Monte um orçamento de viagem realista</h3><p>Organize despesas previstas, margem para imprevistos e prioridades.</p><a class="textlink" href="#contato">Em breve →</a></div></article>
-   <article class="card"><img src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=900&q=80" alt="Lago e montanhas"><div class="card-body"><span class="tag">Roteiros</span><h3>Prepare seu roteiro sem complicação</h3><p>Distribua atividades por região e deixe espaço para mudanças.</p><a class="textlink" href="#contato">Em breve →</a></div></article>
-  </div>
- </div>
-</section>
+<section class="section soft" id="passos"><div class="wrap">
+<div class="sectionhead"><div><span class="eyebrow">Método VOEGO</span><h2>Três passos para sair da ideia ao roteiro.</h2></div><p>Um processo simples para tomar decisões com mais clareza e manter o controle dos gastos.</p></div>
+<div class="steps"><article class="step"><div class="stepnum">PASSO 01</div><h3>Escolha o destino</h3><p>Considere época do ano, clima, tempo disponível e custo médio de transporte e estadia.</p></article><article class="step"><div class="stepnum">PASSO 02</div><h3>Compare as opções</h3><p>Leia avaliações recentes e confira taxas, bagagem, deslocamentos e regras antes de decidir.</p></article><article class="step"><div class="stepnum">PASSO 03</div><h3>Organize a viagem</h3><p>Registre reservas, documentos, contatos importantes e uma margem para imprevistos.</p></article></div>
+</div></section>
 
-<section class="section" id="sobre">
- <div class="wrap">
-  <div class="banner"><div><span class="eyebrow">VOEGO AIR</span><h2>Viajar bem começa com informação.</h2><p>Uma plataforma independente de inspiração, planejamento e descoberta de oportunidades de viagem.</p></div><a class="btn" href="#contato">Fale com a gente</a></div>
- </div>
-</section>
+<section class="section" id="digital"><div class="wrap split">
+<img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1100&q=85" alt="Pessoa usando notebook para planejamento" loading="lazy">
+<div><span class="eyebrow">VOEGO Digital</span><h2>Materiais para planejar com mais confiança.</h2><p>Em breve, esta área poderá reunir checklists, roteiros editáveis e guias digitais para ajudar você a organizar sua próxima viagem.</p><ul class="checks"><li>Checklist pré-viagem</li><li>Planilha de orçamento</li><li>Modelos de roteiro</li><li>Guias de destinos</li></ul><span class="tag">Novidades em preparação</span></div>
+</div></section>
+
+<section class="section soft" id="sobre"><div class="wrap"><div class="banner"><div><span class="eyebrow">VOEGO AIR</span><h2>Mais informação. Melhores escolhas. Novos destinos.</h2><p>Inspiração e ferramentas para planejar viagens de acordo com suas prioridades.</p></div><a class="btn" href="#inicio">Explorar a VOEGO ↑</a></div></div></section>
 </main>
-
-<footer class="footer" id="contato">
- <div class="wrap">
-  <div class="footer-grid">
-   <div><a class="brand" href="#inicio" style="color:white"><span class="mark" style="border-color:#dce7eb">✈</span><span style="color:white">VOEGO<small>AIR</small></span></a><p>Planeje • Reserve • Viaje.<br>Inspiração e informação para viajar melhor.</p></div>
-   <div><h4>Explore</h4><a href="#viagens">Serviços de viagem</a><a href="#ofertas">Ofertas</a><a href="#digital">VOEGO Digital</a><a href="#guias">Guias e dicas</a></div>
-   <div><h4>Informações</h4><a href="#sobre">Sobre a VOEGO</a><a href="mailto:contato@seudominio.com">Contato: configurar e-mail</a><a href="#privacidade">Privacidade</a><a href="#termos">Termos de uso</a></div>
-  </div>
-  <div class="disclosure">Transparência: algumas recomendações poderão conter links de afiliados. Se você realizar uma compra ou reserva por meio deles, a VOEGO AIR poderá receber uma comissão, sem custo adicional para você. A relação será identificada junto às recomendações aplicáveis.</div>
-  <div class="copyright">© 2026 VOEGO AIR. Conteúdo demonstrativo — personalize os dados de contato, políticas e ofertas antes de publicar.</div>
- </div>
-</footer>
+<footer class="footer"><div class="wrap">
+<div class="footgrid"><div><a class="brand" href="#inicio" style="color:white"><span class="brandmark" style="border-color:#dce7eb">✈</span><span style="color:white">VOEGO<small>AIR</small></span></a><p>Planeje • Reserve • Viaje.<br>Informação para descobrir o mundo com mais confiança.</p></div>
+<div><h4>Explore</h4><a href="#explorar">Categorias</a><a href="#ofertas">Oportunidades</a><a href="#guias">Planejamento</a><a href="#digital">VOEGO Digital</a></div>
+<div><h4>Institucional</h4><a href="#sobre">Sobre a VOEGO</a><a href="mailto:contato@beyonddestination.com">Contato por e-mail</a><a href="privacidade.html">Política de privacidade</a><a href="termos.html">Termos de uso</a></div></div>
+<div class="disclosure">Transparência: alguns links desta página direcionam a plataformas externas. Nesta versão, os links são diretos e não possuem rastreamento de afiliado. Quando houver links comissionados, isso será informado de forma clara junto à recomendação. Preços, disponibilidade e condições são definidos pelos fornecedores.</div>
+<div class="copyright">© 2026 VOEGO AIR. Todos os direitos reservados. Conteúdo informativo.</div>
+</div></footer>
 <script>
-document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>document.querySelector('.links').classList.remove('open')));
+const menu=document.querySelector('.menu'),nav=document.querySelector('.navlinks');
+menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'×':'☰';});
+nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.textContent='☰';}));
+const filters=[...document.querySelectorAll('.filter')],cards=[...document.querySelectorAll('#offerCards .card')],empty=document.querySelector('#emptyState');
+filters.forEach(button=>button.addEventListener('click',()=>{filters.forEach(b=>b.classList.remove('active'));button.classList.add('active');const value=button.dataset.filter;let count=0;cards.forEach(card=>{const show=value==='todos'||card.dataset.category===value;card.hidden=!show;if(show)count++;});empty.style.display=count?'none':'block';}));
 </script>
-</body>
-</html>
+</body></html>
