@@ -86,6 +86,27 @@
 <div class="disclosure">Transparência: alguns links desta página direcionam a plataformas externas. Nesta versão, os links são diretos e não possuem rastreamento de afiliado. Quando houver links comissionados, isso será informado de forma clara junto à recomendação. Preços, disponibilidade e condições são definidos pelos fornecedores.</div>
 <div class="copyright">© 2026 VOEGO AIR. Todos os direitos reservados. Conteúdo informativo.</div>
 </div></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const VOEGO_SUPABASE_URL="https://iktcdnqwpkurwnmodfqc.supabase.co";
+const VOEGO_SUPABASE_KEY="sb_publishable_yEMc7WC5Hb6bdzMFjWqJqg_DLbudlu9";
+const voegoDb=window.supabase?.createClient(VOEGO_SUPABASE_URL,VOEGO_SUPABASE_KEY);
+const voegoEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function loadVOEGOContent(){
+ const dest=document.querySelector('#destinationCards'), arts=document.querySelector('#articleCards');
+ if(!voegoDb){dest.innerHTML='<p class="notice">Destinos em preparação.</p>';arts.innerHTML='<p class="notice">Novos guias em breve.</p>';return;}
+ const [d,a,o]=await Promise.all([
+  voegoDb.from('destinations').select('title,slug,country,region,summary,cover_image,budget_label').eq('status','published').order('featured',{ascending:false}).limit(6),
+  voegoDb.from('articles').select('title,slug,category,excerpt,cover_image,reading_minutes').eq('status','published').order('published_at',{ascending:false}).limit(6),
+  voegoDb.from('offers').select('title,category,partner_name,summary,image_url,outbound_url,price_label,is_affiliate').eq('status','published').order('featured',{ascending:false}).limit(8)
+ ]);
+ dest.innerHTML=d.error?'<p class="notice">Não foi possível carregar destinos agora.</p>':(d.data.length?d.data.map(x=>'<article class="card">'+(x.cover_image?'<img loading="lazy" alt="" src="'+voegoEsc(x.cover_image)+'">':'')+'<div class="cardbody"><span class="tag">'+voegoEsc([x.region,x.country].filter(Boolean).join(' · ')||'Destino')+'</span><h3>'+voegoEsc(x.title)+'</h3><p>'+voegoEsc(x.summary)+'</p><a class="textlink" href="conteudo.html?tipo=destino&slug='+encodeURIComponent(x.slug)+'">Conhecer destino ↗</a><span class="textlink">'+voegoEsc(x.budget_label)+'</span></div></article>').join(''):'<p class="notice">Estamos preparando os primeiros destinos em destaque.</p>');
+ arts.innerHTML=a.error?'<p class="notice">Não foi possível carregar os guias agora.</p>':(a.data.length?a.data.map(x=>'<article class="card">'+(x.cover_image?'<img loading="lazy" alt="" src="'+voegoEsc(x.cover_image)+'">':'')+'<div class="cardbody"><span class="tag">'+voegoEsc(x.category)+' · '+voegoEsc(x.reading_minutes)+' min</span><h3>'+voegoEsc(x.title)+'</h3><p>'+voegoEsc(x.excerpt)+'</p><a class="textlink" href="conteudo.html?tipo=artigo&slug='+encodeURIComponent(x.slug)+'">Ler guia completo ↗</a></div></article>').join(''):'<p class="notice">Os primeiros guias estão sendo preparados. Volte em breve.</p>');
+ if(!o.error&&o.data.length){const categoryMap={stay:'hospedagem',tour:'passeios',car:'carros',flight:'passagens',digital:'digital',other:'todos'};document.querySelector('#offerCards').innerHTML=o.data.map(x=>'<article class="card" data-category="'+(categoryMap[x.category]||'todos')+'">'+(x.image_url?'<img loading="lazy" alt="" src="'+voegoEsc(x.image_url)+'">':'')+'<div class="cardbody"><span class="tag">'+voegoEsc(x.partner_name||x.category)+'</span><h3>'+voegoEsc(x.title)+'</h3><p>'+voegoEsc(x.summary)+'</p>'+(x.price_label?'<p><strong>'+voegoEsc(x.price_label)+'</strong></p>':'')+(x.is_affiliate?'<p class="notice">Link de afiliado: a VOEGO AIR pode receber uma comissão se você contratar por este link.</p>':'')+(x.outbound_url?'<a class="textlink" href="'+voegoEsc(x.outbound_url)+'" target="_blank" rel="noopener noreferrer">Consultar oportunidade ↗</a>':'')+'</div></article>').join('');}
+}
+loadVOEGOContent();
+</script>
+
 <script>
 const menu=document.querySelector('.menu'),nav=document.querySelector('.navlinks');
 menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'×':'☰';});
