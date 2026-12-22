@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lightweight quality checks for the static VOEGO AIR website."""
+"""Quality checks for the VOEGO AIR static website and its SEO files."""
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -8,31 +8,34 @@ import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
+BASE_URL = "https://voego-air.vercel.app"
+PUBLIC_PAGES = {
+    "index.html", "destinos.html", "viagens.html", "ofertas.html",
+    "digital.html", "guias.html", "sobre.html", "privacidade.html", "termos.html",
+}
 ROUTES = {
-    "/": "index.html",
-    "/inicio": "index.html",
-    "/destinos": "destinos.html",
-    "/viagens": "viagens.html",
-    "/ofertas": "ofertas.html",
-    "/digital": "digital.html",
-    "/guias": "guias.html",
-    "/sobre": "sobre.html",
-    "/privacidade": "privacidade.html",
-    "/termos": "termos.html",
-    "/admin": "admin.html",
+    "/": "index.html", "/inicio": "index.html", "/destinos": "destinos.html",
+    "/viagens": "viagens.html", "/ofertas": "ofertas.html", "/digital": "digital.html",
+    "/guias": "guias.html", "/sobre": "sobre.html", "/privacidade": "privacidade.html",
+    "/termos": "termos.html", "/admin": "admin.html",
 }
 ERRORS = []
+
 
 class PageParser(HTMLParser):
     def __init__(self, path):
         super().__init__(convert_charrefs=True)
         self.path = path
         self.ids = set()
-        self.title_seen = False
-        self.in_title = False
         self.title_text = []
+        self.in_title = False
         self.lang_seen = False
         self.links = []
+        self.meta = {}
+        self.canonicals = []
+        self.jsonld = []
+        self.in_jsonld = False
+        self.jsonld_buffer = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -40,6 +43,15 @@ class PageParser(HTMLParser):
             self.lang_seen = True
         if tag == "title":
             self.in_title = True
+        if tag == "script" and attrs.get("type", "").lower() == "application/ld+json":
+            self.in_jsonld = True
+            self.jsonld_buffer = []
+        if tag == "meta":
+            key = (attrs.get("name") or attrs.get("property") or "").lower()
+            if key and attrs.get("content"):
+                self.meta[key] = attrs["content"].strip()
+        if tag == "link" and "canonical" in attrs.get("rel", "").lower().split():
+            self.canonicals.append(attrs.get("href", ""))
         if attrs.get("id"):
             value = attrs["id"]
             if value in self.ids:
@@ -53,11 +65,25 @@ class PageParser(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "title":
             self.in_title = False
-            self.title_seen = bool("".join(self.title_text).strip())
+        if tag == "script" and self.in_jsonld:
+            self.in_jsonld = False
+            raw = "".join(self.jsonld_buffer).strip()
+            if raw:
+                try:
+                    self.jsonld.append(json.loads(raw))
+                except json.JSONDecodeError as exc:
+                    ERRORS.append(f"{self.path}: invalid JSON-LD ({exc})")
 
     def handle_data(self, data):
         if self.in_title:
             self.title_text.append(data)
+        if self.in_jsonld:
+            self.jsonld_buffer.append(data)
+
+    @property
+    def title_seen(self):
+        return bool("".join(self.title_text).strip())
+
 
 def resolve_local(reference):
     parsed = urlsplit(reference)
@@ -73,6 +99,7 @@ def resolve_local(reference):
         candidate = ROOT / (path.lstrip("/") + ".html")
     return candidate
 
+
 pages = sorted(ROOT.glob("*.html"))
 if not pages:
     ERRORS.append("No HTML pages found.")
@@ -84,6 +111,7 @@ for page in pages:
     except (UnicodeDecodeError, OSError) as exc:
         ERRORS.append(f"{page.name}: cannot read HTML ({exc})")
         continue
+
     if not parser.lang_seen:
         ERRORS.append(f"{page.name}: missing html lang attribute")
     if not parser.title_seen:
@@ -92,6 +120,18 @@ for page in pages:
         target = resolve_local(reference)
         if target is not None and not target.exists():
             ERRORS.append(f"{page.name}: broken local reference '{reference}'")
+
+    if page.name in PUBLIC_PAGES:
+        required_meta = ("description", "og:title", "og:description", "og:url", "twitter:card")
+        for key in required_meta:
+            if not parser.meta.get(key):
+                ERRORS.append(f"{page.name}: missing SEO metadata '{key}'")
+        expected_canonical = f"{BASE_URL}/" if page.name == "index.html" else f"{BASE_URL}/{page.name}"
+        if parser.canonicals != [expected_canonical]:
+            ERRORS.append(f"{page.name}: expected one canonical URL '{expected_canonical}'")
+        if not parser.jsonld:
+            ERRORS.append(f"{page.name}: missing structured data (JSON-LD)")
+
 
 config = ROOT / "vercel.json"
 try:
@@ -103,16 +143,36 @@ sitemap = ROOT / "sitemap.xml"
 try:
     tree = ET.parse(sitemap)
     namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    sitemap_pages = set()
     for node in tree.findall(".//sm:loc", namespace):
-        url = urlsplit((node.text or "").strip())
-        if url.hostname != "voego-air.vercel.app":
-            ERRORS.append(f"sitemap.xml: unexpected host in '{node.text}'")
+        raw_url = (node.text or "").strip()
+        url = urlsplit(raw_url)
+        if url.scheme != "https" or url.hostname != "voego-air.vercel.app":
+            ERRORS.append(f"sitemap.xml: unexpected URL '{raw_url}'")
             continue
         target = resolve_local(url.path)
         if target is not None and not target.exists():
-            ERRORS.append(f"sitemap.xml: URL points to missing file '{node.text}'")
+            ERRORS.append(f"sitemap.xml: URL points to missing file '{raw_url}'")
+        if target is not None:
+            sitemap_pages.add(target.name)
+    missing = PUBLIC_PAGES - sitemap_pages
+    unexpected = sitemap_pages - PUBLIC_PAGES
+    if missing:
+        ERRORS.append(f"sitemap.xml: missing public pages: {', '.join(sorted(missing))}")
+    if unexpected:
+        ERRORS.append(f"sitemap.xml: contains non-public pages: {', '.join(sorted(unexpected))}")
 except Exception as exc:
     ERRORS.append(f"sitemap.xml: invalid or missing XML ({exc})")
+
+robots = ROOT / "robots.txt"
+try:
+    robots_text = robots.read_text(encoding="utf-8")
+    if "Disallow: /admin" not in robots_text or "Disallow: /admin.html" not in robots_text:
+        ERRORS.append("robots.txt: admin routes must be disallowed")
+    if f"Sitemap: {BASE_URL}/sitemap.xml" not in robots_text:
+        ERRORS.append("robots.txt: sitemap declaration is missing or incorrect")
+except OSError as exc:
+    ERRORS.append(f"robots.txt: cannot read file ({exc})")
 
 if ERRORS:
     print("VOEGO AIR validation failed:")
@@ -120,4 +180,7 @@ if ERRORS:
         print(f" - {error}")
     sys.exit(1)
 
-print(f"VOEGO AIR validation passed: {len(pages)} HTML pages, Vercel JSON and sitemap checked.")
+print(
+    f"VOEGO AIR validation passed: {len(pages)} HTML pages, "
+    f"{len(PUBLIC_PAGES)} SEO pages, Vercel config, sitemap and robots.txt checked."
+)
