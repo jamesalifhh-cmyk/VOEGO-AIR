@@ -16,13 +16,15 @@
 </script>
 </head><body><header class="top"><a href="index.html">✈ VOEGO AIR</a></header><main class="wrap"><a class="back" href="index.html">← Voltar ao site</a><p class="eyebrow" id="kind">Conteúdo VOEGO</p><h1 id="title">Carregando…</h1><p class="muted" id="meta"></p><img id="cover" hidden alt=""><div id="body"><p class="state">Buscando conteúdo…</p></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
-const db=window.supabase.createClient("https://iktcdnqwpkurwnmodfqc.supabase.co","sb_publishable_yEMc7WC5Hb6bdzMFjWqJqg_DLbudlu9");
+const db=window.supabase?.createClient("https://iktcdnqwpkurwnmodfqc.supabase.co","sb_publishable_yEMc7WC5Hb6bdzMFjWqJqg_DLbudlu9");
 const params=new URLSearchParams(location.search),kind=params.get('tipo'),slug=params.get('slug');
 const title=document.querySelector('#title'),body=document.querySelector('#body'),cover=document.querySelector('#cover'),meta=document.querySelector('#meta');
 (async()=>{
+ if(!db){title.textContent='Conteúdo indisponível';body.textContent='Não foi possível iniciar o serviço de conteúdo. Tente novamente mais tarde.';return;}
  if(!slug||!['artigo','destino'].includes(kind)){title.textContent='Conteúdo não encontrado';body.textContent='O endereço informado não é válido.';return;}
  const table=kind==='artigo'?'articles':'destinations';
- const {data,error}=await db.from(table).select('*').eq('slug',slug).eq('status','published').maybeSingle();
+ let result;try{result=await db.from(table).select('*').eq('slug',slug).eq('status','published').maybeSingle();}catch(e){title.textContent='Não foi possível carregar';body.textContent='Verifique sua conexão e tente novamente.';return;}
+ const {data,error}=result;
  if(error||!data){title.textContent='Conteúdo indisponível';body.textContent='Este conteúdo pode ter sido removido ou ainda não foi publicado.';return;}
  document.title=data.title+' | VOEGO AIR';title.textContent=data.title;
  document.querySelector('#kind').textContent=kind==='artigo'?(data.category||'Guia de viagem'):[data.region,data.country].filter(Boolean).join(' · ')||'Destino';
