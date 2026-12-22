@@ -45,7 +45,7 @@
   <div class="hero-actions"><a class="btn" href="#viagens">Explore possibilidades</a><a class="btn outline" href="#guias">Inspire-se com nossos guias</a></div>
   <form id="voegoSearchForm" class="banner" style="margin-top:32px;display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:12px;align-items:end">
    <label style="display:grid;gap:5px;font-size:12px">Destino<input id="voego-search-input" placeholder="Ex.: Lisboa, praia, montanha" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"></label>
-   <label style="display:grid;gap:5px;font-size:12px">Categoria<select id="voego-search-kind" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"><option value="">Todas</option><option>Hospedagem</option><option>Passeios e atrações</option><option>Aluguel de carro</option><option>Pacotes de viagem</option></select></label>
+   <label style="display:grid;gap:5px;font-size:12px">Categoria<select id="voego-search-kind" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"><option value="">Todas</option><option>Passagens aéreas</option><option>Hospedagem</option><option>Passeios e atrações</option><option>Aluguel de carro</option><option>Pacotes de viagem</option></select></label>
    <label style="display:grid;gap:5px;font-size:12px">Mês<input id="voego-search-month" type="month" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"></label>
    <button class="btn" type="submit">Pesquisar</button>
   </form>
@@ -184,7 +184,7 @@ document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>
 
   function destinationCard(item) {
     const link = make('a', 'card');
-    link.href = '#ofertas';
+    link.href = 'destinos.html';
     const imageUrl = safeUrl(item.cover_image) || 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=900&q=85';
     if (imageUrl) {
       const image = make('img');
@@ -245,6 +245,9 @@ document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>
     body.append(make('h3', '', item.title || 'Guia de viagem'));
     body.append(make('p', '', item.excerpt || 'Conteúdo para planejar sua próxima viagem.'));
     body.append(make('span', 'notice', (item.reading_minutes || 4) + ' min de leitura'));
+    const readLink = make('a', 'textlink', 'Ler guia →');
+    readLink.href = 'guias.html';
+    body.append(readLink);
     card.appendChild(body);
     return card;
   }
@@ -309,7 +312,7 @@ document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>
       results.replaceChildren(make('p', 'notice', 'Não foi possível concluir a pesquisa. Tente novamente em instantes.'));
       return;
     }
-    const kindMap = {'Hospedagem':'stay','Passeios e atrações':'tour','Aluguel de carro':'car','Pacotes de viagem':'other'};
+    const kindMap = {'Passagens aéreas':'flight','Hospedagem':'stay','Passeios e atrações':'tour','Aluguel de carro':'car','Pacotes de viagem':'other'};
     const selectedKind = kindMap[category?.value] || '';
     const destinationMatches = (destinations.data || []).filter(item => {
       const text = [item.title,item.country,item.region,item.summary].join(' ').toLocaleLowerCase('pt-BR');
