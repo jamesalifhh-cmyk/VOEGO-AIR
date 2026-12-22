@@ -45,13 +45,13 @@ const db=window.supabase?.createClient?window.supabase.createClient(URL,KEY):nul
 const $=s=>document.querySelector(s);
 const configs={
  destinations:{label:'destino',plural:'Destinos',fields:[
-  ['title','Título','text',true],['slug','Slug (URL)','text',true],['country','País','text',false],['region','Região','text',false],['summary','Resumo','textarea',false],['description','Descrição completa','textarea',false],['cover_image','URL da imagem','url',false],['budget_label','Faixa de orçamento','text',false],['featured','Destacar na página','checkbox',false],['status','Status','select',true,['draft','published']]
+  ['title','Título','text',true],['slug','Slug (URL)','text',false],['country','País','text',false],['region','Região','text',false],['summary','Resumo','textarea',false],['description','Descrição completa','textarea',false],['cover_image','URL da imagem','url',false],['budget_label','Faixa de orçamento','text',false],['featured','Destacar na página','checkbox',false],['status','Status','select',true,['draft','published']]
  ]},
  offers:{label:'oferta',plural:'Ofertas',fields:[
-  ['title','Título','text',true],['slug','Slug (URL)','text',true],['category','Categoria','select',true,['flight','stay','tour','car','digital','other']],['partner_name','Parceiro','text',false],['summary','Resumo','textarea',false],['image_url','URL da imagem','url',false],['outbound_url','Link externo do parceiro','url',false],['price_label','Preço (texto)','text',false],['is_affiliate','Link de afiliado','checkbox',false],['featured','Destacar na página','checkbox',false],['status','Status','select',true,['draft','published']]
+  ['title','Título','text',true],['slug','Slug (URL)','text',false],['category','Categoria','select',true,['flight','stay','tour','car','digital','other']],['partner_name','Parceiro','text',false],['summary','Resumo','textarea',false],['image_url','URL da imagem','url',false],['outbound_url','Link externo do parceiro','url',false],['price_label','Preço (texto)','text',false],['is_affiliate','Link de afiliado','checkbox',false],['featured','Destacar na página','checkbox',false],['status','Status','select',true,['draft','published']]
  ]},
  articles:{label:'artigo',plural:'Artigos',fields:[
-  ['title','Título','text',true],['slug','Slug (URL)','text',true],['category','Categoria','text',false],['excerpt','Resumo','textarea',false],['body','Conteúdo do artigo','textarea',false],['cover_image','URL da imagem','url',false],['reading_minutes','Tempo de leitura (minutos)','number',true],['featured','Destacar na página','checkbox',false],['status','Status','select',true,['draft','published']]
+  ['title','Título','text',true],['slug','Slug (URL)','text',false],['category','Categoria','text',false],['excerpt','Resumo','textarea',false],['body','Conteúdo do artigo','textarea',false],['cover_image','URL da imagem','url',false],['reading_minutes','Tempo de leitura (minutos)','number',true],['featured','Destacar na página','checkbox',false],['status','Status','select',true,['draft','published']]
  ]}
 };
 let activeTable='destinations',editingId=null;
