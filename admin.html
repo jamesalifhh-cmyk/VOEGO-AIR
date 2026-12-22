@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#102b3a">
+<title>Painel administrativo | VOEGO AIR</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<style>
+:root{color-scheme:light;--navy:#102b3a;--navy2:#173e50;--orange:#e58a32;--bg:#f3f6f7;--ink:#172a33;--muted:#63747b;--line:#dfe7ea;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink)}button,input,textarea,select{font:inherit}.top{background:var(--navy);color:#fff;padding:17px max(22px,calc((100% - 1160px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}.brand{font-weight:900;letter-spacing:.08em}.brand small{display:block;color:#f2a653;font-size:10px;letter-spacing:.2em}.wrap{width:min(1160px,calc(100% - 32px));margin:30px auto}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 8px 30px #102b3a0b;margin-bottom:20px}.login{max-width:430px;margin:9vh auto}.muted{color:var(--muted)}h1,h2,h3{color:var(--navy);margin-top:0}h1{font-size:27px}h2{font-size:20px}.field{display:grid;gap:6px;margin-bottom:14px}.field label{font-size:12px;font-weight:800;color:#41555f}.field input,.field textarea,.field select{width:100%;padding:11px 12px;border:1px solid #cbd6da;border-radius:8px;background:#fff;color:var(--ink)}.field textarea{min-height:90px;resize:vertical}.btn{border:0;border-radius:8px;background:var(--orange);color:white;font-weight:800;padding:11px 16px;cursor:pointer}.btn.secondary{background:#eaf0f2;color:var(--navy)}.btn.danger{background:#a33c32}.btn:disabled{opacity:.55;cursor:wait}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.tab{border:1px solid var(--line);background:#fff;padding:10px 14px;border-radius:8px;font-weight:800;color:var(--navy);cursor:pointer}.tab.active{background:var(--navy);color:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.wide{grid-column:1/-1}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.item{border-top:1px solid var(--line);padding:13px 0;display:flex;justify-content:space-between;gap:14px;align-items:center}.item strong{display:block;color:var(--navy)}.item small{color:var(--muted)}.status{font-size:11px;font-weight:800;padding:4px 8px;border-radius:99px;background:#eaf0f2}.status.published{background:#e5f4eb;color:#17623a}.hidden{display:none!important}.message{font-size:13px;margin:12px 0;color:var(--muted)}.message.error{color:#a33c32}.message.ok{color:#17623a}.check{display:flex;align-items:center;gap:9px;margin:12px 0 18px;font-size:13px;font-weight:700}.check input{width:18px;height:18px}.actions{display:flex;gap:8px;flex-wrap:wrap}.top button{background:transparent;border:1px solid #ffffff66;color:#fff;border-radius:8px;padding:8px 12px;cursor:pointer}
+@media(max-width:640px){.wrap{margin:16px auto}.panel{padding:17px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.top{padding:14px 16px}.item{align-items:flex-start;flex-direction:column}.login{margin:6vh auto}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">VOEGO AIR<small>PAINEL ADMINISTRATIVO</small></div><button id="logoutBtn" class="hidden" type="button">Sair</button></header>
+<main class="wrap">
+<section id="loginPanel" class="panel login">
+<h1>Acesso administrativo</h1>
+<p class="muted">Entre com a conta autorizada da VOEGO AIR.</p>
+<form id="loginForm">
+<div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required></div>
+<div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required></div>
+<button class="btn" type="submit">Entrar</button><p id="loginMessage" class="message" role="status"></p>
+</form>
+</section>
+<section id="deniedPanel" class="panel hidden">
+<h1>Acesso não autorizado</h1><p class="muted">Esta conta não possui a função administrativa necessária. O acesso exige <code>app_metadata.role = admin</code>.</p><button id="deniedLogout" class="btn secondary" type="button">Sair</button>
+</section>
+<section id="adminPanel" class="hidden">
+<div class="panel"><h1>Gerenciar conteúdo</h1><p class="muted">Cadastre e atualize os conteúdos publicados no site. Itens em rascunho não aparecem para visitantes.</p><div class="tabs" id="tabs"><button class="tab active" data-table="destinations">Destinos</button><button class="tab" data-table="offers">Ofertas</button><button class="tab" data-table="articles">Artigos</button></div><div id="list" aria-live="polite"></div></div>
+<div class="panel">
+<div class="row" style="justify-content:space-between"><h2 id="formTitle">Novo destino</h2><button id="resetBtn" class="btn secondary" type="button">Limpar formulário</button></div>
+<form id="contentForm"><div id="fields" class="grid"></div><div class="row"><button class="btn" id="saveBtn" type="submit">Salvar conteúdo</button><span id="formMessage" class="message" role="status"></span></div></form>
+</div>
+</section>
+</main>
+<script>
+(() => {
+'use strict';
+const URL='https://iktcdnqwpkurwnmodfqc.supabase.co';
+const KEY='sb_publishable_yEMc7WC5Hb6bdzMFjWqJqg_DLbudlu9';
+const db=window.supabase?.createClient?window.supabase.createClient(URL,KEY):null;
+const $=s=>document.querySelector(s);
+const configs={
+ destinations:{label:'destino',plural:'Destinos',fields:[
+  ['title','Título','text',true],['slug','Slug (URL)','text',true],['country','País','text',false],['region','Região','text',false],['summary','Resumo','textarea',false],['description','Descrição completa','textarea',false],['cover_image','URL da imagem','url',false],['budget_label','Faixa de orçamento','text',false],['featured','Destacar na página','checkbox',false],['status','Status','select',true,['draft','published']]
+ ]},
+ offers:{label:'oferta',plural:'Ofertas',fields:[
+  ['title','Título','text',true],['slug','Slug (URL)','text',true],['category','Categoria','select',true,['flight','stay','tour','car','digital','other']],['partner_name','Parceiro','text',false],['summary','Resumo','textarea',false],['image_url','URL da imagem','url',false],['outbound_url','Link externo do parceiro','url',false],['price_label','Preço (texto)','text',false],['is_affiliate','Link de afiliado','checkbox',false],['featured','Destacar na página','checkbox',false],['status','Status','select',true,['draft','published']]
+ ]},
+ articles:{label:'artigo',plural:'Artigos',fields:[
+  ['title','Título','text',true],['slug','Slug (URL)','text',true],['category','Categoria','text',false],['excerpt','Resumo','textarea',false],['body','Conteúdo do artigo','textarea',false],['cover_image','URL da imagem','url',false],['reading_minutes','Tempo de leitura (minutos)','number',true],['featured','Destacar na página','checkbox',false],['status','Status','select',true,['draft','published']]
+ ]}
+};
+let activeTable='destinations',editingId=null;
+function slugify(v){return v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+function message(node,text,type=''){node.textContent=text;node.className='message '+type}
+function showState(state){$('#loginPanel').classList.toggle('hidden',state!=='login');$('#deniedPanel').classList.toggle('hidden',state!=='denied');$('#adminPanel').classList.toggle('hidden',state!=='admin');$('#logoutBtn').classList.toggle('hidden',state==='login')}
+async function checkUser(){
+ if(!db){showState('login');message($('#loginMessage'),'Não foi possível carregar o serviço de autenticação.','error');return}
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){showState('login');return}
+ const {data:{user}}=await db.auth.getUser();
+ if(user?.app_metadata?.role==='admin'){showState('admin');await loadList()}else showState('denied');
+}
+function renderFields(){
+ const cfg=configs[activeTable];$('#formTitle').textContent=(editingId?'Editar ':'Novo ')+cfg.label;
+ const holder=$('#fields');holder.replaceChildren();
+ cfg.fields.forEach(([name,label,type,required,options])=>{
+  const wrap=document.createElement('div');wrap.className='field'+(['description','body','summary','excerpt'].includes(name)?' wide':'');
+  if(type==='checkbox'){
+   const lab=document.createElement('label');lab.className='check';const input=document.createElement('input');input.type='checkbox';input.name=name;lab.append(input,document.createTextNode(label));wrap.append(lab);
+  }else{
+   const lab=document.createElement('label');lab.textContent=label;lab.htmlFor='f-'+name;wrap.append(lab);
+   let input;
+   if(type==='textarea'){input=document.createElement('textarea')}
+   else if(type==='select'){input=document.createElement('select');options.forEach(value=>{const opt=document.createElement('option');opt.value=value;opt.textContent=value==='published'?'Publicado':value==='draft'?'Rascunho':value;input.append(opt)})}
+   else{input=document.createElement('input');input.type=type}
+   input.id='f-'+name;input.name=name;input.required=required;
+   if(name==='reading_minutes'){input.min='1';input.max='60';input.value='4'}
+   if(name==='status')input.value='draft';
+   wrap.append(input);
+  }
+  holder.append(wrap);
+ });
+}
+function formData(){
+ const data={};
+ configs[activeTable].fields.forEach(([name,,type])=>{
+  const el=$('#contentForm [name="'+name+'"]');
+  if(!el)return;
+  data[name]=type==='checkbox'?el.checked:el.value.trim();
+ });
+ if(data.title&&!data.slug)data.slug=slugify(data.title);
+ if(activeTable==='articles')data.reading_minutes=Number(data.reading_minutes||4);
+ if(activeTable==='offers'&&data.outbound_url&&!/^https:\/\//i.test(data.outbound_url))throw new Error('O link externo precisa começar com https://');
+ for(const key of ['cover_image','image_url'])if(data[key]&&!/^https:\/\//i.test(data[key]))throw new Error('A URL da imagem precisa começar com https://');
+ return data;
+}
+async function loadList(){
+ const {data,error}=await db.from(activeTable).select('id,title,slug,status,created_at').order('created_at',{ascending:false}).limit(100);
+ const list=$('#list');list.replaceChildren();
+ if(error){list.textContent='Erro ao carregar: '+error.message;return}
+ if(!data.length){list.textContent='Nenhum item cadastrado ainda.';return}
+ data.forEach(item=>{
+  const row=document.createElement('div');row.className='item';const left=document.createElement('div');const title=document.createElement('strong');title.textContent=item.title;const small=document.createElement('small');small.textContent=item.slug;left.append(title,small);
+  const right=document.createElement('div');right.className='actions';const badge=document.createElement('span');badge.className='status '+item.status;badge.textContent=item.status==='published'?'Publicado':'Rascunho';
+  const edit=document.createElement('button');edit.className='btn secondary';edit.type='button';edit.textContent='Editar';edit.addEventListener('click',()=>editItem(item.id));
+  const del=document.createElement('button');del.className='btn danger';del.type='button';del.textContent='Excluir';del.addEventListener('click',()=>deleteItem(item.id,item.title));
+  right.append(badge,edit,del);row.append(left,right);list.append(row);
+ });
+}
+async function editItem(id){
+ const {data,error}=await db.from(activeTable).select('*').eq('id',id).single();
+ if(error){message($('#formMessage'),'Não foi possível abrir este item.','error');return}
+ editingId=id;renderFields();
+ configs[activeTable].fields.forEach(([name,,type])=>{const el=$('#contentForm [name="'+name+'"]');if(el&&data[name]!==null&&data[name]!==undefined){if(type==='checkbox')el.checked=Boolean(data[name]);else el.value=data[name]}});
+ $('#formTitle').textContent='Editar '+configs[activeTable].label;$('#formTitle').scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function deleteItem(id,title){
+ if(!confirm('Excluir "'+title+'"? Esta ação não pode ser desfeita.'))return;
+ const {error}=await db.from(activeTable).delete().eq('id',id);
+ if(error){message($('#formMessage'),'Erro ao excluir: '+error.message,'error');return}
+ if(editingId===id)resetForm();await loadList();
+}
+function resetForm(){editingId=null;$('#contentForm').reset();renderFields();message($('#formMessage'),'')}
+$('#tabs').addEventListener('click',async e=>{
+ const btn=e.target.closest('[data-table]');if(!btn)return;
+ activeTable=btn.dataset.table;$('#tabs').querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===btn));resetForm();await loadList();
+});
+$('#resetBtn').addEventListener('click',resetForm);
+$('#contentForm').addEventListener('submit',async e=>{
+ e.preventDefault();const btn=$('#saveBtn');btn.disabled=true;message($('#formMessage'),'Salvando...');
+ try{
+  const payload=formData();const result=editingId?await db.from(activeTable).update(payload).eq('id',editingId):await db.from(activeTable).insert(payload);
+  if(result.error)throw result.error;
+  message($('#formMessage'),'Conteúdo salvo com sucesso.','ok');resetForm();await loadList();
+ }catch(err){message($('#formMessage'),err.message||'Erro ao salvar.','error')}
+ finally{btn.disabled=false}
+});
+$('#loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();const btn=e.currentTarget.querySelector('button');btn.disabled=true;message($('#loginMessage'),'Validando acesso...');
+ const {error}=await db.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#password').value});
+ if(error)message($('#loginMessage'),'Não foi possível entrar. Confira seu e-mail e senha.','error');
+ else await checkUser();
+ btn.disabled=false;
+});
+async function logout(){await db?.auth.signOut();showState('login')}
+$('#logoutBtn').addEventListener('click',logout);$('#deniedLogout').addEventListener('click',logout);
+db?.auth.onAuthStateChange(()=>{setTimeout(checkUser,0)});
+renderFields();checkUser();
+})();
+</script>
+</body>
+</html>
