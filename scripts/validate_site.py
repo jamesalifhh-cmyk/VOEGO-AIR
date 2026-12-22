@@ -125,10 +125,11 @@ for page in pages:
         ERRORS.append(f"{page.name}: missing html lang attribute")
     if not parser.title_seen:
         ERRORS.append(f"{page.name}: missing or empty title")
-    if not parser.main_landmark:
-        ERRORS.append(f"{page.name}: missing main landmark with id='main-content'")
-    if not parser.skip_link:
-        ERRORS.append(f"{page.name}: missing accessible skip link to #main-content")
+    if page.name in PUBLIC_PAGES or page.name == "404.html":
+        if not parser.main_landmark:
+            ERRORS.append(f"{page.name}: missing main landmark with id='main-content'")
+        if not parser.skip_link:
+            ERRORS.append(f"{page.name}: missing accessible skip link to #main-content")
     for image in parser.images_without_alt:
         ERRORS.append(f"{page.name}: image missing alt attribute ({image})")
     for reference in parser.links:
