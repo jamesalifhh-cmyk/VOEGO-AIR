@@ -108,8 +108,8 @@
 <p class="notice">Transparência: o link da GetYourGuide nesta página contém identificação de parceiro. Os demais links de pesquisa exibidos podem não gerar comissão para a VOEGO AIR. A reserva e o pagamento são feitos diretamente no site do fornecedor.</p>
 </div></section>
 
-<section class="section" id="destinos"><div class="wrap"><div class="sectionhead"><div><span class="eyebrow">Inspiração para sua próxima viagem</span><h2>Destinos em destaque</h2></div><p>Ideias e destinos selecionados pela equipe VOEGO AIR.</p></div><div class="cards" id="destinationCards"><p class="notice">Carregando destinos…</p></div></div></section>
-<section class="section soft" id="conteudos"><div class="wrap"><div class="sectionhead"><div><span class="eyebrow">Conhecimento que acompanha você</span><h2>Guias e artigos de viagem</h2></div><p>Conteúdo para pesquisar melhor, organizar o orçamento e aproveitar cada etapa.</p></div><div class="cards" id="articleCards"><p class="notice">Carregando guias…</p></div></div></section>
+<section class="section" id="destinos"><div class="wrap"><div class="sectionhead"><div><span class="eyebrow">Inspiração para sua próxima viagem</span><h2>Destinos em destaque</h2></div><p>Ideias e destinos selecionados pela equipe VOEGO AIR. <a class="textlink" href="categoria.html?tipo=destinos">Ver todos os destinos ↗</a></p></div><div class="cards" id="destinationCards"><p class="notice">Carregando destinos…</p></div></div></section>
+<section class="section soft" id="conteudos"><div class="wrap"><div class="sectionhead"><div><span class="eyebrow">Conhecimento que acompanha você</span><h2>Guias e artigos de viagem</h2></div><p>Conteúdo para pesquisar melhor, organizar o orçamento e aproveitar cada etapa. <a class="textlink" href="categoria.html?tipo=guias">Ver todos os guias ↗</a></p></div><div class="cards" id="articleCards"><p class="notice">Carregando guias…</p></div></div></section>
 <section class="section" id="guias"><div class="wrap split">
 <div><span class="eyebrow">Planejamento sem complicação</span><h2>Viajar melhor começa antes de fazer as malas.</h2><p>Uma boa pesquisa ajuda a evitar surpresas. Organize as prioridades e compare o custo total, não apenas o preço anunciado.</p>
 <ul class="checks"><li>Defina um orçamento e uma margem para imprevistos.</li><li>Compare datas, transporte e localização da hospedagem.</li><li>Confira documentos, regras e condições de cancelamento.</li><li>Monte um roteiro flexível, agrupando atrações por região.</li></ul>
@@ -126,7 +126,7 @@
 </main>
 <footer class="footer"><div class="wrap">
 <div class="footgrid"><div><a class="brand" href="#inicio" style="color:white"><span class="brandmark" style="border-color:#dce7eb">✈</span><span style="color:white">VOEGO<small>AIR</small></span></a><p>Planeje • Reserve • Viaje.<br>Informação para descobrir o mundo com mais confiança.</p></div>
-<div><h4>Explore</h4><a href="#explorar">Categorias</a><a href="#ofertas">Pesquisar viagens</a><a href="#guias">Planejamento</a><a href="#passos">Como planejar</a></div>
+<div><h4>Explore</h4><a href="categoria.html?tipo=destinos">Destinos</a><a href="categoria.html?tipo=passagens">Passagens</a><a href="categoria.html?tipo=hospedagem">Hospedagem</a><a href="categoria.html?tipo=passeios">Passeios</a><a href="categoria.html?tipo=carros">Aluguel de carros</a><a href="categoria.html?tipo=guias">Guias e planejamento</a></div>
 <div><h4>Institucional</h4><a href="#sobre">Sobre a VOEGO</a><a href="privacidade.html">Política de privacidade</a><a href="termos.html">Termos de uso</a></div></div>
 <div class="disclosure">Transparência: alguns links direcionam a plataformas externas. Quando houver identificação de afiliado, a VOEGO AIR poderá receber comissão por uma reserva elegível, sem custo adicional para você. Preços, disponibilidade, pagamentos e condições são responsabilidade dos fornecedores.</div>
 <div class="copyright">© 2026 VOEGO AIR. Todos os direitos reservados. Conteúdo informativo.</div>
@@ -160,6 +160,6 @@ nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classLi
 const filters=[...document.querySelectorAll('.filter')],empty=document.querySelector('#emptyState');
 function applyOfferFilter(value){let count=0;document.querySelectorAll('#offerCards .card').forEach(card=>{const show=value==='todos'||card.dataset.category===value;card.hidden=!show;if(show)count++;});empty.style.display=count?'none':'block';}
 filters.forEach(button=>button.addEventListener('click',()=>{filters.forEach(b=>b.classList.remove('active'));button.classList.add('active');applyOfferFilter(button.dataset.filter);}));
-document.querySelectorAll('[data-category-filter]').forEach(link=>link.addEventListener('click',()=>{const button=filters.find(b=>b.dataset.filter===link.dataset.categoryFilter);if(button)button.click();}));
+
 </script>
 </body></html>
