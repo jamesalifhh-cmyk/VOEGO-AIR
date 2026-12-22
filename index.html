@@ -67,12 +67,12 @@
 <div class="top">INSPIRAÇÃO, PLANEJAMENTO E BOAS OPORTUNIDADES PARA SUA PRÓXIMA VIAGEM</div>
 <header class="header">
   <div class="wrap nav">
-    <a class="brand" href="#inicio" aria-label="VOEGO AIR início"><span class="mark">✈</span><span>VOEGO<small>AIR</small></span></a>
+    <a class="brand" href="index.html" aria-label="VOEGO AIR início"><span class="mark">✈</span><span>VOEGO<small>AIR</small></span></a>
     <button class="menu" aria-label="Abrir menu" onclick="document.querySelector('.links').classList.toggle('open')">☰</button>
     <nav class="links">
       <a href="index.html">Início</a><a href="destinos.html">Destinos</a><a href="viagens.html">Viagens</a><a href="ofertas.html">Ofertas</a><a href="digital.html">VOEGO Digital</a><a href="guias.html">Guias</a><a href="sobre.html">Sobre</a>
     </nav>
-    <a class="btn" href="#ofertas">Explorar ofertas</a>
+    <a class="btn" href="ofertas.html">Explorar ofertas</a>
   </div>
 </header>
 
@@ -80,11 +80,14 @@
 <section class="hero" id="inicio">
  <div class="wrap">
   <div class="eyebrow">Planeje • Reserve • Viaje</div>
-  <h1>Sua próxima viagem começa com uma boa escolha.</h1>
-  <p>Descubra destinos, organize seu roteiro e encontre caminhos inteligentes para viajar melhor — sem abrir mão do que importa.</p>
-  <div class="hero-actions"><a class="btn" href="#viagens">Explore possibilidades</a><a class="btn outline" href="#guias">Inspire-se com nossos guias</a></div>
+  <h1>O seu próximo destino começa aqui.</h1>
+  <p>Escolha o que deseja explorar. Cada área da VOEGO AIR tem sua própria página, com informações e ferramentas dedicadas ao assunto.</p>
+  <div class="hero-actions">
+   <a class="btn" href="destinos.html">Descobrir destinos</a>
+   <a class="btn outline" href="viagens.html">Planejar minha viagem</a>
+  </div>
   <form id="voegoSearchForm" class="banner" style="margin-top:32px;display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:12px;align-items:end">
-   <label style="display:grid;gap:5px;font-size:12px">Destino<input id="voego-search-input" placeholder="Ex.: Lisboa, praia, montanha" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"></label>
+   <label style="display:grid;gap:5px;font-size:12px">O que você procura?<input id="voego-search-input" placeholder="Ex.: praias, hospedagem, roteiro" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"></label>
    <label style="display:grid;gap:5px;font-size:12px">Categoria<select id="voego-search-kind" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"><option value="">Todas</option><option>Passagens aéreas</option><option>Hospedagem</option><option>Passeios e atrações</option><option>Aluguel de carro</option><option>Pacotes de viagem</option></select></label>
    <label style="display:grid;gap:5px;font-size:12px">Mês<input id="voego-search-month" type="month" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"></label>
    <button class="btn" type="submit">Pesquisar</button>
@@ -92,79 +95,17 @@
   <div id="voegoSearchResults" class="section" aria-live="polite" hidden></div>
  </div>
 </section>
-
-<section class="section" id="destinos">
+<section class="section" id="explorar">
  <div class="wrap">
-  <div class="section-head"><div><span class="eyebrow">VOEGO Travel</span><h2>Destinos em destaque</h2></div><p>Destinos publicados pela equipe VOEGO AIR.</p></div>
-  <div class="grid" id="destinationsGrid">
-   <article class="card"><div class="card-body"><span class="tag">VOEGO AIR</span><h3>Destinos em breve</h3><p>Estamos preparando nossa curadoria de destinos.</p></div></article>
-  </div>
- </div>
-</section>
-
-<section class="section" id="viagens">
- <div class="wrap">
-  <div class="section-head"><div><span class="eyebrow">VOEGO Travel</span><h2>Planeje cada etapa da viagem</h2></div><p>Encontre informações e recomendações para comparar opções e preparar sua próxima experiência.</p></div>
+  <div class="section-head"><div><span class="eyebrow">Explore a VOEGO AIR</span><h2>Entre na área que combina com sua viagem</h2></div><p>Ao selecionar uma opção, você será levado diretamente à página daquele tema.</p></div>
   <div class="category-grid">
-   <a class="category" href="viagens.html"><span class="ico">✈</span><span><strong>Passagens aéreas</strong><small>Pesquise rotas e compare opções</small></span></a>
-   <a class="category" href="viagens.html"><span class="ico">⌂</span><span><strong>Hotéis e resorts</strong><small>Hospedagens para diferentes estilos</small></span></a>
-   <a class="category" href="viagens.html"><span class="ico">▣</span><span><strong>Pacotes de viagens</strong><small>Ideias para organizar sua viagem</small></span></a>
-   <a class="category" href="ofertas.html"><span class="ico">◎</span><span><strong>Passeios e atrações</strong><small>Experiências para incluir no roteiro</small></span></a>
-   <a class="category" href="viagens.html"><span class="ico">▰</span><span><strong>Aluguel de veículos</strong><small>Mobilidade no seu destino</small></span></a>
-   <a class="category" href="viagens.html"><span class="ico">＋</span><span><strong>Seguro viagem</strong><small>Informação para viajar prevenido</small></span></a>
+   <a class="category" href="destinos.html"><span class="ico">⌖</span><span><strong>Destinos</strong><small>Conheça lugares e encontre inspiração</small></span></a>
+   <a class="category" href="viagens.html"><span class="ico">✈</span><span><strong>Planejar viagens</strong><small>Organize etapas e prepare sua jornada</small></span></a>
+   <a class="category" href="ofertas.html"><span class="ico">％</span><span><strong>Ofertas</strong><small>Veja oportunidades e recomendações</small></span></a>
+   <a class="category" href="digital.html"><span class="ico">▣</span><span><strong>VOEGO Digital</strong><small>Use ferramentas para organizar seu orçamento</small></span></a>
+   <a class="category" href="guias.html"><span class="ico">▤</span><span><strong>Guias</strong><small>Acesse conteúdos e dicas de viagem</small></span></a>
+   <a class="category" href="sobre.html"><span class="ico">✦</span><span><strong>Sobre a VOEGO AIR</strong><small>Conheça nossa proposta e entre em contato</small></span></a>
   </div>
- </div>
-</section>
-
-<section class="section soft" id="ofertas">
- <div class="wrap">
-  <div class="section-head"><div><span class="eyebrow">Seleção VOEGO</span><h2>Ofertas e oportunidades</h2></div><p>Esta área está preparada para receber recomendações e links oficiais de parceiros quando forem aprovados.</p></div>
-  <div class="grid" id="offersGrid">
-   <article class="card"><img src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=900&q=80" alt="Paisagem turística da Serra Gaúcha"><div class="card-body"><span class="tag">Passeios • Rio Grande do Sul</span><h3>Gramado e Canela: passeio de dia inteiro</h3><p>Conheça uma opção de passeio com retirada no hotel. Consulte disponibilidade, roteiro, idioma, condições e preço diretamente com o fornecedor. Os valores podem ser exibidos em reais conforme a disponibilidade da plataforma.</p><a class="textlink" href="https://www.getyourguide.com/gramado-l32317/gramado-and-canela-full-day-city-tour-with-hotel-pick-up-t1568803/" target="_blank" rel="noopener noreferrer">Ver atividade na GetYourGuide →</a><p class="notice">Demonstração não monetizada: este botão não contém seu identificador de afiliado.</p></div></article>
-   <article class="card"><img src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=900&q=80" alt="Hotel com piscina"><div class="card-body"><span class="tag">Hospedagem</span><h3>Encontre uma hospedagem para sua próxima viagem</h3><p>Compare localização, comodidades, avaliações e condições antes de reservar.</p><a class="textlink" href="ofertas.html">Ver recomendações →</a></div></article>
-   <article class="card"><img src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=80" alt="Avião no céu"><div class="card-body"><span class="tag">Passagens</span><h3>Organize sua busca por passagens</h3><p>Considere datas flexíveis, bagagem, escalas e regras tarifárias.</p><a class="textlink" href="ofertas.html">Ver recomendações →</a></div></article>
-   <article class="card"><img src="https://images.unsplash.com/photo-1530789253388-582c481c54b0?auto=format&fit=crop&w=900&q=80" alt="Viajante observando montanhas"><div class="card-body"><span class="tag">Experiências</span><h3>Descubra passeios e atrações</h3><p>Encontre atividades que combinam com seu destino e estilo de viagem.</p><a class="textlink" href="ofertas.html">Ver recomendações →</a></div></article>
-  </div>
-  <p class="notice">As ofertas e os preços devem ser confirmados diretamente no site do fornecedor. A VOEGO AIR não vende nem emite passagens ou reservas nesta versão demonstrativa.</p>
- </div>
-</section>
-
-<section class="section" id="digital">
- <div class="wrap split">
-  <div><span class="eyebrow">VOEGO Digital</span><h2>Conhecimento que ajuda você a viajar melhor.</h2><p>Guias digitais e materiais práticos para pesquisar destinos, organizar o orçamento e montar um roteiro com mais confiança.</p>
-   <ul class="feature-list"><li>E-books sobre destinos turísticos</li><li>Guias de viagens econômicas</li><li>Planejamento financeiro para viajar</li><li>Roteiros e checklists de viagem</li></ul>
-   <a class="btn" href="#guias">Conheça os guias</a>
-  </div>
-  <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1000&q=85" alt="Planejamento digital em notebook">
- </div>
-</section>
-
-<section class="section soft" id="guias">
- <div class="wrap">
-  <div class="section-head"><div><span class="eyebrow">Conteúdo para viajantes</span><h2>Guias e inspiração</h2></div><p>Artigos úteis para transformar vontade de viajar em um plano possível.</p></div>
-  <div class="grid" id="articlesGrid">
-   <article class="card"><img src="https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=900&q=80" alt="Praia tropical"><div class="card-body"><span class="tag">Destinos</span><h3>Como escolher destinos que cabem no orçamento</h3><p>Considere transporte, hospedagem, alimentação e época do ano no custo total.</p><a class="textlink" href="guias.html">Ler guia →</a></div></article>
-   <article class="card"><img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=900&q=80" alt="Caderno de planejamento"><div class="card-body"><span class="tag">Planejamento</span><h3>Monte um orçamento de viagem realista</h3><p>Organize despesas previstas, margem para imprevistos e prioridades.</p><a class="textlink" href="guias.html">Ler guia →</a></div></article>
-   <article class="card"><img src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=900&q=80" alt="Lago e montanhas"><div class="card-body"><span class="tag">Roteiros</span><h3>Prepare seu roteiro sem complicação</h3><p>Distribua atividades por região e deixe espaço para mudanças.</p><a class="textlink" href="guias.html">Ler guia →</a></div></article>
-  </div>
- </div>
-</section>
-
-<section class="section" id="sobre">
- <div class="wrap">
-  <div class="banner"><div><span class="eyebrow">VOEGO AIR</span><h2>Viajar bem começa com informação.</h2><p>Uma plataforma independente de inspiração, planejamento e descoberta de oportunidades de viagem.</p></div><a class="btn" href="#contato">Fale com a gente</a></div>
- </div>
-</section>
-<section class="newsletter soft" id="newsletter">
- <div class="wrap banner">
-  <div><span class="eyebrow">Novidades VOEGO</span><h2>Receba inspiração para sua próxima viagem.</h2><p>Cadastre seu e-mail para receber novidades e guias. Você poderá cancelar quando quiser.</p></div>
-  <form id="newsletterForm" style="display:grid;gap:10px;min-width:min(100%,330px)">
-   <input type="email" id="newsletterEmail" autocomplete="email" placeholder="Seu melhor e-mail" required style="padding:13px;border-radius:8px;border:1px solid #cbd6da">
-   <label style="font-size:12px;color:#d0dce1"><input type="checkbox" id="newsletterConsent" required> Concordo em receber comunicações da VOEGO AIR.</label>
-   <input type="text" id="newsletterWebsite" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px" >
-   <button class="btn" type="submit">Quero receber novidades</button>
-   <p id="newsletterFeedback" role="status" style="font-size:12px;color:#fff;margin:0"></p>
-  </form>
  </div>
 </section>
 </main>
