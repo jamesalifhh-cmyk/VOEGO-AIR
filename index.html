@@ -51,7 +51,7 @@
    <label style="display:grid;gap:5px;font-size:12px">Mês<input id="voego-search-month" type="month" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"></label>
    <button class="btn" type="submit">Pesquisar</button>
   </form>
-  <div id="voegoSearchResults" class="section" hidden></div>
+  <div id="voegoSearchResults" class="section" aria-live="polite" hidden></div>
  </div>
 </section>
 
@@ -296,46 +296,76 @@ document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>
     }
   }
 
+  const normalizeSearchText = value => String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('pt-BR')
+    .trim();
+
+  const matchesSearch = (values, query) => {
+    if (!query) return true;
+    const searchable = normalizeSearchText(values.filter(Boolean).join(' '));
+    const terms = normalizeSearchText(query).split(/\s+/).filter(Boolean);
+    return terms.every(term => searchable.includes(term));
+  };
+
   async function runSearch(event) {
     event.preventDefault();
     const input = $('#voego-search-input');
     const category = $('#voego-search-kind');
     const month = $('#voego-search-month');
-    const query = (input?.value || '').trim().toLocaleLowerCase('pt-BR');
+    const query = (input?.value || '').trim();
+    const selectedMonth = month?.value || '';
     const results = $('#voegoSearchResults');
-    if (!client || !results) return;
+    const submit = event.currentTarget.querySelector('button[type="submit"]');
+    if (!client || !results) {
+      toast('A pesquisa está temporariamente indisponível.');
+      return;
+    }
     results.hidden = false;
-    results.replaceChildren(make('p', 'notice', 'Buscando destinos e oportunidades...'));
+    results.setAttribute('aria-live', 'polite');
+    results.setAttribute('aria-busy', 'true');
+    if (submit) { submit.disabled = true; submit.textContent = 'Buscando...'; }
+    results.replaceChildren(make('p', 'notice', 'Buscando destinos, ofertas e guias...'));
     try {
-      const [destinations, offers] = await Promise.all([
+      const [destinations, offers, articles] = await Promise.all([
         client.from('destinations').select('id,title,country,region,summary,cover_image,budget_label').eq('status', 'published').limit(100),
-        client.from('offers').select('id,title,category,summary,image_url,outbound_url,price_label,is_affiliate,starts_at,ends_at').eq('status', 'published').limit(100)
+        client.from('offers').select('id,title,category,summary,image_url,outbound_url,price_label,is_affiliate,starts_at,ends_at').eq('status', 'published').limit(100),
+        client.from('articles').select('id,title,category,excerpt,cover_image,reading_minutes').eq('status', 'published').limit(100)
       ]);
-      if (destinations.error || offers.error) throw destinations.error || offers.error;
+      const failed = [destinations, offers, articles].find(response => response.error);
+      if (failed) throw failed.error;
       const kindMap = {'Passagens aéreas':'flight','Hospedagem':'stay','Passeios e atrações':'tour','Aluguel de carro':'car','Pacotes de viagem':'other'};
       const selectedKind = kindMap[category?.value] || '';
-      const destinationMatches = selectedKind ? [] : (destinations.data || []).filter(item => {
-        const text = [item.title,item.country,item.region,item.summary].join(' ').toLocaleLowerCase('pt-BR');
-        return !query || text.includes(query);
-      });
+      const destinationMatches = selectedKind ? [] : (destinations.data || []).filter(item =>
+        matchesSearch([item.title,item.country,item.region,item.summary], query)
+      );
       const offerMatches = (offers.data || []).filter(item => {
-        const text = [item.title,item.summary,item.category].join(' ').toLocaleLowerCase('pt-BR');
         const kindOk = !selectedKind || item.category === selectedKind;
-        const dateOk = !month?.value || ((!item.starts_at || item.starts_at.slice(0,7) <= month.value) && (!item.ends_at || item.ends_at.slice(0,7) >= month.value));
-        return kindOk && dateOk && (!query || text.includes(query));
+        const dateOk = !selectedMonth || ((!item.starts_at || item.starts_at.slice(0,7) <= selectedMonth) && (!item.ends_at || item.ends_at.slice(0,7) >= selectedMonth));
+        return kindOk && dateOk && matchesSearch([item.title,item.summary,item.category], query);
       });
-    const heading = make('h3', '', 'Resultados da pesquisa');
-    const summary = make('p', 'notice', destinationMatches.length + ' destino(s) e ' + offerMatches.length + ' oportunidade(s) encontrados.');
-    const list = make('div', 'grid');
-    destinationMatches.forEach(item => list.appendChild(destinationCard(item)));
-    offerMatches.forEach(item => list.appendChild(offerCard(item)));
-    results.replaceChildren(heading, summary);
-    if (list.childElementCount) results.appendChild(list);
-    else results.appendChild(make('p', '', 'Nenhum resultado publicado correspondeu à sua pesquisa.'));
+      const articleMatches = selectedKind ? [] : (articles.data || []).filter(item =>
+        matchesSearch([item.title,item.category,item.excerpt], query)
+      );
+      const total = destinationMatches.length + offerMatches.length + articleMatches.length;
+      const heading = make('h3', '', 'Resultados da pesquisa');
+      const summary = make('p', 'notice', total + ' resultado(s): ' + destinationMatches.length + ' destino(s), ' + offerMatches.length + ' oportunidade(s) e ' + articleMatches.length + ' guia(s).');
+      const list = make('div', 'grid');
+      destinationMatches.forEach(item => list.appendChild(destinationCard(item)));
+      offerMatches.forEach(item => list.appendChild(offerCard(item)));
+      articleMatches.forEach(item => list.appendChild(articleCard(item)));
+      results.replaceChildren(heading, summary);
+      if (list.childElementCount) results.appendChild(list);
+      else results.appendChild(make('p', '', 'Nenhum resultado publicado correspondeu à sua pesquisa. Tente outro termo ou remova um filtro.'));
       results.scrollIntoView({behavior:'smooth',block:'start'});
     } catch (error) {
       console.error('VOEGO AIR search error:', error);
+      window.Sentry?.captureException(error);
       results.replaceChildren(make('p', 'notice', 'Não foi possível concluir a pesquisa. Tente novamente em instantes.'));
+    } finally {
+      results.removeAttribute('aria-busy');
+      if (submit) { submit.disabled = false; submit.textContent = 'Pesquisar'; }
     }
   }
 
