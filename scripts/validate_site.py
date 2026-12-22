@@ -36,11 +36,20 @@ class PageParser(HTMLParser):
         self.jsonld = []
         self.in_jsonld = False
         self.jsonld_buffer = []
+        self.images_without_alt = []
+        self.main_landmark = False
+        self.skip_link = False
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if tag == "html" and attrs.get("lang"):
             self.lang_seen = True
+        if tag == "main" and attrs.get("id") == "main-content":
+            self.main_landmark = True
+        if tag == "a" and attrs.get("href") == "#main-content" and "skip-link" in attrs.get("class", "").split():
+            self.skip_link = True
+        if tag == "img" and "alt" not in attrs:
+            self.images_without_alt.append(attrs.get("src", "(sem src)"))
         if tag == "title":
             self.in_title = True
         if tag == "script" and attrs.get("type", "").lower() == "application/ld+json":
@@ -116,6 +125,12 @@ for page in pages:
         ERRORS.append(f"{page.name}: missing html lang attribute")
     if not parser.title_seen:
         ERRORS.append(f"{page.name}: missing or empty title")
+    if not parser.main_landmark:
+        ERRORS.append(f"{page.name}: missing main landmark with id='main-content'")
+    if not parser.skip_link:
+        ERRORS.append(f"{page.name}: missing accessible skip link to #main-content")
+    for image in parser.images_without_alt:
+        ERRORS.append(f"{page.name}: image missing alt attribute ({image})")
     for reference in parser.links:
         target = resolve_local(reference)
         if target is not None and not target.exists():
@@ -182,5 +197,5 @@ if ERRORS:
 
 print(
     f"VOEGO AIR validation passed: {len(pages)} HTML pages, "
-    f"{len(PUBLIC_PAGES)} SEO pages, Vercel config, sitemap and robots.txt checked."
+    f"{len(PUBLIC_PAGES)} SEO pages, accessibility landmarks, image alternatives, Vercel config, sitemap and robots.txt checked."
 )
