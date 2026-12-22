@@ -13,6 +13,7 @@
 @media(max-width:560px){.wrap{width:min(100% - 28px,1160px)}.hero{padding:75px 0}.section{padding:55px 0}.grid,.category-grid,.footer-grid{grid-template-columns:1fr}.section-head{display:block}.section-head p{margin-top:10px}.banner{display:block;padding:27px}.banner .btn{margin-top:18px}.brand{font-size:21px}}
 </style>
 <!-- Google Analytics - VOEGO AIR -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-0C6ZGX9WYR"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -28,7 +29,7 @@
     <a class="brand" href="#inicio" aria-label="VOEGO AIR início"><span class="mark">✈</span><span>VOEGO<small>AIR</small></span></a>
     <button class="menu" aria-label="Abrir menu" onclick="document.querySelector('.links').classList.toggle('open')">☰</button>
     <nav class="links">
-      <a href="#inicio">Início</a><a href="#viagens">Viagens</a><a href="#ofertas">Ofertas</a><a href="#digital">VOEGO Digital</a><a href="#guias">Guias</a><a href="#sobre">Sobre</a>
+      <a href="#inicio">Início</a><a href="#destinos">Destinos</a><a href="#viagens">Viagens</a><a href="#ofertas">Ofertas</a><a href="#digital">VOEGO Digital</a><a href="#guias">Guias</a><a href="#sobre">Sobre</a>
     </nav>
     <a class="btn" href="#ofertas">Explorar ofertas</a>
   </div>
@@ -41,6 +42,22 @@
   <h1>Sua próxima viagem começa com uma boa escolha.</h1>
   <p>Descubra destinos, organize seu roteiro e encontre caminhos inteligentes para viajar melhor — sem abrir mão do que importa.</p>
   <div class="hero-actions"><a class="btn" href="#viagens">Explore possibilidades</a><a class="btn outline" href="#guias">Inspire-se com nossos guias</a></div>
+  <form id="voegoSearchForm" class="banner" style="margin-top:32px;display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:12px;align-items:end">
+   <label style="display:grid;gap:5px;font-size:12px">Destino<input id="voego-search-input" placeholder="Ex.: Lisboa, praia, montanha" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"></label>
+   <label style="display:grid;gap:5px;font-size:12px">Categoria<select id="voego-search-kind" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"><option value="">Todas</option><option>Hospedagem</option><option>Passeios e atrações</option><option>Aluguel de carro</option><option>Pacotes de viagem</option></select></label>
+   <label style="display:grid;gap:5px;font-size:12px">Mês<input id="voego-search-month" type="month" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"></label>
+   <button class="btn" type="submit">Pesquisar</button>
+  </form>
+  <div id="voegoSearchResults" class="section" hidden></div>
+ </div>
+</section>
+
+<section class="section" id="destinos">
+ <div class="wrap">
+  <div class="section-head"><div><span class="eyebrow">VOEGO Travel</span><h2>Destinos em destaque</h2></div><p>Destinos publicados pela equipe VOEGO AIR.</p></div>
+  <div class="grid" id="destinationsGrid">
+   <article class="card"><div class="card-body"><span class="tag">VOEGO AIR</span><h3>Destinos em breve</h3><p>Estamos preparando nossa curadoria de destinos.</p></div></article>
+  </div>
  </div>
 </section>
 
@@ -61,7 +78,7 @@
 <section class="section soft" id="ofertas">
  <div class="wrap">
   <div class="section-head"><div><span class="eyebrow">Seleção VOEGO</span><h2>Ofertas e oportunidades</h2></div><p>Esta área está preparada para receber recomendações e links oficiais de parceiros quando forem aprovados.</p></div>
-  <div class="grid">
+  <div class="grid" id="offersGrid">
    <article class="card"><img src="https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=900&q=80" alt="Paisagem turística da Serra Gaúcha"><div class="card-body"><span class="tag">Passeios • Rio Grande do Sul</span><h3>Gramado e Canela: passeio de dia inteiro</h3><p>Conheça uma opção de passeio com retirada no hotel. Consulte disponibilidade, roteiro, idioma, condições e preço diretamente com o fornecedor. Os valores podem ser exibidos em reais conforme a disponibilidade da plataforma.</p><a class="textlink" href="https://www.getyourguide.com/gramado-l32317/gramado-and-canela-full-day-city-tour-with-hotel-pick-up-t1568803/" target="_blank" rel="noopener noreferrer">Ver atividade na GetYourGuide →</a><p class="notice">Demonstração não monetizada: este botão não contém seu identificador de afiliado.</p></div></article>
    <article class="card"><img src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=900&q=80" alt="Hotel com piscina"><div class="card-body"><span class="tag">Hospedagem</span><h3>Encontre uma hospedagem para sua próxima viagem</h3><p>Compare localização, comodidades, avaliações e condições antes de reservar.</p><a class="textlink" href="#contato">Ver recomendações →</a></div></article>
    <article class="card"><img src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=80" alt="Avião no céu"><div class="card-body"><span class="tag">Passagens</span><h3>Organize sua busca por passagens</h3><p>Considere datas flexíveis, bagagem, escalas e regras tarifárias.</p><a class="textlink" href="#contato">Ver recomendações →</a></div></article>
@@ -84,7 +101,7 @@
 <section class="section soft" id="guias">
  <div class="wrap">
   <div class="section-head"><div><span class="eyebrow">Conteúdo para viajantes</span><h2>Guias e inspiração</h2></div><p>Artigos úteis para transformar vontade de viajar em um plano possível.</p></div>
-  <div class="grid">
+  <div class="grid" id="articlesGrid">
    <article class="card"><img src="https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=900&q=80" alt="Praia tropical"><div class="card-body"><span class="tag">Destinos</span><h3>Como escolher destinos que cabem no orçamento</h3><p>Considere transporte, hospedagem, alimentação e época do ano no custo total.</p><a class="textlink" href="#contato">Em breve →</a></div></article>
    <article class="card"><img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=900&q=80" alt="Caderno de planejamento"><div class="card-body"><span class="tag">Planejamento</span><h3>Monte um orçamento de viagem realista</h3><p>Organize despesas previstas, margem para imprevistos e prioridades.</p><a class="textlink" href="#contato">Em breve →</a></div></article>
    <article class="card"><img src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=900&q=80" alt="Lago e montanhas"><div class="card-body"><span class="tag">Roteiros</span><h3>Prepare seu roteiro sem complicação</h3><p>Distribua atividades por região e deixe espaço para mudanças.</p><a class="textlink" href="#contato">Em breve →</a></div></article>
@@ -97,6 +114,18 @@
   <div class="banner"><div><span class="eyebrow">VOEGO AIR</span><h2>Viajar bem começa com informação.</h2><p>Uma plataforma independente de inspiração, planejamento e descoberta de oportunidades de viagem.</p></div><a class="btn" href="#contato">Fale com a gente</a></div>
  </div>
 </section>
+<section class="newsletter soft" id="newsletter">
+ <div class="wrap banner">
+  <div><span class="eyebrow">Novidades VOEGO</span><h2>Receba inspiração para sua próxima viagem.</h2><p>Cadastre seu e-mail para receber novidades e guias. Você poderá cancelar quando quiser.</p></div>
+  <form id="newsletterForm" style="display:grid;gap:10px;min-width:min(100%,330px)">
+   <input type="email" id="newsletterEmail" autocomplete="email" placeholder="Seu melhor e-mail" required style="padding:13px;border-radius:8px;border:1px solid #cbd6da">
+   <label style="font-size:12px;color:#d0dce1"><input type="checkbox" id="newsletterConsent" required> Concordo em receber comunicações da VOEGO AIR.</label>
+   <input type="text" id="newsletterWebsite" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px" >
+   <button class="btn" type="submit">Quero receber novidades</button>
+   <p id="newsletterFeedback" role="status" style="font-size:12px;color:#fff;margin:0"></p>
+  </form>
+ </div>
+</section>
 </main>
 
 <footer class="footer" id="contato">
@@ -107,11 +136,231 @@
    <div><h4>Informações</h4><a href="#sobre">Sobre a VOEGO</a><a href="mailto:contato@seudominio.com">Contato: configurar e-mail</a><a href="#privacidade">Privacidade</a><a href="#termos">Termos de uso</a></div>
   </div>
   <div class="disclosure">Transparência: algumas recomendações poderão conter links de afiliados. Se você realizar uma compra ou reserva por meio deles, a VOEGO AIR poderá receber uma comissão, sem custo adicional para você. A relação será identificada junto às recomendações aplicáveis.</div>
-  <div class="copyright">© 2026 VOEGO AIR. Conteúdo demonstrativo — personalize os dados de contato, políticas e ofertas antes de publicar.</div>
+  <div class="copyright">© 2026 VOEGO AIR. Planeje • Reserve • Viaje.</div>
  </div>
 </footer>
 <script>
 document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>document.querySelector('.links').classList.remove('open')));
+</script>
+
+<script>
+(() => {
+  'use strict';
+
+  const SUPABASE_URL = 'https://iktcdnqwpkurwnmodfqc.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_yEMc7WC5Hb6bdzMFjWqJqg_DLbudlu9';
+  const client = window.supabase?.createClient
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+    : null;
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const safeUrl = (value) => {
+    try {
+      const url = new URL(value, window.location.origin);
+      return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+    } catch { return ''; }
+  };
+  const make = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  };
+  const toast = (message) => {
+    let node = $('#voegoToast');
+    if (!node) {
+      node = make('div', 'toast');
+      node.id = 'voegoToast';
+      node.setAttribute('role', 'status');
+      node.style.cssText = 'position:fixed;z-index:100;left:50%;bottom:22px;transform:translateX(-50%);background:#102b3a;color:white;padding:12px 18px;border-radius:9px;box-shadow:0 8px 30px #0003;max-width:calc(100% - 30px);text-align:center';
+      document.body.appendChild(node);
+    }
+    node.textContent = message;
+    node.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { node.hidden = true; }, 4200);
+  };
+
+  function destinationCard(item) {
+    const link = make('a', 'card');
+    link.href = '#ofertas';
+    const imageUrl = safeUrl(item.cover_image);
+    if (imageUrl) {
+      const image = make('img');
+      image.src = imageUrl;
+      image.alt = item.title || 'Destino VOEGO AIR';
+      image.loading = 'lazy';
+      link.appendChild(image);
+    }
+    const body = make('div', 'card-body');
+    body.append(make('span', 'tag', [item.region, item.country].filter(Boolean).join(' · ') || 'Destino'));
+    body.append(make('h3', '', item.title || 'Destino'));
+    body.append(make('p', '', item.summary || item.description || 'Conheça este destino com a VOEGO AIR.'));
+    if (item.budget_label) body.append(make('span', 'pill', item.budget_label));
+    link.appendChild(body);
+    return link;
+  }
+
+  function offerCard(item) {
+    const card = make('article', 'card');
+    const imageUrl = safeUrl(item.image_url);
+    if (imageUrl) {
+      const image = make('img');
+      image.src = imageUrl;
+      image.alt = item.title || 'Oferta VOEGO AIR';
+      image.loading = 'lazy';
+      card.appendChild(image);
+    }
+    const body = make('div', 'card-body');
+    body.append(make('span', 'tag', item.partner_name || item.category || 'Oportunidade'));
+    body.append(make('h3', '', item.title || 'Oportunidade'));
+    body.append(make('p', '', item.summary || 'Consulte os detalhes diretamente com o fornecedor.'));
+    if (item.price_label) body.append(make('span', 'pill', item.price_label));
+    const url = safeUrl(item.outbound_url);
+    if (url) {
+      const anchor = make('a', 'textlink', 'Ver detalhes →');
+      anchor.href = url;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer sponsored';
+      body.append(anchor);
+    }
+    if (item.is_affiliate) body.append(make('p', 'notice', 'Link de parceiro: a VOEGO AIR poderá receber comissão, sem custo adicional.'));
+    card.appendChild(body);
+    return card;
+  }
+
+  function articleCard(item) {
+    const card = make('article', 'card');
+    const imageUrl = safeUrl(item.cover_image);
+    if (imageUrl) {
+      const image = make('img');
+      image.src = imageUrl;
+      image.alt = item.title || 'Artigo VOEGO AIR';
+      image.loading = 'lazy';
+      card.appendChild(image);
+    }
+    const body = make('div', 'card-body');
+    body.append(make('span', 'tag', item.category || 'Dicas'));
+    body.append(make('h3', '', item.title || 'Guia de viagem'));
+    body.append(make('p', '', item.excerpt || 'Conteúdo para planejar sua próxima viagem.'));
+    body.append(make('span', 'notice', (item.reading_minutes || 4) + ' min de leitura'));
+    card.appendChild(body);
+    return card;
+  }
+
+  async function loadPublicContent() {
+    if (!client) {
+      toast('Não foi possível iniciar a conexão com o serviço de conteúdo.');
+      return;
+    }
+    const [destinations, offers, articles, settings] = await Promise.all([
+      client.from('destinations').select('id,title,slug,country,region,summary,description,cover_image,budget_label,featured').eq('status', 'published').order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(9),
+      client.from('offers').select('id,title,slug,category,partner_name,summary,image_url,outbound_url,price_label,is_affiliate,featured,starts_at,ends_at').eq('status', 'published').order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(12),
+      client.from('articles').select('id,title,slug,category,excerpt,cover_image,reading_minutes,featured,published_at').eq('status', 'published').order('featured', { ascending: false }).order('published_at', { ascending: false }).limit(9),
+      client.from('site_settings').select('key,value').in('key', ['brand','contact','seo'])
+    ]);
+
+    if (!destinations.error && destinations.data?.length) {
+      const grid = $('#destinationsGrid');
+      if (grid) {
+        grid.replaceChildren(...destinations.data.map(destinationCard));
+      }
+    }
+    if (!offers.error && offers.data?.length) {
+      const grid = $('#offersGrid');
+      if (grid) grid.replaceChildren(...offers.data.map(offerCard));
+    }
+    if (!articles.error && articles.data?.length) {
+      const grid = $('#articlesGrid');
+      if (grid) grid.replaceChildren(...articles.data.map(articleCard));
+    }
+    if (!settings.error && settings.data) {
+      const values = Object.fromEntries(settings.data.map(row => [row.key, row.value]));
+      if (values.brand?.name) document.title = values.seo?.title || values.brand.name + ' — Planeje • Reserve • Viaje';
+      if (values.seo?.description) {
+        const meta = $('meta[name="description"]');
+        if (meta) meta.content = values.seo.description;
+      }
+      if (values.contact?.email) {
+        document.querySelectorAll('a[href^="mailto:"]').forEach(link => {
+          link.href = 'mailto:' + values.contact.email;
+          if (link.textContent.toLowerCase().includes('configurar')) link.textContent = 'Contato: ' + values.contact.email;
+        });
+      }
+    }
+  }
+
+  async function runSearch(event) {
+    event.preventDefault();
+    const input = $('#voego-search-input');
+    const category = $('#voego-search-kind');
+    const month = $('#voego-search-month');
+    const query = (input?.value || '').trim().toLocaleLowerCase('pt-BR');
+    const results = $('#voegoSearchResults');
+    if (!client || !results) return;
+    results.hidden = false;
+    results.replaceChildren(make('p', 'notice', 'Buscando destinos e oportunidades...'));
+    const [destinations, offers] = await Promise.all([
+      client.from('destinations').select('id,title,country,region,summary,cover_image,budget_label').eq('status', 'published').limit(100),
+      client.from('offers').select('id,title,category,summary,image_url,outbound_url,price_label,is_affiliate,starts_at,ends_at').eq('status', 'published').limit(100)
+    ]);
+    if (destinations.error || offers.error) {
+      results.replaceChildren(make('p', 'notice', 'Não foi possível concluir a pesquisa. Tente novamente em instantes.'));
+      return;
+    }
+    const kindMap = {'Hospedagem':'stay','Passeios e atrações':'tour','Aluguel de carro':'car','Pacotes de viagem':'other'};
+    const selectedKind = kindMap[category?.value] || '';
+    const destinationMatches = (destinations.data || []).filter(item => {
+      const text = [item.title,item.country,item.region,item.summary].join(' ').toLocaleLowerCase('pt-BR');
+      return !query || text.includes(query);
+    });
+    const offerMatches = (offers.data || []).filter(item => {
+      const text = [item.title,item.summary,item.category].join(' ').toLocaleLowerCase('pt-BR');
+      const kindOk = !selectedKind || item.category === selectedKind;
+      const dateOk = !month?.value || ((!item.starts_at || item.starts_at.slice(0,7) <= month.value) && (!item.ends_at || item.ends_at.slice(0,7) >= month.value));
+      return kindOk && dateOk && (!query || text.includes(query));
+    });
+    const heading = make('h3', '', 'Resultados da pesquisa');
+    const summary = make('p', 'notice', destinationMatches.length + ' destino(s) e ' + offerMatches.length + ' oportunidade(s) encontrados.');
+    const list = make('div', 'grid');
+    destinationMatches.forEach(item => list.appendChild(destinationCard(item)));
+    offerMatches.forEach(item => list.appendChild(offerCard(item)));
+    results.replaceChildren(heading, summary);
+    if (list.childElementCount) results.appendChild(list);
+    else results.appendChild(make('p', '', 'Nenhum resultado publicado correspondeu à sua pesquisa.'));
+    results.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  async function subscribe(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const feedback = $('#newsletterFeedback');
+    const email = ($('#newsletterEmail')?.value || '').trim().toLowerCase();
+    if ($('#newsletterWebsite')?.value) return;
+    if (!client) {
+      if (feedback) feedback.textContent = 'Serviço indisponível no momento. Tente novamente mais tarde.';
+      return;
+    }
+    const button = form.querySelector('button[type="submit"]');
+    if (button) { button.disabled = true; button.textContent = 'Enviando...'; }
+    const { error } = await client.from('newsletter_subscribers').insert({email, consent: $('#newsletterConsent').checked});
+    if (error?.code === '23505') {
+      if (feedback) feedback.textContent = 'Este e-mail já está cadastrado. Obrigado!';
+    } else if (error) {
+      if (feedback) feedback.textContent = 'Não foi possível concluir sua inscrição. Confira o e-mail e tente novamente.';
+    } else {
+      if (feedback) feedback.textContent = 'Inscrição realizada! Obrigado por acompanhar a VOEGO AIR.';
+      form.reset();
+    }
+    if (button) { button.disabled = false; button.textContent = 'Quero receber novidades'; }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadPublicContent().catch(() => toast('Não foi possível carregar o conteúdo agora.'));
+    $('#voegoSearchForm')?.addEventListener('submit', runSearch);
+    $('#newsletterForm')?.addEventListener('submit', subscribe);
+  });
+})();
 </script>
 </body>
 </html>
