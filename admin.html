@@ -195,6 +195,8 @@ function formData(){
   data[name]=type==='checkbox'?el.checked:el.value.trim();
  });
  if(data.title&&!data.slug)data.slug=slugify(data.title);
+ if(data.slug)data.slug=slugify(data.slug);
+ if(!data.slug)throw new Error('Informe um título válido para gerar o slug.');
  if(activeTable==='articles')data.reading_minutes=Number(data.reading_minutes||4);
  if(activeTable==='offers'&&data.outbound_url&&!/^https:\/\//i.test(data.outbound_url))throw new Error('O link externo precisa começar com https://');
  for(const key of ['cover_image','image_url'])if(data[key]&&!/^https:\/\//i.test(data[key]))throw new Error('A URL da imagem precisa começar com https://');
@@ -269,7 +271,10 @@ $('#contentForm').addEventListener('submit',async e=>{
   const payload=formData();const result=editingId?await db.from(activeTable).update(payload).eq('id',editingId):await db.from(activeTable).insert(payload);
   if(result.error)throw result.error;
   message($('#formMessage'),'Conteúdo salvo com sucesso.','ok');resetForm();await loadList();
- }catch(err){message($('#formMessage'),err.message||'Erro ao salvar.','error')}
+ }catch(err){
+  const friendly=err.code==='23505'?'Já existe um conteúdo com este slug. Altere o slug e tente novamente.':(err.message||'Erro ao salvar.');
+  message($('#formMessage'),friendly,'error');
+ }
  finally{btn.disabled=false}
 });
 $('#loginForm').addEventListener('submit',async e=>{
