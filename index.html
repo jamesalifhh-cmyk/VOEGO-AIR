@@ -185,7 +185,7 @@ document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>
   function destinationCard(item) {
     const link = make('a', 'card');
     link.href = '#ofertas';
-    const imageUrl = safeUrl(item.cover_image);
+    const imageUrl = safeUrl(item.cover_image) || 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=900&q=85';
     if (imageUrl) {
       const image = make('img');
       image.src = imageUrl;
@@ -204,7 +204,7 @@ document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>
 
   function offerCard(item) {
     const card = make('article', 'card');
-    const imageUrl = safeUrl(item.image_url);
+    const imageUrl = safeUrl(item.image_url) || 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85';
     if (imageUrl) {
       const image = make('img');
       image.src = imageUrl;
@@ -232,7 +232,7 @@ document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>
 
   function articleCard(item) {
     const card = make('article', 'card');
-    const imageUrl = safeUrl(item.cover_image);
+    const imageUrl = safeUrl(item.cover_image) || 'https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=900&q=85';
     if (imageUrl) {
       const image = make('img');
       image.src = imageUrl;
