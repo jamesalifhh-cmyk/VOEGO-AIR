@@ -306,26 +306,24 @@ document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>
     if (!client || !results) return;
     results.hidden = false;
     results.replaceChildren(make('p', 'notice', 'Buscando destinos e oportunidades...'));
-    const [destinations, offers] = await Promise.all([
-      client.from('destinations').select('id,title,country,region,summary,cover_image,budget_label').eq('status', 'published').limit(100),
-      client.from('offers').select('id,title,category,summary,image_url,outbound_url,price_label,is_affiliate,starts_at,ends_at').eq('status', 'published').limit(100)
-    ]);
-    if (destinations.error || offers.error) {
-      results.replaceChildren(make('p', 'notice', 'Não foi possível concluir a pesquisa. Tente novamente em instantes.'));
-      return;
-    }
-    const kindMap = {'Passagens aéreas':'flight','Hospedagem':'stay','Passeios e atrações':'tour','Aluguel de carro':'car','Pacotes de viagem':'other'};
-    const selectedKind = kindMap[category?.value] || '';
-    const destinationMatches = (destinations.data || []).filter(item => {
-      const text = [item.title,item.country,item.region,item.summary].join(' ').toLocaleLowerCase('pt-BR');
-      return !query || text.includes(query);
-    });
-    const offerMatches = (offers.data || []).filter(item => {
-      const text = [item.title,item.summary,item.category].join(' ').toLocaleLowerCase('pt-BR');
-      const kindOk = !selectedKind || item.category === selectedKind;
-      const dateOk = !month?.value || ((!item.starts_at || item.starts_at.slice(0,7) <= month.value) && (!item.ends_at || item.ends_at.slice(0,7) >= month.value));
-      return kindOk && dateOk && (!query || text.includes(query));
-    });
+    try {
+      const [destinations, offers] = await Promise.all([
+        client.from('destinations').select('id,title,country,region,summary,cover_image,budget_label').eq('status', 'published').limit(100),
+        client.from('offers').select('id,title,category,summary,image_url,outbound_url,price_label,is_affiliate,starts_at,ends_at').eq('status', 'published').limit(100)
+      ]);
+      if (destinations.error || offers.error) throw destinations.error || offers.error;
+      const kindMap = {'Passagens aéreas':'flight','Hospedagem':'stay','Passeios e atrações':'tour','Aluguel de carro':'car','Pacotes de viagem':'other'};
+      const selectedKind = kindMap[category?.value] || '';
+      const destinationMatches = selectedKind ? [] : (destinations.data || []).filter(item => {
+        const text = [item.title,item.country,item.region,item.summary].join(' ').toLocaleLowerCase('pt-BR');
+        return !query || text.includes(query);
+      });
+      const offerMatches = (offers.data || []).filter(item => {
+        const text = [item.title,item.summary,item.category].join(' ').toLocaleLowerCase('pt-BR');
+        const kindOk = !selectedKind || item.category === selectedKind;
+        const dateOk = !month?.value || ((!item.starts_at || item.starts_at.slice(0,7) <= month.value) && (!item.ends_at || item.ends_at.slice(0,7) >= month.value));
+        return kindOk && dateOk && (!query || text.includes(query));
+      });
     const heading = make('h3', '', 'Resultados da pesquisa');
     const summary = make('p', 'notice', destinationMatches.length + ' destino(s) e ' + offerMatches.length + ' oportunidade(s) encontrados.');
     const list = make('div', 'grid');
@@ -334,7 +332,11 @@ document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>
     results.replaceChildren(heading, summary);
     if (list.childElementCount) results.appendChild(list);
     else results.appendChild(make('p', '', 'Nenhum resultado publicado correspondeu à sua pesquisa.'));
-    results.scrollIntoView({behavior:'smooth',block:'start'});
+      results.scrollIntoView({behavior:'smooth',block:'start'});
+    } catch (error) {
+      console.error('VOEGO AIR search error:', error);
+      results.replaceChildren(make('p', 'notice', 'Não foi possível concluir a pesquisa. Tente novamente em instantes.'));
+    }
   }
 
   async function subscribe(event) {
@@ -349,16 +351,22 @@ document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>
     }
     const button = form.querySelector('button[type="submit"]');
     if (button) { button.disabled = true; button.textContent = 'Enviando...'; }
-    const { error } = await client.from('newsletter_subscribers').insert({email, consent: $('#newsletterConsent').checked});
-    if (error?.code === '23505') {
-      if (feedback) feedback.textContent = 'Este e-mail já está cadastrado. Obrigado!';
-    } else if (error) {
-      if (feedback) feedback.textContent = 'Não foi possível concluir sua inscrição. Confira o e-mail e tente novamente.';
-    } else {
-      if (feedback) feedback.textContent = 'Inscrição realizada! Obrigado por acompanhar a VOEGO AIR.';
-      form.reset();
+    try {
+      const { error } = await client.from('newsletter_subscribers').insert({email, consent: $('#newsletterConsent').checked});
+      if (error?.code === '23505') {
+        if (feedback) feedback.textContent = 'Este e-mail já está cadastrado. Obrigado!';
+      } else if (error) {
+        throw error;
+      } else {
+        if (feedback) feedback.textContent = 'Inscrição realizada! Obrigado por acompanhar a VOEGO AIR.';
+        form.reset();
+      }
+    } catch (error) {
+      console.error('VOEGO AIR newsletter error:', error);
+      if (feedback) feedback.textContent = 'Não foi possível concluir sua inscrição agora. Tente novamente em instantes.';
+    } finally {
+      if (button) { button.disabled = false; button.textContent = 'Quero receber novidades'; }
     }
-    if (button) { button.disabled = false; button.textContent = 'Quero receber novidades'; }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
