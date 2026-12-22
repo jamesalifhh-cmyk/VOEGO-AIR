@@ -119,3 +119,32 @@ body:has(>header:not(.header)) .back{color:#b84c38!important;font-weight:900}
 }
 @media(max-width:420px){.category-grid{grid-template-columns:1fr!important}.brand{font-size:21px!important}.top{font-size:9px!important}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+
+/* Checklist de viagem — experiência visual refinada */
+.planner-intro{max-width:690px;margin:0 0 30px}
+.planner-kicker{display:inline-flex;align-items:center;gap:9px;margin-bottom:12px;color:#b84c38;font-size:10px;font-weight:900;letter-spacing:.2em}
+.planner-kicker:before{content:"";width:25px;height:2px;background:var(--va-coral)}
+.planner-intro h2{margin:0 0 12px!important;font-size:clamp(34px,5vw,58px)!important}
+.planner-intro h2:after{display:none!important}
+.planner-intro p{max-width:570px;margin:0;color:var(--va-muted);font-size:15px;line-height:1.8}
+.planner{position:relative;overflow:hidden;padding:clamp(20px,4vw,38px)!important;border:1px solid rgba(21,56,45,.12)!important;border-radius:28px!important;background:var(--va-white)!important;box-shadow:0 22px 55px rgba(21,56,45,.09)!important}
+.planner:before{content:"";position:absolute;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,var(--va-forest) 0 68%,var(--va-lime) 68% 86%,var(--va-coral) 86%)}
+.planner-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:5px 0 12px}
+#progress-label{color:var(--va-forest);font-size:14px;font-weight:900}
+#progress-percent{display:inline-flex;align-items:center;justify-content:center;min-width:58px;padding:7px 12px;border-radius:999px;background:var(--va-lime);color:var(--va-forest);font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
+.progress-track{height:9px!important;margin:0 0 24px!important;background:#e9ede3!important}
+.progress-fill{background:linear-gradient(90deg,var(--va-forest),#668c55)!important}
+.checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px!important;margin-top:0!important}
+.check-item{position:relative;min-height:70px;display:flex;align-items:center;gap:13px;padding:15px 16px!important;border:1px solid #e4e9df!important;border-radius:16px!important;background:#fffefa!important;transition:transform .2s ease,border-color .2s ease,background .2s ease}
+.check-item:hover{transform:translateY(-2px);border-color:rgba(21,56,45,.42)!important;background:#fbfcf6!important}
+.check-item input{width:20px!important;height:20px!important;min-height:20px!important;margin:0!important;accent-color:var(--va-forest)!important;cursor:pointer}
+.check-item span{color:var(--va-ink);font-size:13px!important;font-weight:650;line-height:1.5}
+.check-item input:checked+span{color:#8a9588!important;text-decoration:line-through;text-decoration-thickness:1px}
+.check-item:has(input:checked){background:#f4f7e9!important;border-color:#d7e3bd!important}
+.planner-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:24px!important;padding-top:20px;border-top:1px solid var(--va-line)}
+.planner-actions button{min-height:43px;padding:10px 18px!important;border:1px solid var(--va-forest)!important;border-radius:999px!important;background:var(--va-forest)!important;color:white!important;font-size:11px!important;font-weight:900!important;transition:transform .2s ease,background .2s ease}
+.planner-actions button:hover{transform:translateY(-2px);background:var(--va-lime)!important;color:var(--va-forest)!important}
+.planner-actions .reset{border-color:var(--va-line)!important;background:#f2f3eb!important;color:var(--va-forest)!important}
+.planner-status{color:var(--va-muted)!important;font-size:12px!important}
+@media(max-width:600px){.planner-intro{margin-bottom:22px}.checklist{grid-template-columns:1fr!important;gap:9px!important}.check-item{min-height:62px;padding:13px!important}.planner-head{align-items:center}}
