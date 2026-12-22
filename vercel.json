@@ -3,15 +3,72 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/inicio", "destination": "/" },
-    { "source": "/destinos", "destination": "/destinos.html" },
-    { "source": "/viagens", "destination": "/viagens.html" },
-    { "source": "/ofertas", "destination": "/ofertas.html" },
-    { "source": "/digital", "destination": "/digital.html" },
-    { "source": "/guias", "destination": "/guias.html" },
-    { "source": "/sobre", "destination": "/sobre.html" },
-    { "source": "/privacidade", "destination": "/privacidade.html" },
-    { "source": "/termos", "destination": "/termos.html" },
-    { "source": "/admin", "destination": "/admin.html" }
+    {
+      "source": "/inicio",
+      "destination": "/"
+    },
+    {
+      "source": "/destinos",
+      "destination": "/destinos.html"
+    },
+    {
+      "source": "/viagens",
+      "destination": "/viagens.html"
+    },
+    {
+      "source": "/ofertas",
+      "destination": "/ofertas.html"
+    },
+    {
+      "source": "/digital",
+      "destination": "/digital.html"
+    },
+    {
+      "source": "/guias",
+      "destination": "/guias.html"
+    },
+    {
+      "source": "/sobre",
+      "destination": "/sobre.html"
+    },
+    {
+      "source": "/privacidade",
+      "destination": "/privacidade.html"
+    },
+    {
+      "source": "/termos",
+      "destination": "/termos.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        }
+      ]
+    }
   ]
 }
