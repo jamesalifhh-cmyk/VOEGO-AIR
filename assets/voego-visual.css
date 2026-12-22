@@ -28,7 +28,7 @@ img{max-width:100%}
 .btn:hover{transform:translateY(-3px);background:var(--va-lime)!important;color:var(--va-forest-deep)!important;border-color:var(--va-lime)!important}
 .btn.outline,.btn.secondary{background:transparent!important;color:var(--va-white)!important;border-color:rgba(255,255,255,.55)!important}
 .btn.outline:hover,.btn.secondary:hover{background:var(--va-lime)!important;color:var(--va-forest)!important;border-color:var(--va-lime)!important}
-.hero{position:relative;isolation:isolate;min-height:510px;padding:clamp(90px,12vw,150px) 0!important;display:flex;align-items:center;overflow:hidden;background-color:var(--va-forest)!important;background-image:linear-gradient(90deg,rgba(8,30,22,.88) 0%,rgba(8,30,22,.66) 48%,rgba(8,30,22,.18) 100%),var(--hero-image,none)!important;background-position:center!important;background-size:cover!important;color:var(--va-white)!important}
+.hero{position:relative;isolation:isolate;min-height:510px;padding:clamp(90px,12vw,150px) 0!important;display:flex;align-items:center;overflow:hidden;background-color:var(--va-forest)!important;color:var(--va-white)!important}
 .hero:before{content:"VOEGO / AIR";position:absolute;z-index:-1;right:-.04em;bottom:-.28em;color:rgba(215,245,107,.09);font-size:clamp(100px,19vw,270px);font-weight:900;letter-spacing:-.1em;line-height:1;white-space:nowrap}
 .hero .wrap{position:relative;z-index:1}
 .eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--va-lime)!important;font-size:10px!important;font-weight:900!important;letter-spacing:.2em!important;text-transform:uppercase}
