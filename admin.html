@@ -25,7 +25,19 @@
 <form id="loginForm">
 <div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required></div>
 <div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required></div>
-<button class="btn" type="submit">Entrar</button><p id="loginMessage" class="message" role="status"></p>
+<button class="btn" type="submit">Entrar</button>
+<button id="forgotPasswordBtn" class="btn secondary" type="button" style="margin-left:6px">Esqueci minha senha</button>
+<p id="loginMessage" class="message" role="status"></p>
+</form>
+</section>
+<section id="recoveryPanel" class="panel login hidden">
+<h1>Redefinir senha</h1>
+<p class="muted">Crie uma nova senha para sua conta administrativa.</p>
+<form id="recoveryForm">
+<div class="field"><label for="newPassword">Nova senha</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></div>
+<div class="field"><label for="confirmPassword">Confirme a nova senha</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required></div>
+<button class="btn" id="recoverySubmit" type="submit">Salvar nova senha</button>
+<p id="recoveryMessage" class="message" role="status"></p>
 </form>
 </section>
 <section id="deniedPanel" class="panel hidden">
@@ -82,7 +94,7 @@ const configs={
 let activeTable='destinations',editingId=null,authCheckPromise=null;
 function slugify(v){return v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
 function message(node,text,type=''){node.textContent=text;node.className='message '+type}
-function showState(state){$('#loginPanel').classList.toggle('hidden',state!=='login');$('#deniedPanel').classList.toggle('hidden',state!=='denied');$('#mfaEnrollPanel').classList.toggle('hidden',state!=='mfa-enroll');$('#mfaChallengePanel').classList.toggle('hidden',state!=='mfa-challenge');$('#adminPanel').classList.toggle('hidden',state!=='admin');$('#logoutBtn').classList.toggle('hidden',state==='login')}
+function showState(state){$('#loginPanel').classList.toggle('hidden',state!=='login');$('#recoveryPanel').classList.toggle('hidden',state!=='recovery');$('#deniedPanel').classList.toggle('hidden',state!=='denied');$('#mfaEnrollPanel').classList.toggle('hidden',state!=='mfa-enroll');$('#mfaChallengePanel').classList.toggle('hidden',state!=='mfa-challenge');$('#adminPanel').classList.toggle('hidden',state!=='admin');$('#logoutBtn').classList.toggle('hidden',state==='login')}
 let activeMfaFactorId=null,activeMfaChallengeId=null,mfaEnrollmentStarted=false;
 async function beginMfaEnrollment(){
  if(mfaEnrollmentStarted)return;
@@ -279,7 +291,40 @@ async function logout(){
  finally{activeMfaFactorId=null;activeMfaChallengeId=null;mfaEnrollmentStarted=false;showState('login')}
 }
 $('#logoutBtn').addEventListener('click',logout);$('#deniedLogout').addEventListener('click',logout);
-db?.auth.onAuthStateChange(()=>{setTimeout(checkUser,0)});
+$('#forgotPasswordBtn').addEventListener('click',async()=>{
+ const email=$('#email').value.trim()||'jamesalifhh@gmail.com';
+ const btn=$('#forgotPasswordBtn');btn.disabled=true;
+ message($('#loginMessage'),'Enviando link de recuperação para '+email+'...');
+ try{
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+  if(error)throw error;
+  message($('#loginMessage'),'Se este e-mail estiver cadastrado, o link de recuperação será enviado. Verifique também o spam.','ok');
+ }catch(error){
+  console.error('VOEGO AIR password recovery error:',error);
+  message($('#loginMessage'),'Não foi possível enviar o link. Tente novamente em alguns minutos.','error');
+ }finally{btn.disabled=false}
+});
+$('#recoveryForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const password=$('#newPassword').value,confirmation=$('#confirmPassword').value,btn=$('#recoverySubmit');
+ if(password.length<8){message($('#recoveryMessage'),'Use pelo menos 8 caracteres.','error');return}
+ if(password!==confirmation){message($('#recoveryMessage'),'As senhas não coincidem.','error');return}
+ btn.disabled=true;message($('#recoveryMessage'),'Atualizando senha...');
+ try{
+  const {error}=await db.auth.updateUser({password});
+  if(error)throw error;
+  await db.auth.signOut();
+  $('#recoveryForm').reset();showState('login');
+  message($('#loginMessage'),'Senha alterada. Entre com sua nova senha.','ok');
+ }catch(error){
+  console.error('VOEGO AIR password update error:',error);
+  message($('#recoveryMessage'),'Não foi possível alterar a senha. Solicite um novo link e tente novamente.','error');
+ }finally{btn.disabled=false}
+});
+db?.auth.onAuthStateChange((event)=>{
+ if(event==='PASSWORD_RECOVERY'){showState('recovery');return}
+ setTimeout(checkUser,0)
+});
 renderFields();checkUser();
 })();
 </script>
