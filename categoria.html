@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#091d32">
+<meta name="description" content="Explore destinos, passagens, hospedagens, passeios e guias de viagem na VOEGO AIR.">
+<title>Explore | VOEGO AIR</title>
+<style>
+:root{--navy:#091d32;--blue:#173653;--gold:#c6a56a;--cream:#f5f3ee;--ink:#182b3b;--muted:#687786;--line:#e4e1d9}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.65 Inter,system-ui,Arial}a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 32px));margin:auto}.top{background:#071729;color:#d8c49d;padding:8px;text-align:center;font-size:10px;letter-spacing:.18em}.head{background:white;border-bottom:1px solid var(--line)}.nav{height:74px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{font-size:22px;font-weight:900;letter-spacing:.07em;color:var(--navy)}.brand span{color:var(--gold)}.links{display:flex;gap:22px;font-size:13px;font-weight:750}.links a:hover,.back:hover{color:#a58245}.crumb{padding:23px 0 0;font-size:12px;color:var(--muted)}.crumb a{color:#9a7742;font-weight:800}.hero{margin:22px auto 30px;padding:48px;border-radius:5px;background:linear-gradient(110deg,#091d32,#173653);color:white}.eyebrow{color:var(--gold);font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}.hero h1{font:500 clamp(34px,5vw,52px)/1.12 Georgia,serif;margin:12px 0}.hero p{max-width:650px;color:#dbe3e8;margin:0}.layout{display:grid;grid-template-columns:245px 1fr;gap:28px;margin-bottom:65px}.side,.panel{background:white;border:1px solid var(--line);border-radius:5px}.side{padding:20px;height:max-content}.side h2{font:500 20px Georgia,serif;color:var(--navy);margin:0 0 13px}.side a{display:block;padding:10px 8px;border-bottom:1px solid #f0eee9;font-size:13px;font-weight:750}.side a.active{color:#9a7742;background:#f8f5ef}.panel{padding:25px}.panel h2{font:500 28px Georgia,serif;color:var(--navy);margin:0 0 6px}.sub{font-size:13px;color:var(--muted);margin:0 0 22px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{border:1px solid var(--line);border-radius:4px;overflow:hidden;display:flex;flex-direction:column;background:#fff}.card img{width:100%;height:165px;object-fit:cover}.body{padding:17px;display:flex;flex-direction:column;align-items:flex-start;flex:1}.tag{font-size:10px;color:#9a7742;letter-spacing:.15em;text-transform:uppercase;font-weight:900}.card h3{font:500 21px/1.25 Georgia,serif;color:var(--navy);margin:8px 0}.card p{font-size:13px;color:var(--muted);margin:0 0 16px}.cta{margin-top:auto;display:inline-block;background:var(--gold);color:var(--navy);padding:9px 13px;border-radius:3px;font-size:12px;font-weight:900}.empty{padding:20px;background:#f8f5ef;border:1px dashed #d8c9a8;color:#5e6670;border-radius:4px;font-size:14px}.footer{background:#071729;color:#c2cdd2;padding:25px 0;font-size:12px}.footer a{color:#e4c995}
+@media(max-width:760px){.links{gap:12px;font-size:11px}.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,1fr);gap:0}.side h2{grid-column:1/-1}.hero{padding:32px 24px}.panel{padding:18px}}
+@media(max-width:480px){.nav{height:auto;min-height:66px;align-items:flex-start;padding:15px 0;flex-direction:column}.links{flex-wrap:wrap}.cards{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="top">INSPIRAÇÃO • PLANEJAMENTO • OPORTUNIDADES DE VIAGEM</div>
+<header class="head"><div class="wrap nav"><a class="brand" href="index.html">✈ VOEGO<span>AIR</span></a><nav class="links"><a href="index.html">Início</a><a href="categoria.html?tipo=destinos">Destinos</a><a href="categoria.html?tipo=passagens">Passagens</a><a href="categoria.html?tipo=hospedagem">Hospedagem</a><a href="categoria.html?tipo=passeios">Passeios</a><a href="categoria.html?tipo=guias">Guias</a></nav></div></header>
+<main class="wrap">
+<div class="crumb"><a href="index.html">Início</a> / <span id="crumb">Explorar</span></div>
+<section class="hero"><div class="eyebrow">VOEGO AIR · Explore por categoria</div><h1 id="title">Encontre sua próxima possibilidade.</h1><p id="intro">Escolha uma categoria e avance para informações e opções organizadas em páginas próprias.</p></section>
+<div class="layout">
+<aside class="side"><h2>Explore o site</h2>
+<a data-kind="destinos" href="categoria.html?tipo=destinos">Destinos</a>
+<a data-kind="passagens" href="categoria.html?tipo=passagens">Passagens aéreas</a>
+<a data-kind="hospedagem" href="categoria.html?tipo=hospedagem">Hospedagem</a>
+<a data-kind="passeios" href="categoria.html?tipo=passeios">Passeios e atrações</a>
+<a data-kind="carros" href="categoria.html?tipo=carros">Aluguel de carros</a>
+<a data-kind="guias" href="categoria.html?tipo=guias">Guias e artigos</a>
+</aside>
+<section class="panel"><h2 id="sectionTitle">Opções</h2><p class="sub" id="sectionSub">Veja as opções disponíveis e abra cada item para saber mais.</p><div class="cards" id="cards"><p class="empty">Carregando conteúdo…</p></div></section>
+</div>
+</main>
+<footer class="footer"><div class="wrap">© 2026 VOEGO AIR · <a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos de uso</a> · <a href="index.html">Voltar ao início</a></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const DB=window.supabase?.createClient("https://iktcdnqwpkurwnmodfqc.supabase.co","sb_publishable_yEMc7WC5Hb6bdzMFjWqJqg_DLbudlu9");
+const p=new URLSearchParams(location.search),kind=p.get('tipo')||'destinos';
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=s=>{try{const u=new URL(String(s||''));return u.protocol==='https:'?u.href:''}catch{return ''}};
+const cfg={
+ destinos:{title:'Destinos para descobrir',intro:'Explore lugares, conheça informações essenciais e abra a página de cada destino para aprofundar seu planejamento.',section:'Destinos em destaque',sub:'Cada destino publicado terá sua própria página com informações e dicas.',table:'destinations'},
+ passagens:{title:'Passagens aéreas',intro:'Pesquise voos considerando datas, aeroportos, bagagem, escalas e regras de alteração.',section:'Onde pesquisar voos',sub:'Abra uma plataforma parceira para comparar opções. Preços e disponibilidade são definidos pelo fornecedor.',category:'flight'},
+ hospedagem:{title:'Hospedagem',intro:'Compare localização, avaliações, comodidades, política de cancelamento e preço total.',section:'Onde pesquisar hospedagens',sub:'Confira taxas e condições antes de concluir uma reserva.',category:'stay'},
+ passeios:{title:'Passeios e atrações',intro:'Encontre experiências, ingressos e atividades para incluir no seu roteiro.',section:'Experiências para explorar',sub:'Verifique duração, idioma, ponto de encontro e condições de cancelamento.',category:'tour'},
+ carros:{title:'Aluguel de carros',intro:'Compare veículos e confira seguro, caução, combustível, quilometragem e requisitos.',section:'Onde pesquisar veículos',sub:'Leia as condições completas antes de reservar.',category:'car'},
+ guias:{title:'Guias e artigos',intro:'Informação prática para organizar o orçamento, escolher datas e planejar cada etapa.',section:'Biblioteca de viagem',sub:'Abra um guia para ler o conteúdo completo.',table:'articles'}
+};
+const c=cfg[kind]||cfg.destinos;
+document.title=c.title+' | VOEGO AIR';$('#title').textContent=c.title;$('#intro').textContent=c.intro;$('#crumb').textContent=c.title;$('#sectionTitle').textContent=c.section;$('#sectionSub').textContent=c.sub;
+document.querySelectorAll('[data-kind]').forEach(a=>a.classList.toggle('active',a.dataset.kind===kind));
+function card({tag,title,desc,image,url,label}){return '<article class="card">'+(safeUrl(image)?'<img loading="lazy" alt="" src="'+esc(safeUrl(image))+'">':'')+'<div class="body"><span class="tag">'+esc(tag)+'</span><h3>'+esc(title)+'</h3><p>'+esc(desc)+'</p><a class="cta" href="'+esc(url)+'" '+(url.startsWith('https://')?'target="_blank" rel="noopener noreferrer"':'')+'>'+esc(label||'Saiba mais')+' ↗</a></div></article>'}
+async function load(){
+ const root=$('#cards');
+ if(!DB){root.innerHTML='<p class="empty">Não foi possível conectar ao catálogo agora. Tente novamente mais tarde.</p>';return}
+ if(c.table){
+  const table=c.table;
+  const fields=table==='destinations'?'title,slug,country,region,summary,cover_image,budget_label':'title,slug,category,excerpt,cover_image,reading_minutes';
+  const {data,error}=await DB.from(table).select(fields).eq('status','published').order(table==='articles'?'published_at':'featured',{ascending:false}).limit(24);
+  if(error){root.innerHTML='<p class="empty">Não foi possível carregar esta seção agora. Tente novamente mais tarde.</p>';return}
+  if(!data?.length){root.innerHTML='<p class="empty">Estamos preparando os primeiros conteúdos desta seção. Em breve você poderá abrir cada item e acessar sua página completa.</p>';return}
+  root.innerHTML=data.map(x=>card({tag:table==='destinations'?[x.region,x.country].filter(Boolean).join(' · ')||'Destino':(x.category||'Guia')+' · '+(x.reading_minutes||'')+' min',title:x.title,desc:table==='destinations'?x.summary:x.excerpt,image:x.cover_image,url:'conteudo.html?tipo='+(table==='destinations'?'destino':'artigo')+'&slug='+encodeURIComponent(x.slug),label:table==='destinations'?'Explorar destino':'Ler guia'})).join('');
+  return;
+ }
+ const {data,error}=await DB.from('offers').select('title,category,partner_name,summary,image_url,outbound_url,price_label,is_affiliate').eq('status','published').eq('category',c.category).order('featured',{ascending:false}).limit(24);
+ if(error){root.innerHTML='<p class="empty">Não foi possível carregar as ofertas agora. Você ainda pode pesquisar diretamente nas plataformas abaixo.</p>'; }
+ const links={
+  passagens:[['Trip.com','Compare voos, datas e rotas.','https://www.trip.com/flights/','Pesquisar voos'],['Pesquisa de voos','Compare horários, escalas e bagagem antes de escolher.','https://www.google.com/travel/flights','Comparar opções']],
+  hospedagem:[['Booking.com','Pesquise hotéis, pousadas e acomodações.','https://www.booking.com/','Pesquisar hospedagem'],['Trip.com Hotels','Compare diferentes opções de estadia.','https://www.trip.com/hotels/','Ver hotéis']],
+  passeios:[['GetYourGuide','Explore passeios, ingressos e experiências.','https://www.getyourguide.com/?partner_id=FIS7DSA&travel_agent=1&cmp=share_to_earn','Explorar experiências'],['Roteiro de viagem','Organize atrações por região e tempo disponível.','index.html#passos','Ver planejamento']],
+  carros:[['DiscoverCars','Compare veículos e condições de locação.','https://www.discovercars.com/','Pesquisar carros'],['Dicas para alugar','Confira seguro, caução e política de combustível.','index.html#guias','Ver dicas']]
+ };
+ const fallback=(links[kind]||[]).map(x=>card({tag:'Plataforma de pesquisa',title:x[0],desc:x[1],url:x[2],label:x[3]})).join('');
+ const dynamic=(data||[]).map(x=>card({tag:x.partner_name||x.category,title:x.title,desc:x.summary,image:x.image_url,url:safeUrl(x.outbound_url),label:'Consultar oportunidade'})).join('');
+ root.innerHTML=dynamic+fallback||'<p class="empty">Nenhuma opção cadastrada no momento.</p>';
+}
+load();
+</script>
+</body></html>
