@@ -66,8 +66,8 @@
 <div class="topline">INSPIRAÇÃO • PLANEJAMENTO • OPORTUNIDADES DE VIAGEM</div>
 <header class="header"><div class="wrap nav">
 <a class="brand" href="#inicio"><span class="brandmark">✈</span><span>VOEGO<small>AIR</small></span></a>
-<button class="menu" aria-label="Abrir menu" aria-expanded="false">☰</button>
-<nav class="navlinks" aria-label="Navegação principal"><a href="#inicio">Início</a><a href="#explorar">Explorar</a><a href="#destinos">Destinos</a><a href="#ofertas">Pesquisar viagens</a><a href="#conteudos">Guias</a><a href="#sobre">Sobre</a></nav>
+<button class="menu" type="button" aria-label="Abrir menu" aria-controls="mainNav" aria-expanded="false">☰</button>
+<nav class="navlinks" id="mainNav" aria-label="Navegação principal"><a href="#inicio">Início</a><a href="#explorar">Explorar</a><a href="#destinos">Destinos</a><a href="#ofertas">Pesquisar viagens</a><a href="#conteudos">Guias</a><a href="#sobre">Sobre</a></nav>
 <a class="btn dark" href="#ofertas">Pesquisar viagens ↗</a>
 </div></header>
 <main>
@@ -82,11 +82,11 @@
 <section class="section" id="explorar"><div class="wrap">
 <div class="sectionhead"><div><span class="eyebrow">Explore com a VOEGO</span><h2>Uma viagem. Várias possibilidades.</h2></div><p>Comece pelo que você precisa: transporte, hospedagem, experiências ou informações para montar um roteiro melhor.</p></div>
 <div class="categories">
-<a class="category" href="#oportunidades"><span class="ico">✈</span><span><strong>Passagens aéreas</strong><small>Compare datas, rotas e regras</small></span></a>
-<a class="category" href="#oportunidades"><span class="ico">⌂</span><span><strong>Hospedagem</strong><small>Encontre estadias para seu perfil</small></span></a>
-<a class="category" href="#oportunidades"><span class="ico">◎</span><span><strong>Passeios e atrações</strong><small>Descubra o que fazer no destino</small></span></a>
-<a class="category" href="#oportunidades"><span class="ico">▰</span><span><strong>Aluguel de carros</strong><small>Pesquise opções de mobilidade</small></span></a>
-<a class="category" href="#guias"><span class="ico">▤</span><span><strong>Guias de viagem</strong><small>Planejamento simples e prático</small></span></a>
+<a class="category" href="#oportunidades" data-category-filter="passagens"><span class="ico">✈</span><span><strong>Passagens aéreas</strong><small>Compare datas, rotas e regras</small></span></a>
+<a class="category" href="#oportunidades" data-category-filter="hospedagem"><span class="ico">⌂</span><span><strong>Hospedagem</strong><small>Encontre estadias para seu perfil</small></span></a>
+<a class="category" href="#oportunidades" data-category-filter="passeios"><span class="ico">◎</span><span><strong>Passeios e atrações</strong><small>Descubra o que fazer no destino</small></span></a>
+<a class="category" href="#oportunidades" data-category-filter="carros"><span class="ico">▰</span><span><strong>Aluguel de carros</strong><small>Pesquise opções de mobilidade</small></span></a>
+<a class="category" href="#conteudos"><span class="ico">▤</span><span><strong>Guias de viagem</strong><small>Planejamento simples e prático</small></span></a>
 <a class="category" href="#passos"><span class="ico">✓</span><span><strong>Planejamento</strong><small>Organize sua viagem em três passos</small></span></a>
 </div>
 </div></section>
@@ -94,7 +94,7 @@
 <section class="section soft" id="ofertas"><div class="wrap" id="oportunidades">
 <div class="sectionhead"><div><span class="eyebrow">Pesquise em plataformas</span><h2>Compare opções para sua viagem</h2></div><p>Acesse plataformas externas para pesquisar hospedagens, passeios, carros e voos. Preços e disponibilidade são definidos por cada fornecedor.</p></div>
 <div class="filters" role="group" aria-label="Filtrar categorias">
-<button class="filter active" data-filter="todos">Todos</button><button class="filter" data-filter="hospedagem">Hospedagem</button><button class="filter" data-filter="passeios">Passeios</button><button class="filter" data-filter="carros">Carros</button><button class="filter" data-filter="passagens">Passagens</button>
+<button class="filter active" data-filter="todos">Todos</button><button class="filter" data-filter="hospedagem">Hospedagem</button><button class="filter" data-filter="passeios">Passeios</button><button class="filter" data-filter="carros">Carros</button><button class="filter" data-filter="passagens">Passagens</button><button class="filter" data-filter="outros">Outros</button>
 </div>
 <div class="cards" id="offerCards">
 <article class="card" data-category="hospedagem"><img src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=900&q=82" alt="Hotel com piscina em um destino turístico" loading="lazy"><div class="cardbody"><span class="tag">Hospedagem</span><h3>Pesquise hotéis e acomodações</h3><p>Compare localização, avaliações, comodidades, política de cancelamento e preço total antes de reservar.</p><a class="textlink" href="https://www.booking.com/" target="_blank" rel="noopener noreferrer">Pesquisar hospedagens ↗</a></div></article>
@@ -109,7 +109,8 @@
 </div></section>
 
 <section class="section" id="destinos"><div class="wrap"><div class="sectionhead"><div><span class="eyebrow">Inspiração para sua próxima viagem</span><h2>Destinos em destaque</h2></div><p>Ideias e destinos selecionados pela equipe VOEGO AIR.</p></div><div class="cards" id="destinationCards"><p class="notice">Carregando destinos…</p></div></div></section>
-<section class="section soft" id="conteudos"><div class="wrap"><div class="sectionhead"><div><span class="eyebrow">Conhecimento que acompanha você</span><h2>Guias e artigos de viagem</h2></div><p>Conteúdo para pesquisar melhor, organizar o orçamento e aproveitar cada etapa.</p></div><div class="cards" id="articleCards"><p class="notice">Carregando guias…</p></div></div></section>\n<section class="section" id="guias"><div class="wrap split">
+<section class="section soft" id="conteudos"><div class="wrap"><div class="sectionhead"><div><span class="eyebrow">Conhecimento que acompanha você</span><h2>Guias e artigos de viagem</h2></div><p>Conteúdo para pesquisar melhor, organizar o orçamento e aproveitar cada etapa.</p></div><div class="cards" id="articleCards"><p class="notice">Carregando guias…</p></div></div></section>
+<section class="section" id="guias"><div class="wrap split">
 <div><span class="eyebrow">Planejamento sem complicação</span><h2>Viajar melhor começa antes de fazer as malas.</h2><p>Uma boa pesquisa ajuda a evitar surpresas. Organize as prioridades e compare o custo total, não apenas o preço anunciado.</p>
 <ul class="checks"><li>Defina um orçamento e uma margem para imprevistos.</li><li>Compare datas, transporte e localização da hospedagem.</li><li>Confira documentos, regras e condições de cancelamento.</li><li>Monte um roteiro flexível, agrupando atrações por região.</li></ul>
 <a class="btn dark" href="#passos">Ver como planejar ↗</a></div>
@@ -147,7 +148,7 @@ async function loadVOEGOContent(){
  ]);
  dest.innerHTML=d.error?'<p class="notice">Não foi possível carregar destinos agora.</p>':(d.data.length?d.data.map(x=>'<article class="card">'+(x.cover_image?'<img loading="lazy" alt="" src="'+voegoEsc(voegoUrl(x.cover_image))+'">':'')+'<div class="cardbody"><span class="tag">'+voegoEsc([x.region,x.country].filter(Boolean).join(' · ')||'Destino')+'</span><h3>'+voegoEsc(x.title)+'</h3><p>'+voegoEsc(x.summary)+'</p><a class="textlink" href="conteudo.html?tipo=destino&slug='+encodeURIComponent(x.slug)+'">Conhecer destino ↗</a><span class="textlink">'+voegoEsc(x.budget_label)+'</span></div></article>').join(''):'<p class="notice">Estamos preparando os primeiros destinos em destaque.</p>');
  arts.innerHTML=a.error?'<p class="notice">Não foi possível carregar os guias agora.</p>':(a.data.length?a.data.map(x=>'<article class="card">'+(x.cover_image?'<img loading="lazy" alt="" src="'+voegoEsc(voegoUrl(x.cover_image))+'">':'')+'<div class="cardbody"><span class="tag">'+voegoEsc(x.category)+' · '+voegoEsc(x.reading_minutes)+' min</span><h3>'+voegoEsc(x.title)+'</h3><p>'+voegoEsc(x.excerpt)+'</p><a class="textlink" href="conteudo.html?tipo=artigo&slug='+encodeURIComponent(x.slug)+'">Ler guia completo ↗</a></div></article>').join(''):'<p class="notice">Os primeiros guias estão sendo preparados. Volte em breve.</p>');
- if(!o.error&&o.data.length){const categoryMap={stay:'hospedagem',tour:'passeios',car:'carros',flight:'passagens',digital:'digital',other:'todos'};document.querySelector('#offerCards').innerHTML=o.data.map(x=>'<article class="card" data-category="'+(categoryMap[x.category]||'todos')+'">'+(x.image_url?'<img loading="lazy" alt="" src="'+voegoEsc(voegoUrl(x.image_url))+'">':'')+'<div class="cardbody"><span class="tag">'+voegoEsc(x.partner_name||x.category)+'</span><h3>'+voegoEsc(x.title)+'</h3><p>'+voegoEsc(x.summary)+'</p>'+(x.price_label?'<p><strong>'+voegoEsc(x.price_label)+'</strong></p>':'')+(x.is_affiliate?'<p class="notice">Link de afiliado: a VOEGO AIR pode receber uma comissão se você contratar por este link.</p>':'')+(x.outbound_url?'<a class="textlink" href="'+voegoEsc(voegoUrl(x.outbound_url))+'" target="_blank" rel="noopener noreferrer">Consultar oportunidade ↗</a>':'')+'</div></article>').join('');}
+ if(!o.error&&o.data.length){const categoryMap={stay:'hospedagem',tour:'passeios',car:'carros',flight:'passagens',digital:'outros',other:'outros'};document.querySelector('#offerCards').innerHTML=o.data.map(x=>'<article class="card" data-category="'+(categoryMap[x.category]||'outros')+'">'+(voegoUrl(x.image_url)?'<img loading="lazy" alt="" src="'+voegoEsc(voegoUrl(x.image_url))+'">':'')+'<div class="cardbody"><span class="tag">'+voegoEsc(x.partner_name||x.category)+'</span><h3>'+voegoEsc(x.title)+'</h3><p>'+voegoEsc(x.summary)+'</p>'+(x.price_label?'<p><strong>'+voegoEsc(x.price_label)+'</strong></p>':'')+(x.is_affiliate?'<p class="notice">Link de afiliado: a VOEGO AIR pode receber uma comissão se você contratar por este link.</p>':'')+(voegoUrl(x.outbound_url)?'<a class="textlink" href="'+voegoEsc(voegoUrl(x.outbound_url))+'" target="_blank" rel="noopener noreferrer">Consultar oportunidade ↗</a>':'')+'</div></article>').join('');applyOfferFilter(document.querySelector('.filter.active')?.dataset.filter||'todos');}
 }
 loadVOEGOContent();
 </script>
@@ -157,6 +158,8 @@ const menu=document.querySelector('.menu'),nav=document.querySelector('.navlinks
 menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'×':'☰';});
 nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.textContent='☰';}));
 const filters=[...document.querySelectorAll('.filter')],empty=document.querySelector('#emptyState');
-filters.forEach(button=>button.addEventListener('click',()=>{filters.forEach(b=>b.classList.remove('active'));button.classList.add('active');const value=button.dataset.filter;let count=0;document.querySelectorAll('#offerCards .card').forEach(card=>{const show=value==='todos'||card.dataset.category===value;card.hidden=!show;if(show)count++;});empty.style.display=count?'none':'block';}));
+function applyOfferFilter(value){let count=0;document.querySelectorAll('#offerCards .card').forEach(card=>{const show=value==='todos'||card.dataset.category===value;card.hidden=!show;if(show)count++;});empty.style.display=count?'none':'block';}
+filters.forEach(button=>button.addEventListener('click',()=>{filters.forEach(b=>b.classList.remove('active'));button.classList.add('active');applyOfferFilter(button.dataset.filter);}));
+document.querySelectorAll('[data-category-filter]').forEach(link=>link.addEventListener('click',()=>{const button=filters.find(b=>b.dataset.filter===link.dataset.categoryFilter);if(button)button.click();}));
 </script>
 </body></html>
