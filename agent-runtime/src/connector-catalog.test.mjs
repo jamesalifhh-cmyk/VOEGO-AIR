@@ -12,7 +12,7 @@ function makeHandlers(overrides = {}) {
 }
 
 test("catalog contains only bounded read capabilities", () => {
-  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
+  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "meta_ads_campaign_insights", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
   assert.equal(connectorCatalog.some((x) => /write|delete|update|execute_sql/i.test(x.name)), false);
 });
 test("OSM is available to travel/research but not finance", () => {
@@ -162,4 +162,25 @@ test("does not start a connector handler when cancellation precedes its invocati
     /Already cancelled/,
   );
   assert.equal(calls, 0);
+});
+
+
+test("Meta Ads Insights is available only to Marketing and Finance and remains read-only", async () => {
+  const handlers = makeHandlers({
+    meta_ads: {
+      meta_ads_campaign_insights: async ({ accountId }) => ({ accountId, campaigns: [] }),
+    },
+  });
+  const registry = createConnectorRegistry({ handlers });
+  assert.ok(registry.listTools("marketing").some((tool) => tool.name === "meta_ads_campaign_insights"));
+  assert.ok(registry.listTools("finance").some((tool) => tool.name === "meta_ads_campaign_insights"));
+  assert.equal(registry.listTools("engineering").some((tool) => tool.name === "meta_ads_campaign_insights"), false);
+  const result = await registry.execute("meta_ads_campaign_insights", {
+    accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 20,
+  }, "marketing");
+  assert.equal(result.connector, "meta_ads");
+  assert.equal(result.data.accountId, "act_123456789");
+  await assert.rejects(registry.execute("meta_ads_campaign_insights", {
+    accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 20, write: true,
+  }, "marketing"), /unsupported fields/);
 });
