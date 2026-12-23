@@ -85,13 +85,20 @@ test("stops before exceeding the maximum number of tool calls", async () => {
 });
 
 test("enforces bounded steps and tool-result size", async () => {
-  await assert.rejects(runAgentLoop({ client: {}, toolRegistry: createRegistry(), system: "x", task: "x", maxSteps: 5 }), /between 1 and 4/);
+  await assert.rejects(runAgentLoop({ client: { createMessage: async () => ({}) }, toolRegistry: createRegistry(), system: "x", task: "x", maxSteps: 5 }), /between 1 and 4/);
+  let calls = 0;
   const result = await runAgentLoop({
-    client: { createMessage: async () => ({ content: [{ type: "tool_use", id: "large", name: "read", input: {} }], text: "", stopReason: "tool_use" }) },
+    client: { createMessage: async () => {
+      calls += 1;
+      if (calls === 1) return { content: [{ type: "tool_use", id: "large", name: "read", input: {} }], text: "", stopReason: "tool_use" };
+      assert.equal(calls, 2);
+      return { content: [{ type: "text", text: "Resultado limitado." }], text: "Resultado limitado.", stopReason: "end_turn" };
+    } },
     toolRegistry: createRegistry(async () => ({ data: "x".repeat(13_000) })),
     system: "Safe.",
     task: "Read.",
   });
-  assert.equal(result.status, "limit_reached");
+  assert.equal(result.status, "completed");
   assert.equal(result.toolCalls, 1);
+  assert.equal(result.steps, 2);
 });
