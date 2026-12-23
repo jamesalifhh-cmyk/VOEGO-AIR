@@ -1,3 +1,5 @@
+"use strict";
+
 const SITE = "https://voego-air.vercel.app";
 const DESTINATIONS = [
   { id: "lisboa", name: "Lisboa", country: "Portugal", region: "Europa", url: SITE + "/destinos.html" },
@@ -5,21 +7,32 @@ const DESTINATIONS = [
   { id: "kyoto", name: "Kyoto", country: "Japão", region: "Ásia", url: SITE + "/destinos.html" },
   { id: "santorini", name: "Santorini", country: "Grécia", region: "Europa", url: SITE + "/destinos.html" },
   { id: "rio", name: "Rio de Janeiro", country: "Brasil", region: "América do Sul", url: SITE + "/destinos.html" },
-  { id: "barcelona", name: "Barcelona", country: "Espanha", region: "Europa", url: SITE + "/destinos.html" }
+  { id: "barcelona", name: "Barcelona", country: "Espanha", region: "Europa", url: SITE + "/destinos.html" },
+  { id: "paris", name: "Paris", country: "França", region: "Europa", url: SITE + "/destinos.html" },
+  { id: " buenos-aires", name: "Buenos Aires", country: "Argentina", region: "América do Sul", url: SITE + "/destinos.html" },
+  { id: "new-york", name: "Nova York", country: "Estados Unidos", region: "América do Norte", url: SITE + "/destinos.html" },
+  { id: "cape-town", name: "Cidade do Cabo", country: "África do Sul", region: "África", url: SITE + "/destinos.html" },
+  { id: "marrakech", name: "Marrakech", country: "Marrocos", region: "África", url: SITE + "/destinos.html" },
+  { id: "bali", name: "Bali", country: "Indonésia", region: "Ásia", url: SITE + "/destinos.html" }
 ];
 
+const $ = (selector) => document.querySelector(selector);
 const storage = {
   async get(keys) {
-    if (globalThis.chrome?.storage?.local) return chrome.storage.local.get(keys);
-    return {};
+    if (!globalThis.chrome?.storage?.local) return {};
+    return chrome.storage.local.get(keys);
   },
   async set(value) {
-    if (globalThis.chrome?.storage?.local) return chrome.storage.local.set(value);
+    if (!globalThis.chrome?.storage?.local) throw new Error("O armazenamento do navegador não está disponível.");
+    return chrome.storage.local.set(value);
+  },
+  async remove(key) {
+    if (!globalThis.chrome?.storage?.local) throw new Error("O armazenamento do navegador não está disponível.");
+    return chrome.storage.local.remove(key);
   }
 };
 
 let favorites = [];
-const $ = (selector) => document.querySelector(selector);
 
 function safeText(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({
@@ -27,12 +40,15 @@ function safeText(value) {
   })[char]);
 }
 
-function destinationCard(destination, saved = false) {
+function destinationCard(destination) {
   const isSaved = favorites.includes(destination.id);
   return `
     <article class="destination-card">
       <div class="destination-actions">
-        <button class="icon-button ${isSaved ? "saved" : ""}" type="button" data-favorite="${safeText(destination.id)}" aria-label="${isSaved ? "Remover dos favoritos" : "Salvar nos favoritos"}" aria-pressed="${isSaved}">${isSaved ? "♥" : "♡"}</button>
+        <button class="icon-button ${isSaved ? "saved" : ""}" type="button"
+          data-favorite="${safeText(destination.id)}"
+          aria-label="${isSaved ? "Remover dos favoritos" : "Salvar nos favoritos"}"
+          aria-pressed="${isSaved}">${isSaved ? "♥" : "♡"}</button>
       </div>
       <span class="region">${safeText(destination.region)} · ${safeText(destination.country)}</span>
       <h3>${safeText(destination.name)}</h3>
@@ -46,23 +62,28 @@ function renderDestinations(query = "") {
     [item.name, item.country, item.region].some((value) => value.toLocaleLowerCase("pt-BR").includes(normalized))
   );
   $("#destination-list").innerHTML = matches.length
-    ? matches.map((item) => destinationCard(item)).join("")
+    ? matches.map(destinationCard).join("")
     : '<p class="empty-state">Nenhum destino encontrado. Experimente buscar por país ou região.</p>';
 }
 
 function renderFavorites() {
   const saved = DESTINATIONS.filter((item) => favorites.includes(item.id));
-  $("#favorite-count").textContent = String(favorites.length);
-  $("#saved-list").innerHTML = saved.map((item) => destinationCard(item, true)).join("");
+  $("#favorite-count").textContent = String(saved.length);
+  $("#saved-list").innerHTML = saved.map(destinationCard).join("");
   $("#empty-saved").hidden = saved.length > 0;
   $("#saved-list").hidden = saved.length === 0;
 }
 
 async function toggleFavorite(id) {
+  if (!DESTINATIONS.some((item) => item.id === id)) return;
   favorites = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id];
-  await storage.set({ favorites });
-  renderDestinations($("#search").value);
-  renderFavorites();
+  try {
+    await storage.set({ favorites });
+    renderDestinations($("#search").value);
+    renderFavorites();
+  } catch {
+    $("#trip-status").textContent = "Não foi possível salvar. Verifique as permissões do navegador.";
+  }
 }
 
 function activateTab(tabName) {
@@ -74,15 +95,16 @@ function activateTab(tabName) {
   ["explore", "saved", "planner"].forEach((name) => {
     $("#" + name + "-panel").hidden = name !== tabName;
   });
+  if (tabName === "saved") renderFavorites();
 }
 
 async function loadTrip() {
   const { tripPlan } = await storage.get("tripPlan");
-  if (!tripPlan) return;
-  $("#trip-destination").value = tripPlan.destination || "";
-  $("#trip-start").value = tripPlan.start || "";
-  $("#trip-end").value = tripPlan.end || "";
-  $("#trip-notes").value = tripPlan.notes || "";
+  if (!tripPlan || typeof tripPlan !== "object") return;
+  $("#trip-destination").value = typeof tripPlan.destination === "string" ? tripPlan.destination : "";
+  $("#trip-start").value = typeof tripPlan.start === "string" ? tripPlan.start : "";
+  $("#trip-end").value = typeof tripPlan.end === "string" ? tripPlan.end : "";
+  $("#trip-notes").value = typeof tripPlan.notes === "string" ? tripPlan.notes : "";
 }
 
 document.addEventListener("click", async (event) => {
@@ -101,18 +123,33 @@ $("#trip-form").addEventListener("submit", async (event) => {
   const end = $("#trip-end").value;
   if (start && end && end < start) {
     $("#trip-status").textContent = "A data de volta precisa ser igual ou posterior à data de ida.";
+    $("#trip-end").focus();
     return;
   }
-  await storage.set({
-    tripPlan: {
-      destination,
-      start,
-      end,
-      notes: $("#trip-notes").value.trim(),
-      updatedAt: new Date().toISOString()
-    }
-  });
-  $("#trip-status").textContent = "Planejamento salvo neste navegador.";
+  try {
+    await storage.set({
+      tripPlan: {
+        destination,
+        start,
+        end,
+        notes: $("#trip-notes").value.trim(),
+        updatedAt: new Date().toISOString()
+      }
+    });
+    $("#trip-status").textContent = "Planejamento salvo neste navegador.";
+  } catch {
+    $("#trip-status").textContent = "Não foi possível salvar o planejamento. Tente novamente.";
+  }
+});
+
+$("#clear-trip").addEventListener("click", async () => {
+  try {
+    await storage.remove("tripPlan");
+    $("#trip-form").reset();
+    $("#trip-status").textContent = "Planejamento removido deste navegador.";
+  } catch {
+    $("#trip-status").textContent = "Não foi possível limpar o planejamento. Tente novamente.";
+  }
 });
 
 document.addEventListener("keydown", (event) => {
@@ -123,9 +160,17 @@ document.addEventListener("keydown", (event) => {
 });
 
 (async function init() {
-  const stored = await storage.get("favorites");
-  favorites = Array.isArray(stored.favorites) ? stored.favorites.filter((id) => DESTINATIONS.some((item) => item.id === id)) : [];
-  renderDestinations();
-  renderFavorites();
-  await loadTrip();
+  try {
+    const stored = await storage.get(["favorites", "tripPlan"]);
+    favorites = Array.isArray(stored.favorites)
+      ? [...new Set(stored.favorites.filter((id) => DESTINATIONS.some((item) => item.id === id)))]
+      : [];
+    renderDestinations();
+    renderFavorites();
+    await loadTrip();
+  } catch {
+    renderDestinations();
+    renderFavorites();
+    $("#trip-status").textContent = "Alguns dados locais não puderam ser carregados.";
+  }
 })();
