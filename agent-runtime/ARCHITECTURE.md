@@ -30,7 +30,7 @@ Important GitHub behavior: events caused by the repository's `GITHUB_TOKEN` gene
 4. **Context loader** — reads only the repository files and task context needed for the current job.
 5. **Policy engine** — classifies requested actions and blocks unauthorized high-impact work.
 6. **GitHub adapter** — initially read-only; later may create a dedicated branch and pull request when separately approved.
-7. **Audit reporter** — records task ID, department, model identifier, token usage when available, decisions, changed files, and validation results without recording secrets or sensitive payloads.
+7. **Audit reporter** — records a per-run execution ID, status, participating departments, model identifier and allowlisted token usage when available, timestamps, and duration. It deliberately excludes the original task, model responses, tool payloads, credentials, raw errors, changed-file lists, and approval secrets; GitHub Actions writes the safe summary to `GITHUB_STEP_SUMMARY`.
 
 ## 3. Autonomy and approvals
 
