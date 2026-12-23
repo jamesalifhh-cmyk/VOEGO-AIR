@@ -126,7 +126,7 @@ test("sends tool definitions and structured tool results to the Messages API", a
   const messages = [
     { role: "user", content: "Read the repository." },
     { role: "assistant", content: [{ type: "tool_use", id: "toolu_123", name: "github_get_repository", input: {} }] },
-    { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_123", content: "{\\"fullName\\":\\"owner/repo\\"}" }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_123", content: "owner/repo" }] },
   ];
   const result = await client.createMessage({ system: "Use tools safely.", messages, tools });
   assert.deepEqual(requestBody.tools, tools);
