@@ -210,6 +210,8 @@ export async function main(args = process.argv.slice(2), options = {}) {
   const onProcessSignal = () => controller.abort(new Error("Execution interrupted by the runner."));
   const useProcessSignals = !options.signal;
   const environment = options.environment ?? process.env;
+  const stdout = options.stdout ?? process.stdout;
+  const stderr = options.stderr ?? process.stderr;
   const startedAt = Date.now();
   if (useProcessSignals) {
     process.once("SIGINT", onProcessSignal);
@@ -222,16 +224,16 @@ export async function main(args = process.argv.slice(2), options = {}) {
     } catch (error) {
       const audit = createAuditRecord({ result: { status: "failed" }, environment, startedAt, finishedAt: Date.now() });
       try { await writeGitHubAuditSummary(audit, { environment }); } catch {
-        process.stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\n");
+        stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\n");
       }
       throw error;
     }
     const audit = createAuditRecord({ result, environment, startedAt, finishedAt: Date.now() });
     try { await writeGitHubAuditSummary(audit, { environment }); } catch {
-      process.stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\n");
+      stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\n");
     }
     const auditedResult = { ...result, audit };
-    process.stdout.write(`${formatCliOutput(auditedResult)}\n`);
+    stdout.write(`${formatCliOutput(auditedResult)}\n`);
     return auditedResult;
   } finally {
     if (useProcessSignals) {
