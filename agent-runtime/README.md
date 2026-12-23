@@ -114,3 +114,24 @@ The manual workflow separates two approvals: `approve_paid_call` authorizes the 
 ## Execution audit records
 
 Every CLI execution now produces a privacy-minimized audit record with an execution identifier, status, participating department names, model identifier when available, bounded token-usage fields, start/end timestamps and duration. It never stores the original task, model response, tool payloads, credentials or raw error details. In GitHub Actions, the runtime appends the same safe record to `GITHUB_STEP_SUMMARY`; the JSON output also includes the audit metadata. The Markdown formatter independently allowlists identifiers, departments, timestamps and numeric counters, so even a malformed record cannot inject headings, links or table rows into the summary. If the summary file is unavailable, the run still returns its safe JSON audit metadata and emits only a generic warning. GitHub's own workflow retention settings govern how long the summary remains available.
+
+
+## Estimativa de custos do modelo
+
+O runtime possui um estimador determinístico que calcula custo aproximado em USD a partir do uso de tokens e de tarifas por milhão configuradas pelo operador. Nenhum preço de provedor é embutido no código, inferido ou atualizado automaticamente.
+
+Para ativar a estimativa no registro de auditoria, configure a variável opcional `VOEGO_AGENT_MODEL_PRICING_JSON` no ambiente confiável do runner com o modelo exato e tarifas explícitas para cada categoria de tokens não zerada. Exemplo ilustrativo (valores fictícios, não são preços de nenhum provedor):
+
+```json
+{
+  "model": "modelo-configurado",
+  "rates": {
+    "input_tokens": 2.5,
+    "output_tokens": 12,
+    "cache_creation_input_tokens": 3,
+    "cache_read_input_tokens": 0.2
+  }
+}
+```
+
+As tarifas são USD por milhão de tokens. A estimativa só é anexada quando o identificador do modelo coincide exatamente e há tarifa para cada categoria de uso não zerada. Se faltar uma tarifa, o custo permanece indisponível em vez de apresentar um número incompleto. A configuração é limitada a 2.000 caracteres e não deve conter segredos. O cálculo é uma estimativa baseada na configuração do operador, não uma fatura nem confirmação do valor cobrado pelo provedor.
