@@ -5,6 +5,9 @@ function validateRepository(repository) {
   if (typeof repository !== "string" || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) {
     throw new TypeError("Repository must use the owner/name format.");
   }
+  if (repository.split("/").some((part) => part === "." || part === "..")) {
+    throw new TypeError("Repository path segments cannot be dot segments.");
+  }
   return repository;
 }
 
