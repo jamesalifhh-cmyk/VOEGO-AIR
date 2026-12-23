@@ -107,3 +107,31 @@ test("does not estimate cost when an explicit rate is missing", () => {
   });
   assert.equal("estimatedCost" in record, false);
 });
+
+test("renders only validated configured cost estimates in the audit summary", () => {
+  const valid = formatAuditSummary({
+    executionId: "run-1",
+    status: "completed",
+    departments: [],
+    estimatedCost: {
+      status: "estimated",
+      currency: "USD",
+      totalUsd: 1.25,
+      pricingSource: "operator_configuration",
+    },
+    startedAt: "2026-12-23T10:00:00.000Z",
+    finishedAt: "2026-12-23T10:00:01.000Z",
+    durationMs: 1000,
+  });
+  assert.match(valid, /USD \$1\.25000000 \(estimado\)/);
+
+  const invalid = formatAuditSummary({
+    executionId: "run-2",
+    status: "completed",
+    estimatedCost: { status: "estimated", currency: "USD", totalUsd: 1.25, pricingSource: "untrusted" },
+    startedAt: "2026-12-23T10:00:00.000Z",
+    finishedAt: "2026-12-23T10:00:01.000Z",
+    durationMs: 1000,
+  });
+  assert.match(invalid, /Custo estimado \| Não configurado/);
+});
