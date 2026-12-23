@@ -43,6 +43,7 @@ export function createMetaAdLibraryHandlers({
       url.searchParams.set("search_terms", input.searchTerms.trim());
       url.searchParams.set("ad_reached_countries", JSON.stringify([input.country]));
       url.searchParams.set("ad_type", adType);
+      url.searchParams.set("ad_active_status", "ALL");
       url.searchParams.set("media_type", mediaType);
       url.searchParams.set("limit", String(limit));
       url.searchParams.set("fields", "id,page_name,ad_creative_bodies,ad_creative_link_titles,ad_creative_link_descriptions,ad_snapshot_url,ad_delivery_start_time,ad_delivery_stop_time,publisher_platforms");
