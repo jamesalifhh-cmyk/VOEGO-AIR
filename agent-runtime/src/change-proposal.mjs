@@ -8,7 +8,7 @@ const SECRET_PATTERNS = [
   /\bAIza[0-9A-Za-z_-]{30,}\b/,
   /\bxox[baprs]-[A-Za-z0-9-]{20,}\b/i,
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/,
-  /\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password)\s*[:=]\s*(?:"[^"]{8,}"|'[^']{8,}'|[A-Za-z0-9_./+=-]{16,})/i,
+  /\b[A-Z0-9_-]*(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|service[_-]?role[_-]?key|secret|password)\b\s*[:=]\s*(?:"[^"]{8,}"|'[^']{8,}'|[A-Za-z0-9_./+=-]{16,})/i,
   /gh[pousr]_[A-Za-z0-9]{20,}/i,
   /github_pat_[A-Za-z0-9_]{20,}/i,
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
