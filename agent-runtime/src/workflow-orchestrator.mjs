@@ -91,16 +91,6 @@ export async function runDepartmentWorkflow({ tasks, executeTask, signal } = {})
       return { status: "failed", completedSteps: index, totalSteps: validatedTasks.length, steps: results, usage: aggregateUsage(results) };
     }
 
-    if (signal?.aborted) {
-      return {
-        status: "cancelled",
-        completedSteps: results.length,
-        totalSteps: validatedTasks.length,
-        steps: results,
-        usage: aggregateUsage(results),
-      };
-    }
-
     const step = safeStep({
       department: task.department,
       status: typeof result.status === "string" ? result.status : "completed",
@@ -111,6 +101,10 @@ export async function runDepartmentWorkflow({ tasks, executeTask, signal } = {})
       ...(typeof result.message === "string" ? { message: result.message } : {}),
     }, index + 1);
     results.push(step);
+
+    if (signal?.aborted) {
+      return { status: "cancelled", completedSteps: results.length, totalSteps: validatedTasks.length, steps: results, usage: aggregateUsage(results) };
+    }
 
     if (step.status !== "completed") {
       return {
