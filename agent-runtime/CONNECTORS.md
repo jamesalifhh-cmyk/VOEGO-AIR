@@ -77,3 +77,42 @@ The optional `AbortSignal` is propagated from the workflow into the planner/mode
 ### Manual workflow approval boundary
 
 The GitHub Actions manual workflow has a separate `approve_external_connectors` input, defaulting to `false`. OpenStreetMap, Supabase and OpenSEO bridge secrets are injected into the execution step only when this separate approval is enabled. Approving a paid model call alone does not authorize external connector use. The read-only GitHub token is exposed only when the paid model-call approval is enabled, because no repository tool request can occur without an approved model run.
+
+
+## Meta Ads and Meta Ad Library — integration design (not connected)
+
+Official references reviewed on 2026-12-23:
+
+- [Meta Ads Insights API](https://developers.facebook.com/docs/marketing-api/insights/): reporting metrics are read from ad account, campaign, ad set or ad objects. The documented reporting permission is `ads_read`; conversion measurement also depends on the advertiser's configured Pixel/Conversions API events.
+- [Meta Ad Library API — Ads Archive](https://developers.facebook.com/docs/graph-api/reference/ads_archive): the archive endpoint is read-only and searches archived ads. The current reference documents keyword search, country, delivery dates, media type, publisher platform, page IDs and pagination. Searches are language-sensitive; query terms should be supplied in the language of the ads.
+- [Meta Business Asset Management permissions](https://developers.facebook.com/docs/business-management-apis/business-asset-management/overview): account discovery and management require the corresponding Business/Ads permissions.
+
+Planned separation:
+
+1. `meta_ads_read`: read ad-account metadata and Insights only; require an app, a dedicated least-privilege token, explicit account allowlist and `ads_read`.
+2. `meta_ad_library_search`: query the official Ads Archive endpoint only; constrain country, query length, date range, result count and pagination; persist source URL and retrieval timestamp. Do not infer competitor spend, conversion or profitability from archive presence or creative duration.
+3. `meta_ads_write`: a future, separate adapter for campaign/ad-set/ad creation or edits. It must not be registered in the read-only catalog. It requires `ads_management`, explicit account and action allowlists, a separate approval gate for every spend-impacting operation, idempotency and an audit record. It remains unimplemented.
+
+The first Meta milestone must be read-only. Token scopes and app access level must be validated against the actual VOEGO AIR account before any live request. Never put access tokens in Git, browser code, issues, logs or artifacts. ChatGPT MCP connections do not supply credentials to this runtime.
+
+## Google Ads — integration design (not connected)
+
+Official references reviewed on 2026-12-23:
+
+- [Google Ads API access levels and permissible use](https://developers.google.com/google-ads/api/docs/api-policy/access-levels): API access is controlled by the Google Cloud project and its approved access level. Test access is limited to test accounts; production access requires an approved level. Reporting-only use and ad creation/management are separate permissible-use categories at the relevant access level.
+- [Google Ads API OAuth 2.0](https://developers.google.com/google-ads/api/docs/oauth/overview): use OAuth 2.0 credentials from the same Google Cloud project where the Ads API is enabled and access has been approved. Select single-user, service-account or multi-user flow based on who owns and authorizes the accounts.
+
+The Google documentation currently contains transition-era references to developer tokens alongside the newer project-based access model. At implementation time, follow the current access-level page and verify the exact required headers and project eligibility for the selected API version; do not hard-code an obsolete token assumption.
+
+Planned separation:
+
+1. Reporting adapter: read-only Google Ads reporting queries, bounded date windows, customer/account allowlists and normalized currency/time-zone metadata.
+2. Management adapter: separate from reporting; not implemented and requires a dedicated approval workflow for all budget or campaign mutations.
+
+## Shared advertising data contract
+
+Every imported campaign snapshot must preserve: provider, account identifier (pseudonymized where possible), campaign/ad-set/ad identifiers, reporting period, account timezone, currency, retrieval timestamp, attribution setting/window when available, source API/version, raw-versus-normalized provenance and completeness/pagination state.
+
+Never combine values from different currencies, account timezones or reporting windows without explicit normalization. Keep platform-attributed conversion value distinct from reconciled sales revenue. Record refunds, chargebacks, upsells, downsells, variable costs and gross margin from the sales/finance source rather than inferring them from ad-platform ROAS. Missing metrics remain null; zero must mean a measured zero, not missing data.
+
+No Meta or Google Ads adapter is active in this PR. No credentials were added and no live API request was made.
