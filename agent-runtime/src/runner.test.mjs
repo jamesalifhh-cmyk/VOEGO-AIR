@@ -478,3 +478,70 @@ test("executes an allowlisted Supabase Data API read through the Agent tool loop
   assert.equal(result.toolCalls, 1);
   assert.equal(result.result, "Destino consultado.");
 });
+
+
+test("executes OpenSEO keyword research through the Agent tool loop using the configured bridge", async () => {
+  let modelCalls = 0;
+  let bridgeCalls = 0;
+  const bridgeToken = "mock-open-seo-bridge-token-with-more-than-thirty-two-characters";
+  const result = await runTask({
+    task: "Pesquisar palavras-chave para passagens aéreas",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_OPENSEO_BRIDGE_URL: "https://agent-bridge.example.test",
+      VOEGO_OPENSEO_BRIDGE_TOKEN: bridgeToken,
+    },
+    connectorOptions: {
+      openseo: {
+        fetchImpl: async (url, options) => {
+          bridgeCalls += 1;
+          assert.equal(new URL(url).pathname, "/v1/agent-tools/openseo_keyword_research");
+          assert.equal(options.method, "POST");
+          assert.equal(options.headers.get("Authorization"), `Bearer ${bridgeToken}`);
+          assert.deepEqual(JSON.parse(options.body), { topic: "passagens aéreas" });
+          const body = JSON.stringify({ data: { keywords: ["passagens aéreas baratas", "voos nacionais"] } });
+          return { ok: true, status: 200, headers: new Headers({ "content-length": String(Buffer.byteLength(body)) }), text: async () => body };
+        },
+      },
+    },
+    client: { createMessage: async (request) => {
+      modelCalls += 1;
+      if (modelCalls === 1) {
+        assert.ok(request.tools.some((tool) => tool.name === "openseo_keyword_research"));
+        return {
+          text: "",
+          content: [{ type: "tool_use", id: "openseo-kw-1", name: "openseo_keyword_research", input: { topic: "passagens aéreas" } }],
+          stopReason: "tool_use",
+          model: "mock",
+          usage: { input_tokens: 7, output_tokens: 3 },
+        };
+      }
+      const toolResult = request.messages.at(-1).content[0];
+      assert.equal(toolResult.type, "tool_result");
+      assert.match(toolResult.content, /passagens aéreas baratas/);
+      return { text: "Pesquisa de palavras-chave concluída.", content: [{ type: "text", text: "Pesquisa de palavras-chave concluída." }], stopReason: "end_turn", model: "mock", usage: { input_tokens: 8, output_tokens: 3 } };
+    } },
+  });
+  assert.equal(bridgeCalls, 1);
+  assert.equal(modelCalls, 2);
+  assert.equal(result.status, "completed");
+  assert.equal(result.toolCalls, 1);
+  assert.equal(result.result, "Pesquisa de palavras-chave concluída.");
+});
+
+test("does not expose OpenSEO tools when bridge settings are incomplete", async () => {
+  let modelCalled = false;
+  await assert.rejects(runTask({
+    task: "Pesquisar SEO",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_OPENSEO_BRIDGE_URL: "https://agent-bridge.example.test",
+    },
+    client: { createMessage: async () => { modelCalled = true; return { text: "unsafe" }; } },
+  }), /configure .* together/);
+  assert.equal(modelCalled, false);
+});
