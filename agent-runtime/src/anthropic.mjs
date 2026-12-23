@@ -2,6 +2,8 @@ const API_URL = "https://api.anthropic.com/v1/messages";
 const API_VERSION = "2023-06-01";
 const DEFAULT_MODEL = "claude-sonnet-5-6";
 const MAX_ALLOWED_OUTPUT_TOKENS = 8192;
+const MAX_MESSAGES = 20;
+const MAX_INPUT_CHARACTERS = 20_000;
 
 export function createAnthropicClient(options = {}) {
   const {
