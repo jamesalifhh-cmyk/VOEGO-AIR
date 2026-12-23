@@ -16,6 +16,8 @@ export function createAnthropicClient(options = {}) {
   } = options;
 
   if (typeof fetchImpl !== "function") throw new TypeError("A Fetch-compatible implementation is required.");
+  if (typeof model !== "string" || model.trim() === "" || model.length > 100) throw new TypeError("A valid Anthropic model identifier is required.");
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 120_000) throw new RangeError("timeoutMs must be an integer between 1000 and 120000.");
   if (!Number.isInteger(maxOutputTokens) || maxOutputTokens < 1 || maxOutputTokens > MAX_ALLOWED_OUTPUT_TOKENS) {
     throw new RangeError(`maxOutputTokens must be an integer between 1 and ${MAX_ALLOWED_OUTPUT_TOKENS}.`);
   }
@@ -24,7 +26,15 @@ export function createAnthropicClient(options = {}) {
     async createMessage({ system, messages }) {
       if (!allowPaidCalls) throw new Error("Paid model calls are disabled. Explicitly enable them for a controlled test.");
       if (typeof apiKey !== "string" || apiKey.trim() === "") throw new Error("ANTHROPIC_API_KEY is not configured.");
-      if (!Array.isArray(messages) || messages.length === 0) throw new TypeError("At least one conversation message is required.");
+      if (!Array.isArray(messages) || messages.length === 0 || messages.length > MAX_MESSAGES) throw new TypeError(`Provide between 1 and ${MAX_MESSAGES} conversation messages.`);
+      let inputCharacters = 0;
+      for (const message of messages) {
+        if (!message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string") {
+          throw new TypeError("Messages must contain only user/assistant roles with text content.");
+        }
+        inputCharacters += message.content.length;
+      }
+      if (inputCharacters > MAX_INPUT_CHARACTERS) throw new RangeError(`Input is limited to ${MAX_INPUT_CHARACTERS} characters per request.`);
 
       const body = { model, max_tokens: maxOutputTokens, messages };
       if (typeof system === "string" && system.trim() !== "") body.system = system;
