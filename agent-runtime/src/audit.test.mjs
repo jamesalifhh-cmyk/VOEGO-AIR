@@ -49,3 +49,29 @@ test("writes the audit summary only when GitHub provides its summary path", asyn
   assert.equal(writes[0][0], "/tmp/summary.md");
   assert.match(writes[0][1], /Identificador/);
 });
+
+
+test("sanitizes untrusted audit summary fields before writing Markdown", () => {
+  const summary = formatAuditSummary({
+    executionId: "123| [injected](https://evil.invalid)",
+    status: "completed|\n## Injected heading",
+    departments: ["engineering", "research|injected", "legal"],
+    model: "mock|[link](https://evil.invalid)",
+    modelCalls: -1,
+    usage: { input_tokens: 4, api_key: "private", output_tokens: -2 },
+    startedAt: "not-a-date",
+    finishedAt: "2026-12-23T10:00:00.000Z",
+    durationMs: -1,
+  });
+  assert.doesNotMatch(summary, /evil\.invalid|Injected heading|api_key|private/);
+  assert.match(summary, /engineering, legal/);
+  assert.match(summary, /Início \| Não informado/);
+  assert.match(summary, /Fim \| 2026-12-23T10:00:00.000Z/);
+  assert.match(summary, /Chamadas de modelo \| Não informado/);
+  assert.match(summary, /Duração \| Não informado/);
+});
+
+test("rejects malformed audit summary records", () => {
+  assert.throws(() => formatAuditSummary(null), /valid audit record/);
+  assert.throws(() => formatAuditSummary([]), /valid audit record/);
+});
