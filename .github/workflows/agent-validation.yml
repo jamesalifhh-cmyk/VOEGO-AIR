@@ -55,6 +55,8 @@ jobs:
 
       - name: Check JavaScript syntax
         run: npm run check
+      - name: Validate manual Agent workflow YAML syntax
+        run: ruby -e 'require "yaml"; YAML.parse_file("../.github/workflows/agent-task.yml")'
 
       - name: Validate task routing without calling an AI provider
         env:
