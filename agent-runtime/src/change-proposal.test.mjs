@@ -106,3 +106,21 @@ test("enforces the aggregate proposal byte limit and rejects non-module extensio
     changes: [{ path: "agent-runtime/src/example.js", content: "export const value = true;" }],
   }), /normalized/);
 });
+
+
+test("rejects additional provider tokens and unquoted credential assignments", () => {
+  const secrets = [
+    "AKIA1234567890ABCDEF",
+    "AIza1234567890abcdefghijklmnopqrstuv",
+    "xoxb-12345678901234567890-abcdefghijkl",
+    "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signaturevalue123456",
+    "api_key=abcdefghijklmnopQRSTUVWX123456",
+  ];
+  for (const secret of secrets) {
+    assert.throws(() => reviewChangeProposal({
+      title: "Credential screening",
+      summary: "Reject provider credentials in proposed source.",
+      changes: [{ path: "agent-runtime/src/config.mjs", content: `export const credential = "${secret}";` }],
+    }), /credential detected/);
+  }
+});
