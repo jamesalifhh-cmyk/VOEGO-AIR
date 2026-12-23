@@ -2,10 +2,21 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createSupabaseHandlers, createSupabaseHandlersFromEnvironment, validateSupabaseTableAllowlist } from "./supabase-adapter.mjs";
 
+const readOnlyUserId = "00000000-0000-4000-8000-000000000001";
+function makeJwt(claims = {}) {
+  const payload = Buffer.from(JSON.stringify({
+    sub: readOnlyUserId,
+    role: "authenticated",
+    exp: Math.floor(Date.now() / 1000) + 3600,
+    ...claims,
+  })).toString("base64url");
+  return `eyJhbGciOiJIUzI1NiJ9.${payload}.mock-signature`;
+}
 const config = {
   supabaseUrl: "https://project-ref.supabase.co",
   publishableKey: "sb_publishable_mock_key",
-  readOnlyAccessToken: "eyJhbGciOiJIUzI1NiJ9.mock.readonly",
+  readOnlyAccessToken: makeJwt(),
+  readOnlyUserId,
   tables: { destinations: ["id", "name", "country"] },
 };
 
@@ -54,7 +65,10 @@ test("passes cancellation to fetch and rejects non-success responses", async () 
 test("rejects non-HTTPS project URLs and missing or oversized credentials", () => {
   assert.throws(() => createSupabaseHandlers({ ...config, supabaseUrl: "http://project-ref.supabase.co" }), /HTTPS project root/);
   assert.throws(() => createSupabaseHandlers({ ...config, publishableKey: "short" }), /publishableKey/);
-  assert.throws(() => createSupabaseHandlers({ ...config, readOnlyAccessToken: "short" }), /least-privilege/);
+  assert.throws(() => createSupabaseHandlers({ ...config, readOnlyAccessToken: "short" }), /signed Supabase user JWT/);
+  assert.throws(() => createSupabaseHandlers({ ...config, readOnlyAccessToken: makeJwt({ role: "service_role" }) }), /dedicated read-only user/);
+  assert.throws(() => createSupabaseHandlers({ ...config, readOnlyAccessToken: makeJwt({ sub: "00000000-0000-4000-8000-000000000099" }) }), /dedicated read-only user/);
+  assert.throws(() => createSupabaseHandlers({ ...config, readOnlyAccessToken: makeJwt({ exp: 1 }) }), /dedicated read-only user/);
 });
 
 test("validates table and column allowlists against safe identifiers", () => {
@@ -84,6 +98,7 @@ test("environment factory stays disabled unless all server settings and allowlis
     VOEGO_SUPABASE_URL: config.supabaseUrl,
     VOEGO_SUPABASE_PUBLISHABLE_KEY: config.publishableKey,
     VOEGO_SUPABASE_READONLY_JWT: config.readOnlyAccessToken,
+    VOEGO_SUPABASE_READONLY_USER_ID: config.readOnlyUserId,
     VOEGO_SUPABASE_TABLES_JSON: JSON.stringify(config.tables),
   }, { fetchImpl: async () => response([]) });
   assert.equal(typeof handlers.supabase_read_table, "function");
