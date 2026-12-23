@@ -237,10 +237,12 @@ try:
         if required not in worker_text:
             ERRORS.append(f"service-worker.js: required PWA lifecycle feature is missing ({required})")
     for route in ("/index.html", "/destinos.html", "/viagens.html", "/ofertas.html", "/digital.html", "/guias.html", "/sobre.html", "/privacidade.html", "/termos.html"):
-        if JSON.stringify(route) not in worker_text:
+        if json.dumps(route) not in worker_text:
             ERRORS.append(f"service-worker.js: public page is missing from offline app shell ({route})")
-    if 'const CACHE_NAME = "voego-air-shell-v2"' not in worker_text:
+    if 'const CACHE_NAME = "voego-air-shell-v3"' not in worker_text:
         ERRORS.append("service-worker.js: offline cache version must be updated when the app shell changes")
+    if 'url.pathname === "/admin"' not in worker_text or 'url.pathname === "/admin.html"' not in worker_text:
+        ERRORS.append("service-worker.js: admin routes must bypass offline caching")
 except OSError as exc:
     ERRORS.append(f"service-worker.js: cannot read service worker ({exc})")
 
