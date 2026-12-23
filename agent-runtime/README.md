@@ -135,3 +135,21 @@ Para ativar a estimativa no registro de auditoria, configure a variável opciona
 ```
 
 As tarifas são USD por milhão de tokens. A estimativa só é anexada quando o identificador do modelo coincide exatamente e há tarifa para cada categoria de uso não zerada. Se faltar uma tarifa, o custo permanece indisponível em vez de apresentar um número incompleto. A configuração é limitada a 2.000 caracteres e não deve conter segredos. O cálculo é uma estimativa baseada na configuração do operador, não uma fatura nem confirmação do valor cobrado pelo provedor.
+
+
+## Marketing specialist foundation
+
+The Marketing department now has six specialist profiles in `src/marketing-specialists.mjs`:
+
+- `traffic_manager`: paid-media structure, budget pacing and campaign diagnostics.
+- `market_intelligence`: competitor, offer and public-ad research with evidence and dates.
+- `copywriter`: original angles, headlines, hooks, scripts and calls to action.
+- `creative_producer`: image/video briefs, 2D/3D/Voxel concepts, voice and asset provenance.
+- `performance_analyst`: funnel, attribution, refunds, upsells, revenue and contribution analysis.
+- `optimizer`: evidence-based test plans and vertical/horizontal scaling recommendations.
+
+Marketing tasks are routed to a specialist by bounded keyword matching. Callers may pass an explicit `marketingSpecialist` to `runTask`, or use `--marketing-specialist` with the CLI. Ambiguous Marketing tasks use the Performance Analyst as a safe fallback. The specialist instruction is added to the existing department instruction; this does not create six separate model processes.
+
+The module also provides deterministic metric calculations for CTR, CPC, CPM, CPA, ROAS, net revenue and contribution after ad spend. Inputs must be finite non-negative numbers; zero denominators return `null`; the caller must verify currency, attribution window and source. A creative test-plan helper treats 30–40 assets as an optional planning reference only. It never produces or publishes assets and never authorizes spend.
+
+All specialist instructions prohibit copying third-party ads, unsupported performance promises, campaign publication, activation, pausing and budget changes. Meta/Google Ads integrations, creative-generation providers, sales data ingestion and scheduled monitoring are not implemented by this foundation and remain separate future milestones.
