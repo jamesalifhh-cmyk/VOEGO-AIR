@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { aggregateCampaignSnapshots, normalizeCampaignSnapshot } from "./marketing-data.mjs";
+
+const snapshot = (overrides = {}) => ({
+  provider: "meta_ads",
+  accountId: "act_123",
+  campaignId: "campaign_1",
+  campaignName: "VOEGO - Pesquisa",
+  periodStart: "2026-12-01",
+  periodEnd: "2026-12-07",
+  accountTimezone: "America/Sao_Paulo",
+  currency: "BRL",
+  retrievedAt: "2026-12-08T12:00:00Z",
+  attributionWindow: "7d_click_1d_view",
+  sourceApiVersion: "v27.0",
+  paginationComplete: true,
+  metrics: { spend: 100, impressions: 10000, clicks: 200, conversions: 5, conversionValue: 700 },
+  ...overrides,
+});
+
+test("normalizes snapshots while preserving provenance and missing metrics", () => {
+  const result = normalizeCampaignSnapshot(snapshot());
+  assert.equal(result.provider, "meta_ads");
+  assert.equal(result.currency, "BRL");
+  assert.equal(result.accountTimezone, "America/Sao_Paulo");
+  assert.equal(result.metrics.spend, 100);
+  assert.equal(result.metrics.grossRevenue, null);
+  assert.equal(result.paginationComplete, true);
+});
+
+test("rejects unsupported providers, unknown fields and malformed identifiers", () => {
+  assert.throws(() => normalizeCampaignSnapshot(snapshot({ provider: "other" })), /Unsupported advertising/);
+  assert.throws(() => normalizeCampaignSnapshot({ ...snapshot(), secret: "not-allowed" }), /Unsupported campaign snapshot field/);
+  assert.throws(() => normalizeCampaignSnapshot(snapshot({ campaignId: "../campaign" })), /unsupported characters/);
+});
+
+test("rejects invalid date ranges, timezone, currency and metric values", () => {
+  assert.throws(() => normalizeCampaignSnapshot(snapshot({ periodStart: "2026-12-08", periodEnd: "2026-12-01" })), /must not be after/);
+  assert.throws(() => normalizeCampaignSnapshot(snapshot({ accountTimezone: "Mars/Olympus" })), /valid IANA timezone/);
+  assert.throws(() => normalizeCampaignSnapshot(snapshot({ currency: "brl" })), /three-letter uppercase/);
+  assert.throws(() => normalizeCampaignSnapshot(snapshot({ metrics: { spend: -1 } })), /non-negative/);
+});
+
+test("aggregates only snapshots with matching provider, account, period, timezone, currency and attribution", () => {
+  const first = snapshot();
+  const second = snapshot({ campaignId: "campaign_2", campaignName: "VOEGO - Remarketing", metrics: { spend: 50, impressions: 5000, clicks: 100, conversions: 2, conversionValue: 300 } });
+  const result = aggregateCampaignSnapshots([first, second]);
+  assert.equal(result.campaignCount, 2);
+  assert.equal(result.metrics.spend, 150);
+  assert.equal(result.metrics.impressions, 15000);
+  assert.equal(result.metrics.conversions, 7);
+  assert.equal(result.metrics.conversionValue, 1000);
+});
+
+test("does not aggregate across currencies or attribution windows", () => {
+  assert.throws(() => aggregateCampaignSnapshots([snapshot(), snapshot({ currency: "USD" })]), /share provider/);
+  assert.throws(() => aggregateCampaignSnapshots([snapshot(), snapshot({ attributionWindow: "1d_click" })]), /share provider/);
+});
+
+test("propagates incomplete metric and pagination states instead of treating them as zero", () => {
+  const first = snapshot();
+  const second = snapshot({ campaignId: "campaign_2", metrics: { spend: 20, impressions: null, clicks: 2 } , paginationComplete: false });
+  const result = aggregateCampaignSnapshots([first, second]);
+  assert.equal(result.metrics.impressions, null);
+  assert.equal(result.paginationComplete, false);
+});
+
+test("bounds aggregation batch size and rejects empty input", () => {
+  assert.throws(() => aggregateCampaignSnapshots([]), /between 1 and 500/);
+  assert.throws(() => aggregateCampaignSnapshots(Array.from({ length: 501 }, () => snapshot())), /between 1 and 500/);
+});
