@@ -238,9 +238,9 @@ if manifest_data is not None:
 homepage_path = ROOT / "index.html"
 try:
     homepage_html = homepage_path.read_text(encoding="utf-8")
-    if 'rel="manifest"' not in homepage_html or "/manifest.webmanifest" not in homepage_html:
+    if 'rel="manifest"' not in homepage_html or "manifest.webmanifest" not in homepage_html:
         ERRORS.append("index.html: PWA manifest link is missing")
-    if "/service-worker.js" not in homepage_html or "serviceWorker.register" not in homepage_html:
+    if "serviceWorker.register" not in homepage_html or "service-worker.js" not in homepage_html:
         ERRORS.append("index.html: service worker registration is missing")
 except OSError as exc:
     ERRORS.append(f"index.html: cannot read PWA entry page ({exc})")
@@ -248,16 +248,21 @@ except OSError as exc:
 worker_path = ROOT / "service-worker.js"
 try:
     worker_text = worker_path.read_text(encoding="utf-8")
-    for required in ("addEventListener(\"install\"", "addEventListener(\"activate\"", "addEventListener(\"fetch\"", "APP_SHELL"):
+    for required in ('addEventListener("install"', 'addEventListener("activate"', 'addEventListener("fetch"', "APP_FILES"):
         if required not in worker_text:
             ERRORS.append(f"service-worker.js: required PWA lifecycle feature is missing ({required})")
-    for route in ("/index.html", "/destinos.html", "/viagens.html", "/ofertas.html", "/digital.html", "/guias.html", "/sobre.html", "/privacidade.html", "/termos.html"):
+    for route in (
+        "index.html", "destinos.html", "viagens.html", "ofertas.html",
+        "digital.html", "guias.html", "sobre.html", "privacidade.html", "termos.html",
+    ):
         if json.dumps(route) not in worker_text:
             ERRORS.append(f"service-worker.js: public page is missing from offline app shell ({route})")
-    if 'const CACHE_NAME = "voego-air-shell-v3"' not in worker_text:
+    if 'const CACHE_NAME = "voego-air-shell-v4"' not in worker_text:
         ERRORS.append("service-worker.js: offline cache version must be updated when the app shell changes")
-    if 'url.pathname === "/admin"' not in worker_text or 'url.pathname === "/admin.html"' not in worker_text:
-        ERRORS.append("service-worker.js: admin routes must bypass offline caching")
+    if 'new URL("admin.html", self.registration.scope)' not in worker_text:
+        ERRORS.append("service-worker.js: admin route must bypass offline caching")
+    if "self.registration.scope" not in worker_text:
+        ERRORS.append("service-worker.js: app shell must respect the deployment subpath")
 except OSError as exc:
     ERRORS.append(f"service-worker.js: cannot read service worker ({exc})")
 
