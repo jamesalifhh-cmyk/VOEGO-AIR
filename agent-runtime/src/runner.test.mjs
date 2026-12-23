@@ -837,3 +837,21 @@ test("main writes a real line ending after its JSON CLI result", async () => {
   assert.equal(written.endsWith(String.fromCharCode(92) + "n"), false);
   assert.doesNotMatch(written, /Verificar saída do terminal/);
 });
+
+
+test("main redacts provider error details from CLI stderr", async () => {
+  const chunks = [];
+  const stderr = { write: (chunk) => { chunks.push(String(chunk)); return true; } };
+  await assert.rejects(main([
+    "--task", "Validar proteção de logs",
+    "--allow-paid-call",
+  ], {
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    stderr,
+    stdout: { write: () => true },
+    client: { createMessage: async () => { throw new Error("provider failed with secret sk-sensitive-token"); } },
+  }));
+  const written = chunks.join("");
+  assert.match(written, /Detalhes internos foram omitidos/);
+  assert.doesNotMatch(written, /sk-sensitive-token|provider failed/);
+});
