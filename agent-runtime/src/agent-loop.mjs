@@ -71,7 +71,7 @@ export async function runAgentLoop({
         status: "limit_reached",
         text: lastResponse.text || "O Agent atingiu o limite de chamadas de ferramentas.",
         model: lastResponse.model || null,
-        usage: lastResponse.usage || null,
+        usage: usageSnapshot(),
         steps,
         toolCalls,
         stopReason: "tool_call_limit",
