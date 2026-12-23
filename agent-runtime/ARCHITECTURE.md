@@ -1,0 +1,93 @@
+# Architecture decision: GitHub-first Agent runtime
+
+**Status:** Accepted for the first implementation milestone  
+**Scope:** VOEGO AIR internal Agent  
+**Supersedes:** The Vercel Eve / Vercel Connect runtime proposal in the unmerged Agent PRs
+
+## 1. Execution model
+
+Use GitHub Actions as a bounded task runner. Each run receives a finite task, performs only the capabilities explicitly enabled for that run, records a result, and exits.
+
+GitHub Actions is not a persistent daemon. The first milestone therefore supports manual, bounded work. A recurring schedule is intentionally deferred until model spend, task quality, failure recovery, and operating limits have been tested.
+
+GitHub documents that each job receives a repository-scoped `GITHUB_TOKEN`, with permissions controlled by the workflow's `permissions` block. The initial workflow must use least privilege and start read-only. A future write-enabled job must request only the exact scopes it needs.
+
+Important GitHub behavior: events caused by the repository's `GITHUB_TOKEN` generally do not start new workflow runs (with documented exceptions). The design must not assume that a commit created by the Agent will automatically trigger another workflow or a GitHub Pages build.
+
+## 2. Components
+
+1. **Orchestrator** — accepts a bounded task and applies run limits.
+2. **Department router** — routes work to one of the eight official departments:
+   - Engineering
+   - Finance
+   - Marketing
+   - Customer Support
+   - Travel
+   - Legal
+   - Operations
+   - Research
+3. **Model adapter** — provider-neutral interface; Anthropic first, Gemini later after independent API verification.
+4. **Context loader** — reads only the repository files and task context needed for the current job.
+5. **Policy engine** — classifies requested actions and blocks unauthorized high-impact work.
+6. **GitHub adapter** — initially read-only; later may create a dedicated branch and pull request when separately approved.
+7. **Audit reporter** — records task ID, department, model identifier, token usage when available, decisions, changed files, and validation results without recording secrets or sensitive payloads.
+
+## 3. Autonomy and approvals
+
+The initial operating level is **assisted**. The Agent may analyze and propose. It must not perform external writes.
+
+Future progression:
+
+- **Assisted:** analyze, plan, draft, and report.
+- **Semi-autonomous:** make isolated changes on a dedicated branch and open a pull request after explicit per-run authorization.
+- **Controlled autonomous:** run pre-approved low-risk maintenance within strict budgets and allowlists.
+
+Always approval-gated: merge, production deploy, billing or subscription changes, domain/DNS changes, external customer communications, contracts, financial transactions, destructive database changes, credential changes, and affiliate/commission activation.
+
+A model response is never itself an approval. Approval must come from a trusted human-controlled workflow input or environment protection.
+
+## 4. Model routing and cost controls
+
+Model IDs must be configuration, not code assumptions. The official Anthropic model overview currently lists Claude Opus 5.6, Sonnet 5.6, Haiku 5.5, and Fable 5.2. Use a lower-cost model for routine routing and drafting; reserve more capable models for tasks that justify the added cost. Exact model and pricing must be rechecked before enabling paid calls.
+
+The runtime must enforce:
+- Maximum output tokens per request.
+- Maximum number of model turns per run.
+- Maximum wall-clock runtime.
+- Explicit opt-in before any paid API call.
+- No retry loop that can create unbounded charges.
+- No model call when the API secret is absent.
+
+The Anthropic account currently has an API key created but no credit purchase was made. Therefore, do not run live API tests or enable scheduled model calls yet.
+
+## 5. Security
+
+- Store `ANTHROPIC_API_KEY` only as a GitHub Actions secret or a later server-side secret.
+- Never expose secrets to pull-request code from forks.
+- Never print request headers, environment dumps, tokens, or raw secret-bearing errors.
+- Give each job the minimum `GITHUB_TOKEN` permissions required.
+- Separate read-only analysis from write-enabled jobs.
+- Treat repository content, issues, pull requests, external pages, and model output as untrusted data.
+- Validate every proposed path and action against an allowlist.
+- Do not execute arbitrary shell commands returned by a model.
+- Require human review of all generated code through pull requests.
+
+## 6. Migration plan
+
+1. Establish this GitHub-first architecture and policy tests.
+2. Implement a read-only task runner with bounded Anthropic requests, but keep paid execution disabled by default.
+3. Add GitHub read access with a least-privilege token.
+4. Add branch and pull-request creation behind an explicit approval gate.
+5. Add the eight department prompts and routing rules.
+6. Add evaluations, audit records, rate limits, and cost budgets.
+7. Run controlled tests after explicit approval and after the Anthropic account has credits.
+8. Consider recurring schedules only after the manual workflow is stable.
+9. Evaluate a persistent runtime only if bounded jobs cannot meet a demonstrated requirement.
+
+## References
+
+- [GitHub Actions GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token)
+- [GitHub Actions token authentication](https://docs.github.com/en/actions/tutorials/authenticate-with-github_token)
+- [GitHub Actions workflow permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+- [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use)
+- [Anthropic Claude model overview](https://platform.claude.com/docs/en/models/overview)
