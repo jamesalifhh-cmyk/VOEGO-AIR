@@ -362,3 +362,59 @@ test("rejects partial OpenStreetMap environment configuration before invoking th
   }), /configure .* together/);
   assert.equal(modelCalled, false);
 });
+
+
+function makeSupabaseReadOnlyJwt(userId) {
+  const payload = Buffer.from(JSON.stringify({
+    sub: userId,
+    role: "authenticated",
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  })).toString("base64url");
+  return `eyJhbGciOiJIUzI1NiJ9.${payload}.mock-signature`;
+}
+
+test("automatically exposes only allowlisted Supabase read tools with dedicated server credentials", async () => {
+  let request;
+  const userId = "00000000-0000-4000-8000-000000000001";
+  const tables = { destinations: ["id", "name"] };
+  const result = await runTask({
+    task: "Consultar dados de destinos no banco",
+    requestedDepartment: "engineering",
+    allowPaidCall: true,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_SUPABASE_URL: "https://project-ref.supabase.co",
+      VOEGO_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_mock_key",
+      VOEGO_SUPABASE_READONLY_JWT: makeSupabaseReadOnlyJwt(userId),
+      VOEGO_SUPABASE_READONLY_USER_ID: userId,
+      VOEGO_SUPABASE_TABLES_JSON: JSON.stringify(tables),
+    },
+    connectorOptions: {
+      supabase: {
+        fetchImpl: async () => ({ ok: true, status: 200, json: async () => [{ id: 1, name: "Guarulhos" }] }),
+      },
+    },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Leitura restrita configurada.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.deepEqual(request.tools.map((tool) => tool.name), ["supabase_list_allowed_tables", "supabase_read_table"]);
+  assert.ok(request.tools.every((tool) => tool.input_schema.additionalProperties === false));
+});
+
+test("does not expose Supabase tools when server credentials are incomplete", async () => {
+  let modelCalled = false;
+  await assert.rejects(runTask({
+    task: "Consultar dados no banco",
+    requestedDepartment: "engineering",
+    allowPaidCall: true,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_SUPABASE_URL: "https://project-ref.supabase.co",
+    },
+    client: { createMessage: async () => { modelCalled = true; return { text: "unsafe" }; } },
+  }), /configure .* together/);
+  assert.equal(modelCalled, false);
+});
