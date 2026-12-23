@@ -37,10 +37,21 @@ export async function runAgentLoop({
   let toolCalls = 0;
   let steps = 0;
   let lastResponse;
+  const totalUsage = {};
+  const addUsage = (usage) => {
+    if (!usage || typeof usage !== "object") return;
+    for (const [key, value] of Object.entries(usage)) {
+      if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+        totalUsage[key] = (totalUsage[key] || 0) + value;
+      }
+    }
+  };
+  const usageSnapshot = () => Object.keys(totalUsage).length ? { ...totalUsage } : lastResponse?.usage || null;
 
   while (steps < maxSteps) {
     steps += 1;
     lastResponse = await client.createMessage({ system, messages, tools });
+    addUsage(lastResponse.usage);
     const calls = getToolUseBlocks(lastResponse);
 
     if (calls.length === 0) {
@@ -48,7 +59,7 @@ export async function runAgentLoop({
         status: "completed",
         text: lastResponse.text || "",
         model: lastResponse.model || null,
-        usage: lastResponse.usage || null,
+        usage: usageSnapshot(),
         steps,
         toolCalls,
         stopReason: lastResponse.stopReason || null,
@@ -96,7 +107,7 @@ export async function runAgentLoop({
     status: "limit_reached",
     text: lastResponse?.text || "O Agent atingiu o limite de etapas.",
     model: lastResponse?.model || null,
-    usage: lastResponse?.usage || null,
+    usage: usageSnapshot(),
     steps,
     toolCalls,
     stopReason: "step_limit",
