@@ -21,7 +21,7 @@ const SYSTEM_PROMPT = [
 
 export async function runTask({
   task, requestedDepartment, allowPaidCall = false, client, toolRegistry,
-  connectorHandlers, supabaseTables, environment = process.env, connectorOptions,
+  connectorHandlers, supabaseTables, environment = process.env, connectorOptions, signal,
 } = {}) {
   if (typeof task !== "string" || task.trim() === "") throw new TypeError("A non-empty task is required.");
   if (task.length > 5000) throw new RangeError("Task descriptions are limited to 5000 characters.");
@@ -30,6 +30,7 @@ export async function runTask({
     return { status: "approval_required", department: routing.department, routingConfidence: routing.confidence, message: "A chamada paga de IA está desativada. Nenhum dado foi enviado à Anthropic." };
   }
 
+  if (signal?.aborted) return { status: "cancelled", department: routing.department, routingConfidence: routing.confidence, message: "Execução cancelada antes da chamada ao modelo." };
   const modelClient = client || createAnthropicClient({ allowPaidCalls: true });
   const departmentTools = getDepartmentGitHubTools(routing.department);
   const registries = [];
@@ -56,7 +57,7 @@ export async function runTask({
     const connectorRegistry = createConnectorRegistry({ handlers: externalHandlers, supabaseTables: configuredSupabaseTables });
     registries.push({
       listTools: () => connectorRegistry.listTools(routing.department),
-      execute: (name, input) => connectorRegistry.execute(name, input, routing.department),
+      execute: (name, input, context) => connectorRegistry.execute(name, input, routing.department, context),
     });
   }
 
@@ -64,8 +65,8 @@ export async function runTask({
   const activeToolRegistry = toolRegistry || automaticRegistry;
   const system = `${SYSTEM_PROMPT}\n\n${getDepartmentInstruction(routing.department)}`;
   const response = activeToolRegistry
-    ? await runAgentLoop({ client: modelClient, toolRegistry: activeToolRegistry, system, task: `Departamento: ${routing.department}\nTarefa: ${task.trim()}` })
-    : await modelClient.createMessage({ system, messages: [{ role: "user", content: `Departamento: ${routing.department}\nTarefa: ${task.trim()}` }] });
+    ? await runAgentLoop({ client: modelClient, toolRegistry: activeToolRegistry, system, task: `Departamento: ${routing.department}\nTarefa: ${task.trim()}`, signal })
+    : await modelClient.createMessage({ system, messages: [{ role: "user", content: `Departamento: ${routing.department}\nTarefa: ${task.trim()}` }], signal });
 
   return {
     status: response.status || "completed", department: routing.department,
@@ -79,10 +80,11 @@ export async function runWorkflow({ tasks, signal, ...options } = {}) {
   return runDepartmentWorkflow({
     tasks,
     signal,
-    executeTask: async (step) => runTask({
+    executeTask: async (step, context) => runTask({
       ...options,
       task: step.task,
       requestedDepartment: step.department,
+      signal: context.signal,
     }),
   });
 }
@@ -112,8 +114,9 @@ export async function runAutonomousWorkflow({ task, maxDepartments = 4, maxModel
   };
   let plan;
   try {
-    plan = await createDepartmentPlan({ task, client: budgetedClient, maxDepartments });
+    plan = await createDepartmentPlan({ task, client: budgetedClient, maxDepartments, signal });
   } catch {
+    if (signal?.aborted) return { status: "cancelled", modelCalls, message: "Planejamento cancelado; nenhuma etapa foi executada." };
     return {
       status: "planning_failed",
       modelCalls,
