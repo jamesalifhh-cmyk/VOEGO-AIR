@@ -59,7 +59,7 @@ export function createAnthropicClient(options = {}) {
   }
 
   return {
-    async createMessage({ system, messages, tools } = {}) {
+    async createMessage({ system, messages, tools, signal } = {}) {
       if (!allowPaidCalls) throw new Error("Paid model calls are disabled. Explicitly enable them for a controlled test.");
       if (typeof apiKey !== "string" || apiKey.trim() === "") throw new Error("ANTHROPIC_API_KEY is not configured.");
       if (!Array.isArray(messages) || messages.length === 0 || messages.length > MAX_MESSAGES) throw new TypeError(`Provide between 1 and ${MAX_MESSAGES} conversation messages.`);
@@ -85,8 +85,15 @@ export function createAnthropicClient(options = {}) {
       if (typeof system === "string" && system.trim() !== "") body.system = system;
       if (tools?.length) body.tools = tools;
 
+      if (signal?.aborted) throw signal.reason ?? new Error("Operation aborted.");
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), timeoutMs);
+      let timedOut = false;
+      const onAbort = () => controller.abort(signal.reason ?? new Error("Operation aborted."));
+      signal?.addEventListener("abort", onAbort, { once: true });
+      const timeout = setTimeout(() => {
+        timedOut = true;
+        controller.abort(Object.assign(new Error("Anthropic API request timed out."), { name: "TimeoutError" }));
+      }, timeoutMs);
       try {
         const response = await fetchImpl(API_URL, {
           method: "POST",
@@ -118,10 +125,13 @@ export function createAnthropicClient(options = {}) {
           stopReason: payload.stop_reason || null,
         };
       } catch (error) {
-        if (error?.name === "AbortError") throw new Error("Anthropic API request timed out.");
+        if (signal?.aborted) throw signal.reason ?? new Error("Operation aborted.");
+        if (timedOut || error?.name === "TimeoutError") throw new Error("Anthropic API request timed out.");
+        if (error?.name === "AbortError") throw new Error("Anthropic API request was aborted.");
         throw error;
       } finally {
         clearTimeout(timeout);
+        signal?.removeEventListener("abort", onAbort);
       }
     },
   };
