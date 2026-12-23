@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: voego-agent-validation
+  group: voego-agent-validation-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
