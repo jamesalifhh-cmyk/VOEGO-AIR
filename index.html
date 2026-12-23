@@ -400,7 +400,7 @@ document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>
 </script>
 <script>
 if ("serviceWorker" in navigator && location.protocol === "https:") {
-  window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js").catch(error => console.error("VOEGO AIR offline setup:", error)));
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(error => console.error("VOEGO AIR offline setup:", error)));
 }
 </script>
 <script>
