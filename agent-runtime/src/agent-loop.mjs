@@ -1,11 +1,11 @@
 const MAX_STEPS = 4;
-const MAX_TOOL_CALLS = 8;
-const MAX_TOOL_RESULT_CHARACTERS = 12_000;
+const MAX_TOOL_CALLS = 4;
+const MAX_TOOL_RESULT_CHARACTERS = 4_000;
 
 function safeToolResult(value) {
   const serialized = JSON.stringify(value);
   if (serialized.length > MAX_TOOL_RESULT_CHARACTERS) {
-    throw new RangeError("Tool result exceeds the 12000-character limit.");
+    throw new RangeError("Tool result exceeds the 4000-character limit.");
   }
   return serialized;
 }
@@ -29,7 +29,7 @@ export async function runAgentLoop({
   }
   if (typeof task !== "string" || task.trim() === "") throw new TypeError("A non-empty task is required.");
   if (!Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > MAX_STEPS) throw new RangeError("maxSteps must be between 1 and 4.");
-  if (!Number.isInteger(maxToolCalls) || maxToolCalls < 1 || maxToolCalls > MAX_TOOL_CALLS) throw new RangeError("maxToolCalls must be between 1 and 8.");
+  if (!Number.isInteger(maxToolCalls) || maxToolCalls < 1 || maxToolCalls > MAX_TOOL_CALLS) throw new RangeError("maxToolCalls must be between 1 and 4.");
 
   const tools = toolRegistry.listTools();
   if (!Array.isArray(tools) || tools.length === 0) throw new Error("No tools are available to the Agent.");
