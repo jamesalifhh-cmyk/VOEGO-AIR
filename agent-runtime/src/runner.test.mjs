@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runTask, runWorkflow, runAutonomousWorkflow, runCli } from "./runner.mjs";
+import { runTask, runWorkflow, runAutonomousWorkflow, runCli, main } from "./runner.mjs";
 
 test("routes a task without making a paid model call by default", async () => {
   let called = false;
@@ -821,4 +821,19 @@ test("forwards CLI cancellation signal into the task runtime", async () => {
   });
   assert.equal(result.status, "cancelled");
   assert.equal(calls, 0);
+});
+
+
+test("main writes a real line ending after its JSON CLI result", async () => {
+  const chunks = [];
+  const output = { write: (chunk) => { chunks.push(String(chunk)); return true; } };
+  await main(["--task", "Verificar saída do terminal"], {
+    environment: {},
+    stdout: output,
+    stderr: output,
+  });
+  const written = chunks.join("");
+  assert.match(written, /\n$/);
+  assert.doesNotMatch(written, /\\\\n$/);
+  assert.doesNotMatch(written, /Verificar saída do terminal/);
 });
