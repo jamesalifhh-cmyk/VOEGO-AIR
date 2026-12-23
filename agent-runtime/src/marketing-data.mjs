@@ -81,6 +81,9 @@ export function aggregateCampaignSnapshots(snapshots) {
   }
   const normalized = snapshots.map(normalizeCampaignSnapshot);
   const first = normalized[0];
+  if (new Set(normalized.map((item) => item.campaignId)).size !== normalized.length) {
+    throw new RangeError("Duplicate campaign identifiers cannot be aggregated.");
+  }
   const sameScope = normalized.every((item) =>
     item.provider === first.provider &&
     item.accountId === first.accountId &&
