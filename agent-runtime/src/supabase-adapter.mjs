@@ -1,3 +1,5 @@
+const MAX_RESPONSE_BYTES = 64 * 1024;
+
 function validateProjectUrl(value) {
   let url;
   try { url = new URL(value); } catch { throw new TypeError("supabaseUrl must be a valid absolute URL."); }
@@ -17,7 +19,7 @@ export function validateSupabaseTableAllowlist(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Supabase table allowlist must be a JSON object.");
   const entries = Object.entries(value);
   if (entries.length < 1 || entries.length > 50) throw new RangeError("Supabase table allowlist must contain 1–50 tables.");
-  const allowlist = {};
+  const safeEntries = [];
   for (const [table, columns] of entries) {
     validateIdentifier(table, "table");
     if (!Array.isArray(columns) || columns.length < 1 || columns.length > 50 || columns.some((column) => {
@@ -25,9 +27,9 @@ export function validateSupabaseTableAllowlist(value) {
     }) || new Set(columns).size !== columns.length) {
       throw new TypeError(`Supabase allowlist for ${table} must contain 1–50 unique safe columns.`);
     }
-    allowlist[table] = [...columns];
+    safeEntries.push([table, [...columns]]);
   }
-  return Object.freeze(allowlist);
+  return Object.freeze(Object.fromEntries(safeEntries));
 }
 
 function validateReadOnlyJwt(token, expectedUserId) {
@@ -80,8 +82,13 @@ export function createSupabaseHandlers({
       });
       const response = await fetchImpl(url, { method: "GET", headers, signal, redirect: "error" });
       if (!response?.ok) throw new Error(`Supabase Data API request failed (HTTP ${response?.status ?? "unknown"}).`);
+      const declaredLength = Number(response.headers?.get("content-length") ?? 0);
+      if (declaredLength > MAX_RESPONSE_BYTES) throw new RangeError("Supabase Data API response exceeds the 64 KiB limit.");
+      let body;
+      try { body = await response.text(); } catch { throw new Error("Supabase Data API response could not be read."); }
+      if (Buffer.byteLength(body, "utf8") > MAX_RESPONSE_BYTES) throw new RangeError("Supabase Data API response exceeds the 64 KiB limit.");
       let rows;
-      try { rows = await response.json(); } catch { throw new Error("Supabase Data API returned invalid JSON."); }
+      try { rows = JSON.parse(body); } catch { throw new Error("Supabase Data API returned invalid JSON."); }
       if (!Array.isArray(rows) || rows.length > limit) throw new Error("Supabase Data API returned an unexpected row set.");
       return { table, columns: [...columns], limit, rows };
     },
