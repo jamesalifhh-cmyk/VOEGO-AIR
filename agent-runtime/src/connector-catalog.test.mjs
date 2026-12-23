@@ -50,10 +50,21 @@ test("Supabase requires explicit table and column allowlists", async () => {
   await assert.rejects(r.execute("supabase_read_table", { table: "users", columns: ["email"], limit: 10 }, "engineering"), /not allowlisted/);
   await assert.rejects(r.execute("supabase_read_table", { table: "safe_table", columns: ["password"], limit: 10 }, "engineering"), /not allowlisted/);
 });
-test("redacts secret-like result keys and bounds output size", async () => {
-  const r = createConnectorRegistry({ handlers: makeHandlers({ openstreetmap: { osm_geocode: async () => ({ api_key: "hidden", label: "safe" }) } }) });
+test("redacts secret-like result keys and credential patterns embedded in strings", async () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers({ openstreetmap: { osm_geocode: async () => ({
+    api_key: "hidden",
+    label: "safe",
+    debug: "Authorization: Bearer abc.def.ghi",
+    providerMessage: "request failed: sk-ant-1234567890abcdefghijkl",
+    config: "access_token=private-token-value",
+    jwt: "eyJabcdefghijk.abcdefghijk.abcdefghijk",
+  }) } }) });
   const result = await r.execute("osm_geocode", { query: "Lisbon" }, "travel");
   assert.equal(result.data.api_key, "[REDACTED]");
+  assert.equal(result.data.label, "safe");
+  assert.doesNotMatch(JSON.stringify(result.data), /abc\\.def\\.ghi|sk-ant-1234567890abcdefghijkl|private-token-value|eyJabcdefghijk/);
+  assert.match(result.data.debug, /Bearer \\[REDACTED\\]/);
+  assert.match(result.data.config, /access_token=\\[REDACTED\\]/);
   const huge = createConnectorRegistry({ handlers: makeHandlers({ openstreetmap: { osm_geocode: async () => ({ text: "x".repeat(5000) }) } }) });
   await assert.rejects(huge.execute("osm_geocode", { query: "Lisbon" }, "travel"), /4000-character limit/);
 });
