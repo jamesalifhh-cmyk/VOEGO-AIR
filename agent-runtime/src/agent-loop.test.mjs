@@ -102,3 +102,30 @@ test("enforces bounded steps and tool-result size", async () => {
   assert.equal(result.toolCalls, 1);
   assert.equal(result.steps, 2);
 });
+
+test("aggregates model token usage across tool-loop steps", async () => {
+  let call = 0;
+  const result = await runAgentLoop({
+    client: { createMessage: async () => {
+      call += 1;
+      if (call === 1) return {
+        content: [{ type: "tool_use", id: "usage-1", name: "read", input: {} }],
+        text: "",
+        model: "mock",
+        usage: { input_tokens: 10, output_tokens: 2 },
+        stopReason: "tool_use",
+      };
+      return {
+        content: [{ type: "text", text: "Final." }],
+        text: "Final.",
+        model: "mock",
+        usage: { input_tokens: 15, output_tokens: 4 },
+        stopReason: "end_turn",
+      };
+    } },
+    toolRegistry: createRegistry(),
+    system: "Safe.",
+    task: "Read.",
+  });
+  assert.deepEqual(result.usage, { input_tokens: 25, output_tokens: 6 });
+});
