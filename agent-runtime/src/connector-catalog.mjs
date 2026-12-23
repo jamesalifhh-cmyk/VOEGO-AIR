@@ -57,7 +57,10 @@ async function withTimeout(handler, input, timeoutMs, parentSignal) {
   });
   try {
     return await Promise.race([
-      Promise.resolve().then(() => handler(input, { timeoutMs, signal: controller.signal })),
+      Promise.resolve().then(() => {
+        if (controller.signal.aborted) throw controller.signal.reason ?? new Error("Operation aborted.");
+        return handler(input, { timeoutMs, signal: controller.signal });
+      }),
       timeout,
       aborted,
     ]);
