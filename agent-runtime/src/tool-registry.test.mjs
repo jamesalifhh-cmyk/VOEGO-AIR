@@ -102,3 +102,18 @@ test("rejects invalid or duplicate department tool allowlists", () => {
   assert.throws(() => createToolRegistry({ githubReadClient: createMockClient(), allowedTools: ["github_get_repository", "github_get_repository"] }), /unique registered tool names/);
   assert.throws(() => createToolRegistry({ githubReadClient: createMockClient(), allowedTools: ["github_write_file"] }), /unique registered tool names/);
 });
+
+test("forwards cancellation context to the GitHub read client", async () => {
+  const controller = new AbortController();
+  let receivedSignal;
+  const registry = createToolRegistry({
+    githubReadClient: createMockClient({
+      getRepository: async ({ signal } = {}) => {
+        receivedSignal = signal;
+        return { fullName: "owner/repo", defaultBranch: "main" };
+      },
+    }),
+  });
+  await registry.execute("github_get_repository", {}, { signal: controller.signal });
+  assert.equal(receivedSignal, controller.signal);
+});
