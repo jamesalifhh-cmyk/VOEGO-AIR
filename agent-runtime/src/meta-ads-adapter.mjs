@@ -22,12 +22,13 @@ function numberOrNull(value) {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
-function actionMetric(actions, acceptedTypes) {
+function actionMetric(actions, preferredTypes) {
   if (!Array.isArray(actions)) return null;
-  const matches = actions.filter((item) => acceptedTypes.includes(item?.action_type));
-  if (matches.length === 0) return 0;
-  const values = matches.map((item) => numberOrNull(item.value));
-  return values.some((value) => value === null) ? null : values.reduce((sum, value) => sum + value, 0);
+  for (const actionType of preferredTypes) {
+    const match = actions.find((item) => item?.action_type === actionType);
+    if (match) return numberOrNull(match.value);
+  }
+  return 0;
 }
 
 function parseJson(text) {
