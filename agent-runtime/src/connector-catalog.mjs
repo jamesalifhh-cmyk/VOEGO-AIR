@@ -34,7 +34,7 @@ const SECRET_VALUE_PATTERNS = [
 
 function redactSensitiveString(value) {
   return SECRET_VALUE_PATTERNS.reduce(
-    (text, pattern) => text.replace(pattern, (match, key) => key ? `${key}=[REDACTED]` : "[REDACTED]"),
+    (text, pattern) => text.replace(pattern, (match, key) => typeof key === "string" ? `${key}=[REDACTED]` : "[REDACTED]"),
     value,
   );
 }
