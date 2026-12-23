@@ -10,6 +10,7 @@ import { createSupabaseHandlersFromEnvironment } from "./supabase-adapter.mjs";
 import { createOpenSEOHandlersFromEnvironment } from "./openseo-adapter.mjs";
 import { runDepartmentWorkflow } from "./workflow-orchestrator.mjs";
 import { createDepartmentPlan } from "./workflow-planner.mjs";
+import { createAuditRecord, writeGitHubAuditSummary } from "./audit.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -208,14 +209,30 @@ export async function main(args = process.argv.slice(2), options = {}) {
   const controller = new AbortController();
   const onProcessSignal = () => controller.abort(new Error("Execution interrupted by the runner."));
   const useProcessSignals = !options.signal;
+  const environment = options.environment ?? process.env;
+  const startedAt = Date.now();
   if (useProcessSignals) {
     process.once("SIGINT", onProcessSignal);
     process.once("SIGTERM", onProcessSignal);
   }
   try {
-    const result = await runCli(args, { ...options, signal: options.signal ?? controller.signal });
-    process.stdout.write(`${formatCliOutput(result)}\n`);
-    return result;
+    let result;
+    try {
+      result = await runCli(args, { ...options, signal: options.signal ?? controller.signal });
+    } catch (error) {
+      const audit = createAuditRecord({ result: { status: "failed" }, environment, startedAt, finishedAt: Date.now() });
+      try { await writeGitHubAuditSummary(audit, { environment }); } catch {
+        process.stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\\n");
+      }
+      throw error;
+    }
+    const audit = createAuditRecord({ result, environment, startedAt, finishedAt: Date.now() });
+    try { await writeGitHubAuditSummary(audit, { environment }); } catch {
+      process.stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\\n");
+    }
+    const auditedResult = { ...result, audit };
+    process.stdout.write(`${formatCliOutput(auditedResult)}\\n`);
+    return auditedResult;
   } finally {
     if (useProcessSignals) {
       process.removeListener("SIGINT", onProcessSignal);
