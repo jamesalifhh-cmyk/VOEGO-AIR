@@ -8,6 +8,7 @@ import { createCompositeToolRegistry } from "./composite-tool-registry.mjs";
 import { createOpenStreetMapHandlersFromEnvironment } from "./openstreetmap-adapter.mjs";
 import { createSupabaseHandlersFromEnvironment } from "./supabase-adapter.mjs";
 import { createOpenSEOHandlersFromEnvironment } from "./openseo-adapter.mjs";
+import { runDepartmentWorkflow } from "./workflow-orchestrator.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -71,6 +72,18 @@ export async function runTask({
     ...(response.steps === undefined ? {} : { steps: response.steps, toolCalls: response.toolCalls }),
     result: response.text,
   };
+}
+
+export async function runWorkflow({ tasks, signal, ...options } = {}) {
+  return runDepartmentWorkflow({
+    tasks,
+    signal,
+    executeTask: async (step) => runTask({
+      ...options,
+      task: step.task,
+      requestedDepartment: step.department,
+    }),
+  });
 }
 
 function readArgument(flag, args) {
