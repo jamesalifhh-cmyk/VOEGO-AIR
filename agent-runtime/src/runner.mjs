@@ -186,7 +186,7 @@ export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACT
   if (!githubActions || typeof result !== "object" || result === null) return JSON.stringify(result, null, 2);
 
   const safeMetadata = {};
-  for (const key of ["status", "department", "model"]) {
+  for (const key of ["status", "department", "model", "marketingSpecialist"]) {
     const value = result[key];
     if (typeof value === "string" && /^[A-Za-z0-9._-]{1,80}$/.test(value)) safeMetadata[key] = value;
   }
@@ -285,6 +285,7 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
     const maxModelCallsValue = readArgument("--max-model-calls", args);
     return runAutonomousWorkflow({
       task,
+      marketingSpecialist,
       allowPaidCall,
       environment,
       client,
