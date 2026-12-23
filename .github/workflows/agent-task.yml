@@ -70,7 +70,6 @@ jobs:
       run:
         working-directory: agent-runtime
     env:
-      AGENT_TASK: ${{ inputs.task }}
       AGENT_DEPARTMENT: ${{ inputs.department }}
       AGENT_AUTONOMOUS: ${{ inputs.autonomous_workflow }}
       AGENT_APPROVE_PAID_CALL: ${{ inputs.approve_paid_call }}
@@ -124,6 +123,11 @@ jobs:
           VOEGO_OPENSEO_BRIDGE_TOKEN: ${{ inputs.approve_external_connectors && secrets.VOEGO_OPENSEO_BRIDGE_TOKEN || '' }}
         run: |
           set -euo pipefail
+          AGENT_TASK="$(node -e 'const fs = require("node:fs"); const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")); process.stdout.write(String(event.inputs?.task ?? ""));')"
+          if [[ -z "${AGENT_TASK}" ]]; then
+            echo "::error::A tarefa obrigatória não foi encontrada no evento manual."
+            exit 1
+          fi
           args=(--task "${AGENT_TASK}")
           if [[ "${AGENT_APPROVE_PAID_CALL}" == "true" ]]; then
             args+=(--allow-paid-call)
