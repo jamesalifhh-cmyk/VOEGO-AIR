@@ -78,6 +78,21 @@ test("honors cancellation between department tasks", async () => {
   assert.equal(result.completedSteps, 1);
 });
 
+test("reports cancellation rather than failure when an active department is aborted", async () => {
+  const controller = new AbortController();
+  const result = await runDepartmentWorkflow({
+    tasks: [{ department: "research", task: "Pesquisar" }, { department: "marketing", task: "Planejar" }],
+    signal: controller.signal,
+    executeTask: async () => {
+      controller.abort(new Error("Cancelled"));
+      throw controller.signal.reason;
+    },
+  });
+  assert.equal(result.status, "cancelled");
+  assert.equal(result.completedSteps, 0);
+  assert.equal(result.steps.length, 0);
+});
+
 test("rejects more than eight tasks, unknown departments and extra properties", async () => {
   const eight = Array.from({ length: 8 }, () => ({ department: "research", task: "Pesquisar" }));
   await assert.rejects(runDepartmentWorkflow({ tasks: [...eight, { department: "research", task: "Pesquisar" }], executeTask: async () => ({}) }), /between 1 and 8/);
