@@ -126,5 +126,5 @@ export function createOpenStreetMapHandlersFromEnvironment(environment = process
   if (![geocodingUrl, routingUrl, userAgent].every((value) => typeof value === "string" && value.trim())) {
     throw new Error("OpenStreetMap is disabled: configure VOEGO_OSM_NOMINATIM_URL, VOEGO_OSM_ROUTING_URL and VOEGO_OSM_USER_AGENT together.");
   }
-  return createOpenStreetMapHandlers({ geocodingUrl, routingUrl, userAgent, ...options });
+  return createOpenStreetMapHandlers({ ...options, geocodingUrl, routingUrl, userAgent });
 }
