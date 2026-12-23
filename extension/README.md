@@ -40,6 +40,9 @@ O comando cria os ícones PNG e gera `dist/voego-air-extension.zip`.
 
 A mesma extensão pode ser enviada à Chrome Web Store e à Microsoft Edge Add-ons. Cada loja exige cadastro de desenvolvedor, envio do pacote e análise própria. A publicação não é automática.
 
+- Política de privacidade da extensão: [privacy.html](./privacy.html).
+- Textos, declarações e checklist das lojas: [STORE_LISTING.md](./STORE_LISTING.md).
+
 ## Estrutura
 
 - `manifest.json`: configuração Manifest V3.
