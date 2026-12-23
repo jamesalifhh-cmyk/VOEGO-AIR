@@ -80,9 +80,14 @@ The Anthropic account currently has an API key created but no credit purchase wa
 4. Add branch and pull-request creation behind an explicit approval gate.
 5. Add the eight department prompts and routing rules.
 6. Add evaluations, audit records, rate limits, and cost budgets.
-7. Run controlled tests after explicit approval and after the Anthropic account has credits.
-8. Consider recurring schedules only after the manual workflow is stable.
-9. Evaluate a persistent runtime only if bounded jobs cannot meet a demonstrated requirement.
+7. Add isolated read-only external connector adapters with per-department allowlists and mock-based tests.
+8. Run controlled model tests only after explicit approval and after the Anthropic account has credits.
+9. Consider recurring schedules only after the manual workflow is stable.
+10. Evaluate a persistent runtime only if bounded jobs cannot meet a demonstrated requirement.
+
+## 7. External connector boundary
+
+The connector catalog defines read-only capabilities for OpenStreetMap, OpenSEO and Supabase. It is separate from the active GitHub tool registry and is not yet connected to the model loop. Handlers must be injected server-side; no ChatGPT MCP credentials are inherited. Supabase reads require explicit table and column allowlists and never accept arbitrary SQL. Every connector is restricted by department, validates inputs, limits results and applies a timeout. See [CONNECTORS.md](./CONNECTORS.md) for the operational contract.
 
 ## References
 
