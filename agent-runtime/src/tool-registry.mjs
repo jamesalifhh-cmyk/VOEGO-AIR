@@ -129,7 +129,7 @@ export function createToolRegistry({ githubReadClient } = {}) {
       return {
         tool: name,
         status: "success",
-        data: result,
+        data: result ?? null,
       };
     },
   });
