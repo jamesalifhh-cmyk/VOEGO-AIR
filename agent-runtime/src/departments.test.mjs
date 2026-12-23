@@ -26,7 +26,7 @@ test("rejects instructions for unknown departments", () => {
 });
 
 test("limits GitHub tool access by department", () => {
-  assert.equal(getDepartmentGitHubTools("engineering").length, 4);
+  assert.equal(getDepartmentGitHubTools("engineering").length, 5);
   assert.equal(getDepartmentGitHubTools("operations").length, 4);
   assert.equal(getDepartmentGitHubTools("research").length, 3);
   for (const department of ["finance", "marketing", "customer_support", "travel", "legal"]) {
