@@ -73,3 +73,7 @@ A paid model call requires two independent opt-ins: the CLI flag `--allow-paid-c
 ## Status
 
 The bounded tool loop and read-only GitHub tool registry are implemented and covered by mocked tests. This is still not an always-on autonomous Agent: Anthropic calls remain disabled until both explicit opt-ins and a valid funded API account are supplied. The write adapter is disconnected, the validation workflow does not call an AI provider, and no branches, files, pull requests, or deployments are created by the runtime.
+
+## External connector boundary
+
+See [CONNECTORS.md](./CONNECTORS.md) for the isolated read-only adapter catalog covering OpenStreetMap, OpenSEO and Supabase. `src/connector-catalog.mjs` enforces department allowlists, strict inputs, result-size limits, timeouts and operator-defined Supabase table/column allowlists. It is intentionally not connected to the model tool loop or GitHub Actions yet. ChatGPT's connected MCP sessions do not transfer their credentials to this separate runtime. The current CI tests use mocks only; no external API was contacted.
