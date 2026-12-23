@@ -41,18 +41,20 @@ export async function runTask({
     }));
   }
 
-  const osmHandlers = createOpenStreetMapHandlersFromEnvironment(environment, connectorOptions?.openstreetmap);
-  const supabaseHandlers = createSupabaseHandlersFromEnvironment(environment, connectorOptions?.supabase);
-  const openSeoHandlers = createOpenSEOHandlersFromEnvironment(environment, connectorOptions?.openseo);
-  const configuredSupabaseTables = supabaseTables ?? (environment.VOEGO_SUPABASE_TABLES_JSON
-    ? JSON.parse(environment.VOEGO_SUPABASE_TABLES_JSON)
-    : undefined);
-  const externalHandlers = {
-    ...(connectorHandlers ?? {}),
-    ...(osmHandlers ? { openstreetmap: { ...connectorHandlers?.openstreetmap, ...osmHandlers } } : {}),
-    ...(supabaseHandlers ? { supabase: { ...connectorHandlers?.supabase, ...supabaseHandlers } } : {}),
-    ...(openSeoHandlers ? { openseo: { ...connectorHandlers?.openseo, ...openSeoHandlers } } : {}),
-  };
+  const externalConnectorsApproved = environment.VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS === "true";
+  const externalHandlers = {};
+  if (externalConnectorsApproved) {
+    const osmHandlers = createOpenStreetMapHandlersFromEnvironment(environment, connectorOptions?.openstreetmap);
+    const supabaseHandlers = createSupabaseHandlersFromEnvironment(environment, connectorOptions?.supabase);
+    const openSeoHandlers = createOpenSEOHandlersFromEnvironment(environment, connectorOptions?.openseo);
+    const configuredSupabaseTables = supabaseTables ?? (environment.VOEGO_SUPABASE_TABLES_JSON
+      ? JSON.parse(environment.VOEGO_SUPABASE_TABLES_JSON)
+      : undefined);
+    Object.assign(externalHandlers, connectorHandlers ?? {});
+    if (osmHandlers) externalHandlers.openstreetmap = { ...connectorHandlers?.openstreetmap, ...osmHandlers };
+    if (supabaseHandlers) externalHandlers.supabase = { ...connectorHandlers?.supabase, ...supabaseHandlers };
+    if (openSeoHandlers) externalHandlers.openseo = { ...connectorHandlers?.openseo, ...openSeoHandlers };
+  }
   if (Object.keys(externalHandlers).length > 0) {
     const connectorRegistry = createConnectorRegistry({ handlers: externalHandlers, supabaseTables: configuredSupabaseTables });
     registries.push({
