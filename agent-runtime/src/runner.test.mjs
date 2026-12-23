@@ -754,6 +754,23 @@ test("returns cancelled without calling the model when runTask receives an abort
   assert.equal(calls, 0);
 });
 
+test("converts an in-flight provider cancellation into a cancelled task result", async () => {
+  const controller = new AbortController();
+  const result = await runTask({
+    task: "Corrigir um bug no site",
+    requestedDepartment: "engineering",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    signal: controller.signal,
+    client: { createMessage: async ({ signal }) => {
+      controller.abort(new Error("Caller cancelled."));
+      throw signal.reason;
+    } },
+  });
+  assert.equal(result.status, "cancelled");
+  assert.doesNotMatch(JSON.stringify(result), /Caller cancelled/);
+});
+
 test("passes workflow cancellation signal into each department task", async () => {
   const controller = new AbortController();
   let receivedSignal;
