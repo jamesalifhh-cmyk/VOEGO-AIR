@@ -793,7 +793,7 @@ test("forwards CLI cancellation signal into the task runtime", async () => {
   const controller = new AbortController();
   controller.abort();
   let calls = 0;
-  const result = await runCli(["--task", "Corrigir um bug no site"], {
+  const result = await runCli(["--task", "Corrigir um bug no site", "--allow-paid-call"], {
     environment: {
       VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
     },
