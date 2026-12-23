@@ -1,0 +1,80 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap');
+
+:root {
+  color-scheme: light;
+  --forest: #15382d;
+  --lime: #d7f56b;
+  --coral: #ff765e;
+  --paper: #f6f3eb;
+  --ink: #17241e;
+  --muted: #6d776f;
+  --line: #e6e4dc;
+  font-family: "DM Sans", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; width: 390px; min-height: 560px; max-height: 600px; overflow-y: auto; background: var(--paper); color: var(--ink); }
+button, input, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+.app-shell { min-height: 560px; display: flex; flex-direction: column; }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 17px 20px 13px; background: var(--forest); color: white; }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: white; text-decoration: none; font-size: 13px; letter-spacing: .12em; font-weight: 600; }
+.brand strong { color: var(--lime); }
+.brand-mark { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 9px 9px 9px 2px; background: var(--lime); color: var(--forest); font-family: "Playfair Display", Georgia, serif; font-size: 19px; }
+.eyebrow { margin: 0; font-size: 9px; font-weight: 700; letter-spacing: .16em; color: var(--muted); }
+.topbar .eyebrow { color: #c5d2ca; font-size: 8px; }
+.hero { padding: 23px 21px 20px; background: var(--forest); color: white; }
+.hero .eyebrow { color: var(--lime); }
+h1 { margin: 9px 0 8px; font: 500 31px/1.08 "Playfair Display", Georgia, serif; letter-spacing: -.035em; }
+h1 em { color: var(--lime); font-weight: 500; }
+.hero-copy { max-width: 300px; margin: 0 0 17px; color: #d3ddd6; font-size: 11px; line-height: 1.55; }
+.search-box { display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 7px; background: white; color: var(--forest); }
+.search-box > span { font-size: 23px; line-height: 1; }
+.search-box input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--ink); font-size: 11px; background: transparent; }
+.search-box kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; color: #8b938c; font-size: 9px; }
+.tabs { display: flex; gap: 19px; padding: 0 20px; border-bottom: 1px solid var(--line); background: #fff; }
+.tab { position: relative; padding: 14px 0 12px; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 11px; font-weight: 600; }
+.tab.active { color: var(--forest); }
+.tab.active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: var(--coral); content: ""; }
+.count { display: inline-grid; place-items: center; min-width: 17px; height: 17px; margin-left: 3px; padding: 0 4px; border-radius: 10px; background: #edf0e7; color: var(--forest); font-size: 9px; }
+.panel { padding: 19px 20px 17px; flex: 1; }
+.panel[hidden] { display: none; }
+.section-heading { display: flex; align-items: end; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+.section-heading .eyebrow { margin-bottom: 4px; color: #899188; }
+h2 { margin: 0; color: var(--forest); font: 600 19px/1.15 "Playfair Display", Georgia, serif; }
+.text-link { color: var(--forest); font-size: 10px; font-weight: 700; text-decoration: none; }
+.destination-list { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.destination-card { position: relative; min-height: 104px; overflow: hidden; display: flex; flex-direction: column; justify-content: end; padding: 11px; border-radius: 7px; background: linear-gradient(145deg, #365b4a, #15382d); color: white; }
+.destination-card:nth-child(4n+2) { background: linear-gradient(145deg, #9b7255, #594332); }
+.destination-card:nth-child(4n+3) { background: linear-gradient(145deg, #547b82, #244b50); }
+.destination-card:nth-child(4n+4) { background: linear-gradient(145deg, #a17b55, #5d4937); }
+.destination-card::before { position: absolute; inset: 0; background: radial-gradient(circle at 80% 15%, rgba(255,255,255,.2), transparent 42%); content: ""; }
+.destination-card > * { position: relative; }
+.destination-card .region { margin-bottom: 4px; color: #e1edcf; font-size: 8px; letter-spacing: .12em; text-transform: uppercase; }
+.destination-card h3 { max-width: 130px; margin: 0; font: 500 17px/1.1 "Playfair Display", Georgia, serif; }
+.destination-actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 5px; }
+.icon-button { display: grid; place-items: center; width: 25px; height: 25px; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; background: rgba(21,56,45,.3); color: white; cursor: pointer; font-size: 13px; }
+.icon-button.saved { background: var(--lime); color: var(--forest); border-color: var(--lime); }
+.card-open { display: inline-flex; align-items: center; gap: 4px; width: fit-content; margin-top: 7px; color: white; font-size: 9px; font-weight: 700; text-decoration: none; }
+.site-links { display: grid; gap: 7px; margin-top: 14px; }
+.site-links a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255,255,255,.65); color: var(--ink); text-decoration: none; }
+.link-icon { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 6px; background: #eaf0dc; color: var(--forest); font-size: 15px; }
+.site-links a span:nth-child(2) { display: grid; gap: 2px; flex: 1; }
+.site-links strong { font-size: 10px; }
+.site-links small { color: var(--muted); font-size: 9px; }
+.site-links b { color: var(--forest); font-size: 12px; }
+.empty-state { padding: 20px 12px; border: 1px dashed #cfd4c8; border-radius: 7px; color: var(--muted); font-size: 11px; line-height: 1.6; text-align: center; }
+.trip-form { display: grid; gap: 12px; }
+.trip-form label { display: grid; gap: 6px; color: #48554b; font-size: 10px; font-weight: 700; }
+.trip-form input, .trip-form textarea { width: 100%; padding: 10px 11px; border: 1px solid #dedfd6; border-radius: 6px; outline: none; background: #fff; color: var(--ink); font-size: 11px; font-weight: 400; }
+.trip-form input:focus, .trip-form textarea:focus { border-color: var(--forest); box-shadow: 0 0 0 2px rgba(21,56,45,.1); }
+.trip-form textarea { resize: vertical; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.primary-button { min-height: 39px; border: 0; border-radius: 6px; background: var(--forest); color: white; cursor: pointer; font-size: 11px; font-weight: 700; }
+.primary-button:hover { background: #204d3e; }
+.status { min-height: 14px; margin: -4px 0 0; color: var(--forest); font-size: 10px; }
+.privacy-note { margin: 10px 0 0; color: #7b847c; font-size: 9px; line-height: 1.5; }
+.footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); color: #7d877e; font-size: 8px; font-weight: 700; letter-spacing: .1em; }
+.footer a { color: var(--forest); font-size: 9px; letter-spacing: 0; text-decoration: none; }
+.footer-dot { padding: 0 4px; color: var(--coral); }
+:focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { .destination-card, .primary-button { transition: transform .18s ease, background .18s ease; } .destination-card:hover { transform: translateY(-2px); } }
