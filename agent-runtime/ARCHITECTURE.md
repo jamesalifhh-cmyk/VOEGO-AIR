@@ -122,3 +122,14 @@ Engineering can ask the model to validate a bounded proposal through `github_rev
 A separately constructed GitHub change client is available for controlled engineering workflows. It can create task branches from `main`, write text files only beneath `agent-runtime/`, and open draft pull requests targeting `main`. Every write method requires the literal `humanApproved: true`; branch names, paths, commit messages, pull request metadata, file size, and common credential patterns are validated before requests are sent. The client rejects non-404 read failures instead of treating them as missing files.
 
 GitHub API requests use a bounded timeout (10 seconds by default, configurable only from 1 to 30 seconds) and accept an optional `AbortSignal` so caller cancellation reaches in-flight requests. This client is a prepared capability, not an enabled capability in the current manual Agent workflow: the workflow remains read-only, and no repository write token or write permission is granted to ordinary task runs. Merge and production deployment remain blocked.
+
+
+## Marketing specialist layer
+
+Marketing is implemented as six specialist profiles under the existing department and shared orchestrator, not as six isolated agents or runtimes. The profiles cover paid traffic, market intelligence, copywriting, creative production, performance analysis and optimization. Bounded keyword routing selects one specialist for a Marketing task; an explicit specialist ID can override the router. Ambiguous requests fall back to the Performance Analyst and disclose fallback confidence.
+
+Specialist instructions inherit the global safety prompt and Marketing department policy. They require evidence and source/date context, prohibit copying third-party creative, unsupported outcome guarantees and all campaign actions that can spend money. No specialist can publish, activate, pause or change budgets. These capabilities require separate official API adapters, permissions and human approval gates.
+
+The pure metrics module validates finite non-negative inputs and computes CTR, CPC, CPM, CPA, ROAS, net revenue and contribution after variable costs and media spend. Undefined denominators yield null. It does not infer currency, attribution or data provenance. The creative test planner treats a 30–40 asset first batch as an optional planning reference and returns no production or publication authorization.
+
+This foundation does not claim that Meta Ads, Google Ads, Ad Library, image/video/voice generation or sales-platform integrations are connected. Each integration must be independently provisioned, permission-checked, mocked in tests and then explicitly validated before operational use.
