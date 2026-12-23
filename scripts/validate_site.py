@@ -190,6 +190,55 @@ try:
 except OSError as exc:
     ERRORS.append(f"robots.txt: cannot read file ({exc})")
 
+
+# Progressive Web App (PWA) integrity checks
+manifest_path = ROOT / "manifest.webmanifest"
+manifest_data = None
+try:
+    manifest_data = json.loads(manifest_path.read_text(encoding="utf-8"))
+except Exception as exc:
+    ERRORS.append(f"manifest.webmanifest: invalid or missing JSON ({exc})")
+
+if manifest_data is not None:
+    for field in ("name", "short_name", "start_url", "scope", "display", "theme_color", "background_color"):
+        if not manifest_data.get(field):
+            ERRORS.append(f"manifest.webmanifest: required field '{field}' is missing")
+    if manifest_data.get("display") not in ("standalone", "fullscreen", "minimal-ui"):
+        ERRORS.append("manifest.webmanifest: display must support an app-like standalone experience")
+    icons = manifest_data.get("icons")
+    if not isinstance(icons, list) or not icons:
+        ERRORS.append("manifest.webmanifest: at least one app icon is required")
+    else:
+        for icon in icons:
+            source = icon.get("src") if isinstance(icon, dict) else None
+            if not source:
+                ERRORS.append("manifest.webmanifest: every icon must define src")
+                continue
+            icon_path = resolve_local(source)
+            if icon_path is None or not icon_path.is_file():
+                ERRORS.append(f"manifest.webmanifest: app icon does not exist ({source})")
+            if not icon.get("type") or not icon.get("sizes"):
+                ERRORS.append(f"manifest.webmanifest: icon '{source}' must define type and sizes")
+
+homepage_path = ROOT / "index.html"
+try:
+    homepage_html = homepage_path.read_text(encoding="utf-8")
+    if 'rel="manifest"' not in homepage_html or "/manifest.webmanifest" not in homepage_html:
+        ERRORS.append("index.html: PWA manifest link is missing")
+    if "/service-worker.js" not in homepage_html or "serviceWorker.register" not in homepage_html:
+        ERRORS.append("index.html: service worker registration is missing")
+except OSError as exc:
+    ERRORS.append(f"index.html: cannot read PWA entry page ({exc})")
+
+worker_path = ROOT / "service-worker.js"
+try:
+    worker_text = worker_path.read_text(encoding="utf-8")
+    for required in ("addEventListener(\"install\"", "addEventListener(\"activate\"", "addEventListener(\"fetch\"", "APP_SHELL"):
+        if required not in worker_text:
+            ERRORS.append(f"service-worker.js: required PWA lifecycle feature is missing ({required})")
+except OSError as exc:
+    ERRORS.append(f"service-worker.js: cannot read service worker ({exc})")
+
 if ERRORS:
     print("VOEGO AIR validation failed:")
     for error in ERRORS:
@@ -198,5 +247,5 @@ if ERRORS:
 
 print(
     f"VOEGO AIR validation passed: {len(pages)} HTML pages, "
-    f"{len(PUBLIC_PAGES)} SEO pages, accessibility landmarks, image alternatives, Vercel config, sitemap and robots.txt checked."
+    f"{len(PUBLIC_PAGES)} SEO pages, accessibility landmarks, image alternatives, Vercel config, sitemap, robots.txt and PWA manifest/service worker checked."
 )
