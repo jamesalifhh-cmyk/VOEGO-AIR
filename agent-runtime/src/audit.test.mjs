@@ -75,3 +75,35 @@ test("rejects malformed audit summary records", () => {
   assert.throws(() => formatAuditSummary(null), /valid audit record/);
   assert.throws(() => formatAuditSummary([]), /valid audit record/);
 });
+
+test("includes a cost estimate only when explicit pricing matches the recorded model", () => {
+  const result = createAuditRecord({
+    result: { status: "completed", model: "model-a", usage: { input_tokens: 1_000_000, output_tokens: 100_000 } },
+    environment: {},
+    pricing: { model: "model-a", rates: { input_tokens: 2, output_tokens: 10 } },
+    startedAt: 1000,
+    finishedAt: 1200,
+  });
+  assert.equal(result.estimatedCost.totalUsd, 3);
+  assert.equal(result.estimatedCost.currency, "USD");
+
+  const mismatched = createAuditRecord({
+    result: { status: "completed", model: "model-a", usage: { input_tokens: 1_000_000 } },
+    environment: {},
+    pricing: { model: "model-b", rates: { input_tokens: 2 } },
+    startedAt: 1000,
+    finishedAt: 1200,
+  });
+  assert.equal("estimatedCost" in mismatched, false);
+});
+
+test("does not estimate cost when an explicit rate is missing", () => {
+  const record = createAuditRecord({
+    result: { status: "completed", model: "model-a", usage: { input_tokens: 10, cache_read_input_tokens: 5 } },
+    environment: {},
+    pricing: { model: "model-a", rates: { input_tokens: 2 } },
+    startedAt: 1000,
+    finishedAt: 1200,
+  });
+  assert.equal("estimatedCost" in record, false);
+});
