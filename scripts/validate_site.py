@@ -168,6 +168,11 @@ for page in pages:
             ERRORS.append(f"{page.name}: missing structured data (JSON-LD)")
 
 
+homepage_search = (ROOT / "index.html").read_text(encoding="utf-8")
+if 'role="search"' not in homepage_search or 'aria-label="Pesquisar viagens e serviços"' not in homepage_search:
+    ERRORS.append("index.html: search form must expose an accessible search landmark and name")
+
+
 config = ROOT / "vercel.json"
 try:
     json.loads(config.read_text(encoding="utf-8"))
