@@ -9,7 +9,7 @@ function validateEndpoint(value, name) {
   if (url.protocol !== "https:" && !(local && url.protocol === "http:")) {
     throw new TypeError(`${name} must use HTTPS (HTTP is allowed only for localhost).`);
   }
-  if (url.username || url.password || url.hash) throw new TypeError(`${name} must not contain credentials or a fragment.`);
+  if (url.username || url.password || url.hash || url.search) throw new TypeError(`${name} must not contain credentials, query parameters or a fragment.`);
   return url;
 }
 
@@ -38,7 +38,7 @@ function createRateLimitedFetch({ fetchImpl, userAgent, minRequestIntervalMs, no
     const headers = new Headers(options.headers ?? {});
     headers.set("User-Agent", userAgent);
     headers.set("Accept", "application/json");
-    return fetchImpl(url, { ...options, headers });
+    return fetchImpl(url, { ...options, headers, redirect: "error" });
   };
 }
 
