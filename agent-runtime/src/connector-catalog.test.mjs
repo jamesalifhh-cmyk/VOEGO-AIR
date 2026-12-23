@@ -118,3 +118,21 @@ test("propagates caller cancellation into a connector handler and settles immedi
   await assert.rejects(pending, /Workflow cancelled/);
   assert.equal(handlerSignal.aborted, true);
 });
+
+test("does not start a connector handler when cancellation precedes its invocation", async () => {
+  const controller = new AbortController();
+  controller.abort(new Error("Already cancelled."));
+  let calls = 0;
+  const registry = createConnectorRegistry({
+    handlers: makeHandlers({
+      openstreetmap: {
+        osm_geocode: async () => { calls += 1; return []; },
+      },
+    }),
+  });
+  await assert.rejects(
+    registry.execute("osm_geocode", { query: "Guarulhos" }, "travel", { signal: controller.signal }),
+    /Already cancelled/,
+  );
+  assert.equal(calls, 0);
+});
