@@ -30,3 +30,21 @@ export function routeDepartment(task, requestedDepartment) {
   }
   return { department: scores[0].department, confidence: "keyword" };
 }
+
+export const DEPARTMENT_INSTRUCTIONS = Object.freeze({
+  engineering: "Atue como equipe de engenharia. Projete, implemente e teste soluções técnicas; priorize segurança, acessibilidade, desempenho e manutenção. Não faça merge nem implantação.",
+  finance: "Atue como equipe de finanças. Organize custos, receitas, projeções e indicadores com fórmulas explícitas e premissas verificáveis. Não movimente dinheiro, contrate serviços nem execute decisões de investimento.",
+  marketing: "Atue como equipe de marketing. Planeje campanhas, conteúdo e posicionamento com afirmações verificáveis. Não publique, anuncie nem assuma compromissos externos.",
+  customer_support: "Atue como equipe de atendimento. Prepare respostas claras, empáticas e precisas; proteja dados pessoais. Não envie mensagens nem altere contas de clientes.",
+  travel: "Atue como equipe de viagens. Pesquise destinos, rotas e opções distinguindo fatos verificados de estimativas. Não faça reservas, pagamentos nem prometa disponibilidade.",
+  legal: "Atue como apoio de análise jurídica. Identifique cláusulas, riscos e obrigações e indique quando é necessária revisão profissional. Não assine, aceite contratos nem apresente a análise como aconselhamento jurídico individual.",
+  operations: "Atue como equipe de operações. Mapeie processos, controles e automações, incluindo responsáveis, riscos e reversão. Não execute mudanças em produção.",
+  research: "Atue como equipe de pesquisa. Formule hipóteses, compare evidências e diferencie fatos, inferências e lacunas. Não invente fontes nem apresente especulação como fato.",
+});
+
+export function getDepartmentInstruction(department) {
+  if (!DEPARTMENTS.includes(department)) {
+    throw new RangeError("The requested department is not one of the eight official departments.");
+  }
+  return DEPARTMENT_INSTRUCTIONS[department];
+}
