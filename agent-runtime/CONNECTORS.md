@@ -119,3 +119,18 @@ No Meta or Google Ads adapter is active in this PR. No credentials were added an
 
 
 The shared campaign snapshot contract is implemented in `src/marketing-data.mjs`. It requires provider/account/campaign identity, reporting period, IANA timezone, currency, retrieval timestamp, pagination completeness and an explicit metric object. Missing metrics remain null. Aggregation is rejected across different providers, accounts, periods, timezones, currencies or attribution windows, and duplicate campaign IDs are rejected to prevent double counting. An aggregate is marked incomplete when any source page is incomplete or any metric is missing. This module is a normalization boundary only; it does not fetch Meta or Google data.
+
+
+### Meta Ads Insights read-only adapter (implemented, disabled by default)
+
+`src/meta-ads-adapter.mjs` provides one fixed operation: campaign-level Insights for an explicitly allowlisted ad account. It performs a GET for account currency/timezone and a GET for campaign Insights, uses a pinned Graph API version, sends the access token only in the Authorization header, bounds report windows to 90 days and page size to 100, caps response bodies, validates the returned account metadata, and normalizes each campaign through the shared campaign snapshot contract. If the API indicates more pages, the result is explicitly marked incomplete; the adapter does not silently treat the first page as a complete report.
+
+Required server-side settings:
+
+- `VOEGO_META_ACCESS_TOKEN`: dedicated token with the minimum approved read permission (for Insights, `ads_read`).
+- `VOEGO_META_GRAPH_API_VERSION`: pinned version such as `v27.0`; recheck supported versions before deployment.
+- `VOEGO_META_AD_ACCOUNT_IDS_JSON`: JSON array of exact allowed account IDs, such as `["act_123456789"]`.
+
+The adapter is only registered when all three settings are valid and `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS=true` is independently approved. The connector is available only to Marketing and Finance. The operation is GET-only; there is no campaign creation, activation, pausing or budget mutation. CI uses mocked HTTP responses only. No Meta credential was added and no real Meta request was made.
+
+The Ad Library search endpoint remains a separately planned read-only integration because its access and eligibility requirements must be confirmed for the actual app. It is not bundled into the Insights token or assumed to be available.
