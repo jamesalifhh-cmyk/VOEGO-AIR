@@ -102,4 +102,4 @@ O workflow `.github/workflows/agent-task.yml` só executa quando o evento manual
 
 ### Cancellation support
 
-Workflow callers may provide an `AbortSignal`. It is forwarded to the planner, Anthropic Messages API request and connector handlers. Cancellation stops in-flight supported network requests, prevents subsequent tools/departments from starting and returns a distinct `cancelled` status. Per-request and per-connector timeouts remain active. Custom injected clients/handlers must honor the signal.
+Workflow callers may provide an `AbortSignal`. It is forwarded to the planner, Anthropic Messages API request and GitHub/connector handlers. Cancellation stops in-flight supported network requests, prevents subsequent tools/departments from starting and returns a distinct `cancelled` status. Per-request and per-connector timeouts remain active. Custom injected clients/handlers must honor the signal.
