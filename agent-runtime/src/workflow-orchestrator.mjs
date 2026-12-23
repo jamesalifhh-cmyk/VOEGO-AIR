@@ -67,15 +67,18 @@ export async function runDepartmentWorkflow({ tasks, executeTask, signal } = {})
     let result;
     try {
       result = await executeTask(task, { index, signal });
-    } catch {
+    } catch (error) {
+      const budgetExceeded = error?.name === "ModelCallBudgetError";
       results.push({
         index: index + 1,
         department: task.department,
-        status: "failed",
-        message: "A etapa falhou; o fluxo foi interrompido sem expor detalhes internos.",
+        status: budgetExceeded ? "budget_exceeded" : "failed",
+        message: budgetExceeded
+          ? "O limite global de chamadas de modelo foi atingido; as próximas etapas não foram executadas."
+          : "A etapa falhou; o fluxo foi interrompido sem expor detalhes internos.",
       });
       return {
-        status: "failed",
+        status: budgetExceeded ? "budget_exceeded" : "failed",
         completedSteps: index,
         totalSteps: validatedTasks.length,
         steps: results,
