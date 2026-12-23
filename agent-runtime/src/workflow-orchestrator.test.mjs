@@ -61,21 +61,25 @@ test("stops after a failed task without running later departments", async () => 
   assert.doesNotMatch(JSON.stringify(result), /private connector detail/);
 });
 
-test("honors cancellation between department tasks", async () => {
+test("honors cancellation before accepting a department result", async () => {
   const controller = new AbortController();
+  const executed = [];
   const result = await runDepartmentWorkflow({
     tasks: [
       { department: "research", task: "Pesquisar" },
       { department: "marketing", task: "Criar conteúdo" },
     ],
     signal: controller.signal,
-    executeTask: async () => {
+    executeTask: async (task) => {
+      executed.push(task.department);
       controller.abort();
       return { status: "completed", result: "ok" };
     },
   });
+  assert.deepEqual(executed, ["research"]);
   assert.equal(result.status, "cancelled");
-  assert.equal(result.completedSteps, 1);
+  assert.equal(result.completedSteps, 0);
+  assert.equal(result.steps.length, 0);
 });
 
 test("reports cancellation rather than failure when an active department is aborted", async () => {
