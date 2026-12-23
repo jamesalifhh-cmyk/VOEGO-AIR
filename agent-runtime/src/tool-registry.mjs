@@ -74,10 +74,16 @@ function boundIssue(issue) {
   };
 }
 
-export function createToolRegistry({ githubReadClient } = {}) {
+export function createToolRegistry({ githubReadClient, allowedTools } = {}) {
   if (!githubReadClient || typeof githubReadClient !== "object") {
     throw new TypeError("A read-only GitHub client is required.");
   }
+
+  const allowedNames = allowedTools === undefined ? TOOL_DEFINITIONS.map((tool) => tool.name) : allowedTools;
+  if (!Array.isArray(allowedNames) || allowedNames.some((name) => typeof name !== "string" || !TOOL_DEFINITIONS.some((tool) => tool.name === name)) || new Set(allowedNames).size !== allowedNames.length) {
+    throw new TypeError("allowedTools must contain unique registered tool names.");
+  }
+  const allowedSet = new Set(allowedNames);
 
   const handlers = Object.freeze({
     github_get_repository: async (input) => {
@@ -107,7 +113,7 @@ export function createToolRegistry({ githubReadClient } = {}) {
 
   return Object.freeze({
     listTools() {
-      return TOOL_DEFINITIONS.map(({ name, description, input_schema }) => ({
+      return TOOL_DEFINITIONS.filter((tool) => allowedSet.has(tool.name)).map(({ name, description, input_schema }) => ({
         name,
         description,
         input_schema: JSON.parse(JSON.stringify(input_schema)),
@@ -115,7 +121,7 @@ export function createToolRegistry({ githubReadClient } = {}) {
     },
 
     async execute(name, rawInput = {}) {
-      if (typeof name !== "string" || !Object.hasOwn(handlers, name)) {
+      if (typeof name !== "string" || !allowedSet.has(name) || !Object.hasOwn(handlers, name)) {
         throw new Error("Unknown tool; execution denied by default.");
       }
       const definition = TOOL_DEFINITIONS.find((tool) => tool.name === name);
