@@ -14,6 +14,7 @@ export async function runTask({
   requestedDepartment,
   allowPaidCall = false,
   client,
+  environment = process.env,
 } = {}) {
   if (typeof task !== "string" || task.trim() === "") {
     throw new TypeError("A non-empty task is required.");
