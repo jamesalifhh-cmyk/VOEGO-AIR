@@ -50,8 +50,13 @@ class PageParser(HTMLParser):
             self.main_landmark = True
         if tag == "a" and attrs.get("href") == "#main-content" and "skip-link" in attrs.get("class", "").split():
             self.skip_link = True
-        if tag == "img" and "alt" not in attrs:
-            self.images_without_alt.append(attrs.get("src", "(sem src)"))
+        if tag == "img":
+            if "alt" not in attrs:
+                self.images_without_alt.append(attrs.get("src", "(sem src)"))
+            if not attrs.get("width") or not attrs.get("height"):
+                ERRORS.append(f"{self.path}: image missing intrinsic width/height ({attrs.get('src', '(sem src)')})")
+            if attrs.get("decoding", "").lower() != "async":
+                ERRORS.append(f"{self.path}: image should use decoding=async ({attrs.get('src', '(sem src)')})")
         if tag in {f"h{level}" for level in range(1, 7)}:
             self.heading_levels.append(int(tag[1]))
         if tag == "a" and attrs.get("target", "").lower() == "_blank":
@@ -172,7 +177,13 @@ for page in pages:
             ERRORS.append(f"{page.name}: mobile navigation interaction or Escape handling is missing")
 
     if page.name in PUBLIC_PAGES:
-        required_meta = ("description", "og:title", "og:description", "og:url", "twitter:card")
+        viewport = parser.meta.get("viewport")
+        if not viewport or "width=device-width" not in viewport:
+            ERRORS.append(f"{page.name}: missing responsive viewport metadata")
+        description = parser.meta.get("description", "")
+        if not 50 <= len(description) <= 160:
+            ERRORS.append(f"{page.name}: meta description should contain 50 to 160 characters")
+        required_meta = ("description", "og:title", "og:description", "og:url", "og:image", "twitter:card", "twitter:image")
         for key in required_meta:
             if not parser.meta.get(key):
                 ERRORS.append(f"{page.name}: missing SEO metadata '{key}'")
