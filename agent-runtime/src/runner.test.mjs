@@ -855,3 +855,43 @@ test("main redacts provider error details from CLI stderr", async () => {
   assert.match(written, /Detalhes internos foram omitidos/);
   assert.doesNotMatch(written, /sk-sensitive-token|provider failed/);
 });
+
+
+test("GitHub Actions formatter allowlists metadata and strips arbitrary sensitive fields", () => {
+  const output = JSON.parse(formatCliOutput({
+    status: "completed",
+    department: "engineering",
+    model: "mock-model",
+    usage: { input_tokens: 4, output_tokens: 2, api_key: "secret-usage" },
+    task: "private task",
+    error: "private provider error",
+    debug: { authorization: "Bearer secret" },
+    message: "private message",
+    steps: [{
+      index: 1,
+      department: "research",
+      status: "completed",
+      result: "private step result",
+      message: "private step message",
+      error: "private step error",
+    }],
+    audit: {
+      executionId: "123.1",
+      status: "completed",
+      departments: ["engineering", "research", "PRIVATE-DEPARTMENT"],
+      modelCalls: 2,
+      durationMs: 100,
+      usage: { input_tokens: 4, secret: "private" },
+      startedAt: "2026-12-23T10:00:00.000Z",
+      finishedAt: "2026-12-23T10:00:00.100Z",
+      task: "private audit task",
+    },
+  }, { githubActions: true }));
+  const serialized = JSON.stringify(output);
+  assert.doesNotMatch(serialized, /private task|private provider error|Bearer secret|private message|private step result|private step error|secret-usage|private audit task/);
+  assert.deepEqual(output.usage, { input_tokens: 4, output_tokens: 2 });
+  assert.deepEqual(output.steps, [{ index: 1, department: "research", status: "completed" }]);
+  assert.deepEqual(output.audit.departments, ["engineering", "research"]);
+  assert.deepEqual(output.audit.usage, { input_tokens: 4 });
+  assert.equal(output.audit.startedAt, "2026-12-23T10:00:00.000Z");
+});
