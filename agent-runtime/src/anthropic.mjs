@@ -4,6 +4,42 @@ const DEFAULT_MODEL = "claude-sonnet-5-6";
 const MAX_ALLOWED_OUTPUT_TOKENS = 8192;
 const MAX_MESSAGES = 20;
 const MAX_INPUT_CHARACTERS = 20_000;
+const ALLOWED_BLOCK_TYPES = new Set(["text", "tool_use", "tool_result"]);
+
+function validateContentBlock(block) {
+  if (!block || typeof block !== "object" || !ALLOWED_BLOCK_TYPES.has(block.type)) {
+    throw new TypeError("Unsupported message content block.");
+  }
+  if (block.type === "text" && typeof block.text !== "string") {
+    throw new TypeError("Text content blocks must contain text.");
+  }
+  if (block.type === "tool_use") {
+    if (typeof block.id !== "string" || typeof block.name !== "string" ||
+        !block.input || typeof block.input !== "object" || Array.isArray(block.input)) {
+      throw new TypeError("Tool-use blocks must contain an id, name and JSON object input.");
+    }
+  }
+  if (block.type === "tool_result") {
+    if (typeof block.tool_use_id !== "string" ||
+        !(typeof block.content === "string" || Array.isArray(block.content))) {
+      throw new TypeError("Tool-result blocks must reference a tool call and contain text or blocks.");
+    }
+  }
+}
+
+function validateTools(tools) {
+  if (tools === undefined) return;
+  if (!Array.isArray(tools) || tools.length > 20) throw new RangeError("At most 20 tools may be supplied.");
+  const names = new Set();
+  for (const tool of tools) {
+    if (!tool || typeof tool.name !== "string" || !/^[a-z][a-z0-9_]{1,63}$/.test(tool.name) ||
+        typeof tool.description !== "string" || !tool.input_schema || typeof tool.input_schema !== "object") {
+      throw new TypeError("Each tool must have a valid name, description and input schema.");
+    }
+    if (names.has(tool.name)) throw new TypeError("Tool names must be unique.");
+    names.add(tool.name);
+  }
+}
 
 export function createAnthropicClient(options = {}) {
   const {
@@ -23,21 +59,31 @@ export function createAnthropicClient(options = {}) {
   }
 
   return {
-    async createMessage({ system, messages }) {
+    async createMessage({ system, messages, tools } = {}) {
       if (!allowPaidCalls) throw new Error("Paid model calls are disabled. Explicitly enable them for a controlled test.");
       if (typeof apiKey !== "string" || apiKey.trim() === "") throw new Error("ANTHROPIC_API_KEY is not configured.");
       if (!Array.isArray(messages) || messages.length === 0 || messages.length > MAX_MESSAGES) throw new TypeError(`Provide between 1 and ${MAX_MESSAGES} conversation messages.`);
+      validateTools(tools);
+
       let inputCharacters = typeof system === "string" ? system.length : 0;
       for (const message of messages) {
-        if (!message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string") {
-          throw new TypeError("Messages must contain only user/assistant roles with text content.");
+        if (!message || !["user", "assistant"].includes(message.role)) {
+          throw new TypeError("Messages must contain only user/assistant roles.");
         }
-        inputCharacters += message.content.length;
+        if (typeof message.content === "string") {
+          inputCharacters += message.content.length;
+        } else if (Array.isArray(message.content) && message.content.length > 0) {
+          for (const block of message.content) validateContentBlock(block);
+          inputCharacters += JSON.stringify(message.content).length;
+        } else {
+          throw new TypeError("Message content must be text or a non-empty array of supported content blocks.");
+        }
       }
       if (inputCharacters > MAX_INPUT_CHARACTERS) throw new RangeError(`Combined system and message input is limited to ${MAX_INPUT_CHARACTERS} characters per request.`);
 
       const body = { model, max_tokens: maxOutputTokens, messages };
       if (typeof system === "string" && system.trim() !== "") body.system = system;
+      if (tools?.length) body.tools = tools;
 
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -60,13 +106,13 @@ export function createAnthropicClient(options = {}) {
         }
 
         const payload = await response.json();
-        const text = Array.isArray(payload.content)
-          ? payload.content.filter((part) => part.type === "text").map((part) => part.text).join("\n")
-          : "";
-        if (!text) throw new Error("Anthropic returned no text content.");
+        if (!Array.isArray(payload.content)) throw new Error("Anthropic returned an invalid content payload.");
+        for (const block of payload.content) validateContentBlock(block);
+        const text = payload.content.filter((part) => part.type === "text").map((part) => part.text).join("\n");
 
         return {
           text,
+          content: payload.content,
           model: payload.model || model,
           usage: payload.usage || null,
           stopReason: payload.stop_reason || null,
