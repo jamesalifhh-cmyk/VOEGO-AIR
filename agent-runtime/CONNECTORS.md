@@ -133,4 +133,14 @@ Required server-side settings:
 
 The adapter is only registered when all three settings are valid and `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS=true` is independently approved. The connector is available only to Marketing and Finance. The operation is GET-only; there is no campaign creation, activation, pausing or budget mutation. CI uses mocked HTTP responses only. No Meta credential was added and no real Meta request was made.
 
-The Ad Library search endpoint remains a separately planned read-only integration because its access and eligibility requirements must be confirmed for the actual app. It is not bundled into the Insights token or assumed to be available.
+### Meta Ad Library search adapter (implemented, disabled by default)
+
+`src/meta-ad-library-adapter.mjs` exposes bounded, read-only searches against the official `/ads_archive` endpoint. It validates query length, country allowlist, ad-type/media enums and result limit; uses a separately configured token; caps response size; returns a bounded projection of creative metadata and snapshot links; and marks pagination availability. It deliberately states that archived creative presence, duration or wording does not prove ad spend, conversions or profitability.
+
+Required server-side settings:
+
+- `VOEGO_META_AD_LIBRARY_ACCESS_TOKEN`: dedicated token for the Ad Library API access granted to the app.
+- `VOEGO_META_GRAPH_API_VERSION`: pinned Graph API version, shared with the Insights adapter.
+- `VOEGO_META_AD_LIBRARY_COUNTRIES_JSON`: JSON array of allowed ISO country codes, such as `["BR"]`.
+
+The tool is exposed only to Marketing and Research and only when the separate external-connector approval is enabled. It is not bundled into the Insights token and no eligibility is assumed: the operator must confirm that the Meta app and token are authorized for the requested archive data. The adapter never creates or modifies ads. Tests use mocked responses only; no live Ad Library request was made.
