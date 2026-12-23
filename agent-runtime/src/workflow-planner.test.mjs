@@ -37,7 +37,7 @@ test("asks the model for a strict plan and returns only validated tasks", async 
       return {
         text: JSON.stringify({ tasks: [{ department: "research", task: "Pesquisar mercado e concorrentes" }, { department: "finance", task: "Estimar custos e receitas" }] }),
         model: "mock",
-        usage: { input_tokens: 9, output_tokens: 6 },
+        usage: { input_tokens: 9, output_tokens: 6, api_key: "must-not-leak" },
       };
     } },
   });
@@ -45,6 +45,7 @@ test("asks the model for a strict plan and returns only validated tasks", async 
   assert.equal(result.tasks.length, 2);
   assert.equal(result.model, "mock");
   assert.deepEqual(result.usage, { input_tokens: 9, output_tokens: 6 });
+  assert.doesNotMatch(JSON.stringify(result), /must-not-leak/);
 });
 
 test("does not accept a planner without a model client", async () => {
