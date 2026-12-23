@@ -16,6 +16,7 @@ class Audit(HTMLParser):
         self.h1 = 0
         self.lang = self.title = self.main = self.skip = False
         self.search = self.menu = self.nav = self.robots = False
+        self.destinations, self.categories = [], []
         self.in_script = False
         self.script_buffer = []
     def handle_starttag(self, tag, attrs):
@@ -31,7 +32,11 @@ class Audit(HTMLParser):
         if tag == "nav" and a.get("id") == "siteNav": self.nav = True
         if tag == "meta" and a.get("name") == "robots" and a.get("content") == "noindex,nofollow": self.robots = True
         if tag == "img": self.images.append(a)
-        if tag == "a" and a.get("href"): self.links.append(a["href"])
+        if tag == "a" and a.get("href"):
+            self.links.append(a["href"])
+            classes = a.get("class", "").split()
+            if "dest" in classes: self.destinations.append(a.get("data-destination", ""))
+            if "category" in classes: self.categories.append(a.get("data-kind", ""))
         if tag == "script" and not a.get("src"): self.in_script, self.script_buffer = True, []
     def handle_endtag(self, tag):
         if tag == "script" and self.in_script:
@@ -56,7 +61,10 @@ else:
         (audit.menu, "accessible mobile menu control is required"),
         (audit.nav, "mobile navigation target is required"),
         (audit.robots, "preview must be noindex,nofollow"),
+        (len(audit.destinations) == 5 and all(audit.destinations), "all five destination cards must provide a search destination"),
+        (len(audit.categories) == 6 and all(audit.categories), "all six category cards must provide a search category"),
         ("Escape" in html, "mobile menu must close with Escape"),
+        (".dest[data-destination]" in html and ".category[data-kind]" in html, "destination and category cards must populate the search form"),
     ]
     ERRORS.extend(message for passed, message in checks if not passed)
     for image in audit.images:
