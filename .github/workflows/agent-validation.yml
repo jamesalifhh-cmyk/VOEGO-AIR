@@ -58,8 +58,8 @@ jobs:
 
       - name: Validate task routing without calling an AI provider
         env:
-          TASK: ${{ inputs.task }}
-          DEPARTMENT: ${{ inputs.department }}
+          TASK: ${{ inputs.task || 'Corrigir um bug no site VOEGO AIR' }}
+          DEPARTMENT: ${{ inputs.department || 'automatic' }}
           VOEGO_AGENT_ALLOW_PAID_CALLS: "false"
         run: |
           if [ "$DEPARTMENT" = "automatic" ]; then
