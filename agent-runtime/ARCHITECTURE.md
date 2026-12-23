@@ -112,3 +112,9 @@ The runtime also exposes `runAutonomousWorkflow({ task, maxDepartments = 4, ...o
 The same optional `AbortSignal` now flows from the workflow orchestrator through each department, model call and GitHub/connector execution. The Anthropic adapter aborts the HTTP request on caller cancellation while preserving its own request timeout. Connector execution races caller cancellation against its bounded timeout and aborts the handler signal. The orchestrator returns a distinct `cancelled` state, does not start subsequent departments, and does not misclassify an aborted in-flight step as an ordinary failure. Injected provider clients and custom connector handlers must honor the signal contract.
 
 The CLI entry point also converts process `SIGINT` and `SIGTERM` into the same cancellation signal and removes its listeners after completion, allowing the provider and connector adapters to abort their in-flight requests before the process exits.
+
+## GitHub write adapter readiness
+
+A separately constructed GitHub change client is available for controlled engineering workflows. It can create task branches from `main`, write text files only beneath `agent-runtime/`, and open draft pull requests targeting `main`. Every write method requires the literal `humanApproved: true`; branch names, paths, commit messages, pull request metadata, file size, and common credential patterns are validated before requests are sent. The client rejects non-404 read failures instead of treating them as missing files.
+
+GitHub API requests use a bounded timeout (10 seconds by default, configurable only from 1 to 30 seconds) and accept an optional `AbortSignal` so caller cancellation reaches in-flight requests. This client is a prepared capability, not an enabled capability in the current manual Agent workflow: the workflow remains read-only, and no repository write token or write permission is granted to ordinary task runs. Merge and production deployment remain blocked.
