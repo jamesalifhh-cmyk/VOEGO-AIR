@@ -1,7 +1,7 @@
 import { DEPARTMENTS } from "./departments.mjs";
 
 const MAX_RESULT_CHARACTERS = 4_000;
-const SECRET_KEY = /(?:authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|service[_-]?role|private[_-]?key)/i;
+const SECRET_KEY = /(?:authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|secret|service[_-]?role|private[_-]?key|^token$)/i;
 
 const DEFINITIONS = Object.freeze([
   { name: "osm_geocode", connector: "openstreetmap", description: "Resolve a place name into geographic candidates.", departments: ["engineering", "operations", "travel", "research"], input_schema: { type: "object", properties: { query: { type: "string", minLength: 2, maxLength: 200 } }, required: ["query"], additionalProperties: false }, validate(input) { exactKeys(input, ["query"]); requireString(input.query, "query", 2, 200); } },
