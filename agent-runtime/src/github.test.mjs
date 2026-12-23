@@ -102,3 +102,31 @@ test("enforces GitHub API pagination bounds", async () => {
   await assert.rejects(client.listOpenIssues({ perPage: 101 }), /between 1 and 100/);
   await assert.rejects(client.listOpenPullRequests({ perPage: 0 }), /between 1 and 100/);
 });
+
+test("forwards caller cancellation signals to GitHub HTTP requests", async () => {
+  const controller = new AbortController();
+  let receivedSignal;
+  const client = createGitHubReadClient({
+    repository: "owner/repo",
+    token: "test-token",
+    fetchImpl: async (_url, init) => {
+      receivedSignal = init.signal;
+      return response({ full_name: "owner/repo", default_branch: "main", visibility: "public", archived: false });
+    },
+  });
+  await client.getRepository({ signal: controller.signal });
+  assert.equal(receivedSignal, controller.signal);
+});
+
+test("does not contact GitHub when its request signal is already aborted", async () => {
+  const controller = new AbortController();
+  controller.abort(new Error("Caller cancelled."));
+  let called = false;
+  const client = createGitHubReadClient({
+    repository: "owner/repo",
+    token: "test-token",
+    fetchImpl: async () => { called = true; return response({}); },
+  });
+  await assert.rejects(client.getRepository({ signal: controller.signal }), /Caller cancelled/);
+  assert.equal(called, false);
+});
