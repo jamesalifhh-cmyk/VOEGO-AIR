@@ -1,6 +1,22 @@
 (() => {
   'use strict';
 
+  const script = document.currentScript;
+  const scriptUrl = script && script.src ? new URL(script.src, window.location.href) : null;
+  const assetsMarker = '/assets/maintenance.js';
+  const scriptPath = scriptUrl ? scriptUrl.pathname : '';
+  const markerIndex = scriptPath.lastIndexOf(assetsMarker);
+  const siteBasePath = markerIndex >= 0 ? scriptPath.slice(0, markerIndex + 1) : '/';
+  const normalizedPath = window.location.pathname.replace(/\/+$/, '');
+  const homePath = siteBasePath + 'index.html';
+  const isHome = normalizedPath === siteBasePath.replace(/\/+$/, '') ||
+    normalizedPath === homePath.replace(/\/+$/, '');
+
+  if (!isHome) {
+    window.location.replace(homePath);
+    return;
+  }
+
   const message = 'Estamos realizando melhorias para oferecer uma experiência ainda melhor. Em breve, estaremos de volta.';
 
   const style = document.createElement('style');
