@@ -119,3 +119,18 @@ test("GitHub request timeout configuration is strictly bounded", () => {
   assert.throws(() => createGitHubChangeClient({ token: "x", repository: "owner/repo", timeoutMs: 999, fetchImpl: async () => response(200, {}) }), /between 1000 and 30000/);
   assert.throws(() => createGitHubChangeClient({ token: "x", repository: "owner/repo", timeoutMs: 30_001, fetchImpl: async () => response(200, {}) }), /between 1000 and 30000/);
 });
+
+test("GitHub request timeout aborts a stalled API call", async () => {
+  const client = createGitHubChangeClient({
+    token: "test-token",
+    repository: "owner/repo",
+    timeoutMs: 1_000,
+    fetchImpl: async (_url, init = {}) => new Promise((resolve, reject) => {
+      init.signal.addEventListener("abort", () => reject(new DOMException("Timed out", "AbortError")), { once: true });
+    }),
+  });
+  await assert.rejects(
+    () => client.createTaskBranch({ branch: "agent/task-timeout", humanApproved: true }),
+    { name: "AbortError" },
+  );
+});
