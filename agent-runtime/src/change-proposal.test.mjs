@@ -32,6 +32,7 @@ test("rejects paths outside the Agent source and documentation folders", () => {
     "agent-runtime/src/secrets.json",
     "agent-runtime/src/.env.mjs",
     "agent-runtime/src/.env.production.mjs",
+    "agent-runtime/src/.envrc.mjs",
     "agent-runtime/src/credentials.mjs",
     "agent-runtime/src/secret-config.mjs",
     "agent-runtime/src/app-credentials.mjs",
