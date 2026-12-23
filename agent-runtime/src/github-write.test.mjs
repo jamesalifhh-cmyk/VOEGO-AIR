@@ -30,7 +30,10 @@ test("branch creation uses only main as base", async () => {
 
 test("file writes reject paths outside agent-runtime and credential patterns", async () => {
   const client = createGitHubChangeClient({ token: "test-token", repository: "owner/repo", fetchImpl: async () => response(201, { commit: { sha: "commit" } }) });
-  await assert.rejects(() => client.writeAgentFile({ path: ".github/workflows/pwn.yml", content: "safe", branch: "agent/task-demo", message: "Add file", humanApproved: true }), /Only files inside/);
+  await assert.rejects(() => client.writeAgentFile({ path: ".github/workflows/pwn.yml", content: "safe", branch: "agent/task-demo", message: "Add file", humanApproved: true }), /Only normalized file paths/);
+  await assert.rejects(() => client.writeAgentFile({ path: "agent-runtime//nested.txt", content: "safe", branch: "agent/task-demo", message: "Add file", humanApproved: true }), /Only normalized file paths/);
+  await assert.rejects(() => client.writeAgentFile({ path: "agent-runtime/%2e%2e/escape.txt", content: "safe", branch: "agent/task-demo", message: "Add file", humanApproved: true }), /Only normalized file paths/);
+  await assert.rejects(() => client.writeAgentFile({ path: "agent-runtime/../escape.txt", content: "safe", branch: "agent/task-demo", message: "Add file", humanApproved: true }), /Only normalized file paths/);
   await assert.rejects(() => client.writeAgentFile({ path: "agent-runtime/leak.txt", content: "sk-ant-abcdefghijklmnopqrstuvwxyz012345", branch: "agent/task-demo", message: "Add file", humanApproved: true }), /credential detected/);
 });
 
