@@ -29,6 +29,8 @@ const SECRET_VALUE_PATTERNS = [
   /\bxox[baprs]-[A-Za-z0-9-]{20,}\b/gi,
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g,
   /\bBearer\s+[A-Za-z0-9._~+\/-]+=*/gi,
+  /\bsk-(?:proj|svcacct)-[A-Za-z0-9_-]{20,}\b/gi,
+  /\bsk-[A-Za-z0-9]{32,}\b/gi,
   /\bsk-ant-[A-Za-z0-9_-]{10,}/gi,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/gi,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/gi,
