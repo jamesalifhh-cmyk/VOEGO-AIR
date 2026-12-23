@@ -34,7 +34,7 @@ test("file writes reject paths outside agent-runtime and credential patterns", a
   await assert.rejects(() => client.writeAgentFile({ path: "agent-runtime/leak.txt", content: "sk-ant-abcdefghijklmnopqrstuvwxyz012345", branch: "agent/task-demo", message: "Add file", humanApproved: true }), /credential detected/);
 });
 
-test("file write creates or updates only on the approved task branch", async () => {
+test("file write creates a missing file only after a real HTTP 404", async () => {
   const calls = [];
   const client = createGitHubChangeClient({
     token: "test-token", repository: "owner/repo",
@@ -47,6 +47,33 @@ test("file write creates or updates only on the approved task branch", async () 
   const result = await client.writeAgentFile({ path: "agent-runtime/notes.md", content: "safe content", branch: "agent/task-docs", message: "Add runtime notes", humanApproved: true });
   assert.equal(result.commitSha, "new-commit");
   assert.equal(JSON.parse(calls[1].init.body).branch, "agent/task-docs");
+  assert.equal("sha" in JSON.parse(calls[1].init.body), false);
+});
+
+test("file write updates an existing file using its blob SHA", async () => {
+  const calls = [];
+  const client = createGitHubChangeClient({
+    token: "test-token", repository: "owner/repo",
+    fetchImpl: async (url, init = {}) => {
+      calls.push({ url, init });
+      if (!init.method || init.method === "GET") return response(200, { sha: "existing-blob-sha" });
+      return response(200, { commit: { sha: "updated-commit" } });
+    },
+  });
+  const result = await client.writeAgentFile({ path: "agent-runtime/notes.md", content: "updated content", branch: "agent/task-docs", message: "Update runtime notes", humanApproved: true });
+  assert.equal(result.commitSha, "updated-commit");
+  assert.equal(JSON.parse(calls[1].init.body).sha, "existing-blob-sha");
+});
+
+test("file write does not treat non-404 API errors as missing files", async () => {
+  const client = createGitHubChangeClient({
+    token: "test-token", repository: "owner/repo",
+    fetchImpl: async () => response(403, {}),
+  });
+  await assert.rejects(
+    () => client.writeAgentFile({ path: "agent-runtime/notes.md", content: "safe", branch: "agent/task-docs", message: "Add runtime notes", humanApproved: true }),
+    { status: 403 },
+  );
 });
 
 test("pull requests are always draft and target main", async () => {
