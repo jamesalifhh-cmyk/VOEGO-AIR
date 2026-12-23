@@ -133,3 +133,45 @@ test("does not activate tool execution unless a registry is supplied", async () 
   assert.equal(result.result, "Somente análise.");
   assert.equal(result.steps, undefined);
 });
+
+test("automatically exposes only read-only GitHub tools when repository credentials exist", async () => {
+  let request;
+  const result = await runTask({
+    task: "Analise o repositório",
+    allowPaidCall: true,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      GITHUB_TOKEN: "mock-token",
+      GITHUB_REPOSITORY: "owner/repo",
+    },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Análise sem leitura adicional.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.deepEqual(request.tools.map((tool) => tool.name), [
+    "github_get_repository",
+    "github_list_open_pull_requests",
+    "github_list_open_issues",
+    "github_get_issue",
+  ]);
+  assert.ok(request.tools.every((tool) => tool.input_schema.additionalProperties === false));
+});
+
+test("does not create a GitHub tool registry without both repository credentials", async () => {
+  let request;
+  await runTask({
+    task: "Analise o repositório",
+    allowPaidCall: true,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      GITHUB_TOKEN: "mock-token",
+    },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Análise.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(request.tools, undefined);
+});
