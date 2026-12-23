@@ -161,3 +161,8 @@ A campaign blueprint helper can organize the six specialists into a dependency-o
 ## Campaign data normalization
 
 `src/marketing-data.mjs` defines a strict, provenance-preserving campaign snapshot contract for future Meta Ads, Google Ads and manual imports. It validates reporting periods, account timezone, currency, source identity, pagination state and nullable metrics. Aggregation is permitted only for snapshots from the same provider/account/reporting scope, and duplicate campaign IDs are rejected. Incomplete metrics remain null rather than being treated as zero. This is a data contract, not a live advertising connector.
+
+
+### Meta Ads reporting connector
+
+A read-only Meta Ads Insights adapter is now available behind the separate external-connector approval gate. It requires a server-side access token, pinned Graph API version and explicit ad-account allowlist. It exposes campaign-level reporting only to Marketing and Finance, preserves account currency/timezone and reporting provenance, and marks paginated results incomplete. It does not create or modify campaigns. The adapter is disabled unless all configuration is valid and `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS=true`; tests use mocked HTTP responses only.
