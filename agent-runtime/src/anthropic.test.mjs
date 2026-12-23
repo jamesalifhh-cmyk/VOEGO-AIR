@@ -97,3 +97,63 @@ test("includes system prompt characters in the input budget", async () => {
     /Combined system and message input is limited to 20000 characters/,
   );
 });
+
+test("sends tool definitions and structured tool results to the Messages API", async () => {
+  let requestBody;
+  const client = createAnthropicClient({
+    apiKey: "test-key",
+    allowPaidCalls: true,
+    fetchImpl: async (_url, init) => {
+      requestBody = JSON.parse(init.body);
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        json: async () => ({
+          content: [{ type: "text", text: "Repository read." }],
+          model: "claude-sonnet-5-6",
+          usage: { input_tokens: 20, output_tokens: 5 },
+          stop_reason: "end_turn",
+        }),
+      };
+    },
+  });
+  const tools = [{
+    name: "github_get_repository",
+    description: "Read repository metadata.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+  }];
+  const messages = [
+    { role: "user", content: "Read the repository." },
+    { role: "assistant", content: [{ type: "tool_use", id: "toolu_123", name: "github_get_repository", input: {} }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_123", content: "{\\"fullName\\":\\"owner/repo\\"}" }] },
+  ];
+  const result = await client.createMessage({ system: "Use tools safely.", messages, tools });
+  assert.deepEqual(requestBody.tools, tools);
+  assert.deepEqual(requestBody.messages, messages);
+  assert.equal(result.text, "Repository read.");
+  assert.equal(result.stopReason, "end_turn");
+});
+
+test("rejects duplicate or malformed tool definitions before network access", async () => {
+  const client = createAnthropicClient({
+    apiKey: "test-key",
+    allowPaidCalls: true,
+    fetchImpl: async () => { throw new Error("network must not run"); },
+  });
+  const tool = { name: "read_repo", description: "Read repository", input_schema: { type: "object" } };
+  await assert.rejects(client.createMessage({ messages: [{ role: "user", content: "Read." }], tools: [tool, tool] }), /unique/);
+  await assert.rejects(client.createMessage({ messages: [{ role: "user", content: "Read." }], tools: [{ ...tool, name: "Bad Name" }] }), /valid name/);
+});
+
+test("rejects unsupported structured message blocks", async () => {
+  const client = createAnthropicClient({
+    apiKey: "test-key",
+    allowPaidCalls: true,
+    fetchImpl: async () => { throw new Error("network must not run"); },
+  });
+  await assert.rejects(
+    client.createMessage({ messages: [{ role: "user", content: [{ type: "image", source: {} }] }] }),
+    /Unsupported message content block/,
+  );
+});
