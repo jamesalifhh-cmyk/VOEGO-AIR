@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runTask } from "./runner.mjs";
+import { runTask, runWorkflow } from "./runner.mjs";
 
 test("routes a task without making a paid model call by default", async () => {
   let called = false;
