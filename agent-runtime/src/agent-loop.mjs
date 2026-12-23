@@ -1,6 +1,7 @@
 const MAX_STEPS = 4;
 const MAX_TOOL_CALLS = 4;
 const MAX_TOOL_RESULT_CHARACTERS = 4_000;
+const USAGE_FIELDS = new Set(["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"]);
 
 function safeToolResult(value) {
   const serialized = JSON.stringify(value) ?? "null";
@@ -42,12 +43,19 @@ export async function runAgentLoop({
   const addUsage = (usage) => {
     if (!usage || typeof usage !== "object") return;
     for (const [key, value] of Object.entries(usage)) {
-      if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+      if (USAGE_FIELDS.has(key) && typeof value === "number" && Number.isFinite(value) && value >= 0) {
         totalUsage[key] = (totalUsage[key] || 0) + value;
       }
     }
   };
-  const usageSnapshot = () => Object.keys(totalUsage).length ? { ...totalUsage } : lastResponse?.usage || null;
+  const usageSnapshot = () => {
+    if (Object.keys(totalUsage).length) return { ...totalUsage };
+    if (!lastResponse?.usage || typeof lastResponse.usage !== "object" || Array.isArray(lastResponse.usage)) return null;
+    const safe = Object.fromEntries(Object.entries(lastResponse.usage).filter(([key, value]) =>
+      USAGE_FIELDS.has(key) && typeof value === "number" && Number.isFinite(value) && value >= 0,
+    ));
+    return Object.keys(safe).length ? safe : null;
+  };
 
   while (steps < maxSteps) {
     if (signal?.aborted) return { status: "cancelled", text: "Execução cancelada.", model: lastResponse?.model || null, usage: usageSnapshot(), steps, toolCalls, stopReason: "aborted" };
