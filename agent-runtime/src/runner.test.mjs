@@ -193,3 +193,69 @@ test("does not expose repository tools to finance tasks", async () => {
   });
   assert.equal(request.tools, undefined);
 });
+
+test("automatically composes department-scoped external connectors with GitHub tools", async () => {
+  let request;
+  const connectorHandlers = {
+    openstreetmap: {
+      osm_geocode: async ({ query }) => [{ displayName: query }],
+      osm_route: async () => ({ distanceMeters: 1000 }),
+    },
+    openseo: {
+      openseo_site_overview: async () => ({ clicks: 10 }),
+      openseo_keyword_research: async ({ topic }) => ({ topic }),
+    },
+  };
+  const result = await runTask({
+    task: "Planejar uma viagem e pesquisar destino",
+    requestedDepartment: "travel",
+    allowPaidCall: true,
+    connectorHandlers,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Pesquisa de viagem preparada.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.ok(request.tools.some((tool) => tool.name === "osm_geocode"));
+  assert.ok(request.tools.some((tool) => tool.name === "osm_route"));
+  assert.equal(request.tools.some((tool) => tool.name.startsWith("supabase_")), false);
+  assert.equal(request.tools.some((tool) => tool.name.startsWith("openseo_")), false);
+});
+
+test("external connectors remain absent unless server-side handlers are explicitly injected", async () => {
+  let request;
+  await runTask({
+    task: "Pesquisar destinos de viagem",
+    requestedDepartment: "travel",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Sem conectores ativos.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(request.tools, undefined);
+});
+
+test("connector tools remain scoped to the requested department in the model loop", async () => {
+  let request;
+  const connectorHandlers = {
+    openstreetmap: { osm_geocode: async () => [{ displayName: "x" }], osm_route: async () => ({}) },
+    openseo: { openseo_site_overview: async () => ({}), openseo_keyword_research: async () => ({}) },
+    supabase: { supabase_list_allowed_tables: async () => [], supabase_read_table: async () => ({ rows: [] }) },
+  };
+  await runTask({
+    task: "Pesquisar palavras-chave para o marketing",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    connectorHandlers,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Pesquisa pronta.", model: "mock", usage: null };
+    } },
+  });
+  assert.deepEqual(request.tools.map((tool) => tool.name), ["openseo_site_overview", "openseo_keyword_research"]);
+});
