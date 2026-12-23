@@ -275,7 +275,8 @@ export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACT
 
 export async function runCli(args = process.argv.slice(2), { environment = process.env, client, signal } = {}) {
   const task = readArgument("--task", args);
-  const requestedDepartment = readArgument("--department", args);\n  const marketingSpecialist = readArgument("--marketing-specialist", args);
+  const requestedDepartment = readArgument("--department", args);
+  const marketingSpecialist = readArgument("--marketing-specialist", args);
   const cliApproval = args.includes("--allow-paid-call");
   const envApproval = environment.VOEGO_AGENT_ALLOW_PAID_CALLS === "true";
   if (!task) throw new Error('Informe a tarefa com --task "descrição".');
