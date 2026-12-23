@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEPARTMENTS, getDepartmentInstruction, routeDepartment } from "./departments.mjs";
+import { DEPARTMENTS, getDepartmentGitHubTools, getDepartmentInstruction, routeDepartment } from "./departments.mjs";
 
 test("registers all eight official departments", () => assert.equal(DEPARTMENTS.length, 8));
 test("routes engineering tasks", () => assert.equal(routeDepartment("Corrigir um bug no site").department, "engineering"));
@@ -23,4 +23,14 @@ test("provides a non-empty operating instruction for every department", () => {
 
 test("rejects instructions for unknown departments", () => {
   assert.throws(() => getDepartmentInstruction("sales"), /not one of the eight official departments/);
+});
+
+test("limits GitHub tool access by department", () => {
+  assert.equal(getDepartmentGitHubTools("engineering").length, 4);
+  assert.equal(getDepartmentGitHubTools("operations").length, 4);
+  assert.equal(getDepartmentGitHubTools("research").length, 3);
+  for (const department of ["finance", "marketing", "customer_support", "travel", "legal"]) {
+    assert.deepEqual(getDepartmentGitHubTools(department), []);
+  }
+  assert.throws(() => getDepartmentGitHubTools("sales"), /not one of the eight official departments/);
 });
