@@ -54,8 +54,8 @@ test("aggregates only snapshots with matching provider, account, period, timezon
 });
 
 test("does not aggregate across currencies or attribution windows", () => {
-  assert.throws(() => aggregateCampaignSnapshots([snapshot(), snapshot({ currency: "USD" })]), /share provider/);
-  assert.throws(() => aggregateCampaignSnapshots([snapshot(), snapshot({ attributionWindow: "1d_click" })]), /share provider/);
+  assert.throws(() => aggregateCampaignSnapshots([snapshot(), snapshot({ campaignId: "campaign_2", currency: "USD" })]), /share provider/);
+  assert.throws(() => aggregateCampaignSnapshots([snapshot(), snapshot({ campaignId: "campaign_2", attributionWindow: "1d_click" })]), /share provider/);
 });
 
 test("propagates incomplete metric and pagination states instead of treating them as zero", () => {
