@@ -90,3 +90,18 @@ test("rejects credentials in proposal metadata as well as file contents", () => 
     changes: [{ path: "agent-runtime/src/example.mjs", content: "export const safe = true;" }],
   }), /credential detected/);
 });
+test("enforces the aggregate proposal byte limit and rejects non-module extensions", () => {
+  assert.throws(() => reviewChangeProposal({
+    title: "Oversized proposal",
+    summary: "The combined payload must remain bounded.",
+    changes: [
+      { path: "agent-runtime/src/one.mjs", content: "a".repeat(32 * 1024) },
+      { path: "agent-runtime/src/two.mjs", content: "b".repeat(32 * 1024 + 1) },
+    ],
+  }), /complete proposal is limited to 64 KiB/);
+  assert.throws(() => reviewChangeProposal({
+    title: "Unsupported extension",
+    summary: "Only JavaScript modules are allowed.",
+    changes: [{ path: "agent-runtime/src/example.js", content: "export const value = true;" }],
+  }), /normalized/);
+});
