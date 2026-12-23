@@ -64,9 +64,13 @@ function validatePerPage(input) {
 function boundIssue(issue) {
   const body = typeof issue.body === "string" ? issue.body : "";
   return {
-    ...issue,
+    number: issue.number,
+    title: issue.title,
     body: body.slice(0, 5000),
     bodyTruncated: body.length > 5000,
+    state: issue.state,
+    url: issue.url,
+    isPullRequest: issue.isPullRequest === true,
   };
 }
 
@@ -118,7 +122,7 @@ export function createToolRegistry({ githubReadClient } = {}) {
       assertActionAllowed(definition.action);
       const input = validateObject(rawInput);
       const result = await handlers[name](input);
-      const serialized = JSON.stringify(result);
+      const serialized = JSON.stringify(result) ?? "null";
       if (serialized.length > 20_000) {
         throw new RangeError("Tool output exceeds the 20000-character context limit.");
       }
