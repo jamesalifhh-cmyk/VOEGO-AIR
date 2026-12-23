@@ -29,7 +29,7 @@ async function readJson(response) {
 
 export function createOpenSEOHandlers({ bridgeUrl, bearerToken, fetchImpl = globalThis.fetch } = {}) {
   const endpoint = validateBridgeUrl(bridgeUrl);
-  if (typeof bearerToken !== "string" || bearerToken.trim().length < 32 || bearerToken.length > 4096 || /[\\r\\n]/.test(bearerToken)) {
+  if (typeof bearerToken !== "string" || bearerToken.trim().length < 32 || bearerToken.length > 4096 || /[\r\n]/.test(bearerToken)) {
     throw new TypeError("bearerToken must be a server-side bridge token of at least 32 characters.");
   }
   if (typeof fetchImpl !== "function") throw new TypeError("fetchImpl must be a function.");
