@@ -1,0 +1,132 @@
+import { assertActionAllowed } from "./policy.mjs";
+
+const TOOL_DEFINITIONS = Object.freeze([
+  Object.freeze({
+    name: "github_get_repository",
+    description: "Read basic metadata about the configured GitHub repository.",
+    input_schema: Object.freeze({ type: "object", properties: Object.freeze({}), additionalProperties: false }),
+    action: "read_repository",
+  }),
+  Object.freeze({
+    name: "github_list_open_pull_requests",
+    description: "List open pull requests with a bounded page size.",
+    input_schema: Object.freeze({
+      type: "object",
+      properties: Object.freeze({ perPage: Object.freeze({ type: "integer", minimum: 1, maximum: 20 }) }),
+      additionalProperties: false,
+    }),
+    action: "read_pull_request",
+  }),
+  Object.freeze({
+    name: "github_list_open_issues",
+    description: "List open issues, excluding pull requests, with a bounded page size.",
+    input_schema: Object.freeze({
+      type: "object",
+      properties: Object.freeze({ perPage: Object.freeze({ type: "integer", minimum: 1, maximum: 20 }) }),
+      additionalProperties: false,
+    }),
+    action: "read_issue",
+  }),
+  Object.freeze({
+    name: "github_get_issue",
+    description: "Read one issue by its positive issue number. The returned body is truncated to 5000 characters.",
+    input_schema: Object.freeze({
+      type: "object",
+      properties: Object.freeze({ issueNumber: Object.freeze({ type: "integer", minimum: 1 }) }),
+      required: Object.freeze(["issueNumber"]),
+      additionalProperties: false,
+    }),
+    action: "read_issue",
+  }),
+]);
+
+function validateObject(input) {
+  if (input === undefined) return {};
+  if (input === null || typeof input !== "object" || Array.isArray(input)) {
+    throw new TypeError("Tool input must be a JSON object.");
+  }
+  return input;
+}
+
+function rejectUnknownKeys(input, allowed) {
+  const unknown = Object.keys(input).filter((key) => !allowed.includes(key));
+  if (unknown.length) throw new TypeError(`Unsupported tool input field: ${unknown[0]}.`);
+}
+
+function validatePerPage(input) {
+  const perPage = input.perPage ?? 10;
+  if (!Number.isInteger(perPage) || perPage < 1 || perPage > 20) {
+    throw new RangeError("perPage must be an integer between 1 and 20.");
+  }
+  return perPage;
+}
+
+function boundIssue(issue) {
+  const body = typeof issue.body === "string" ? issue.body : "";
+  return {
+    ...issue,
+    body: body.slice(0, 5000),
+    bodyTruncated: body.length > 5000,
+  };
+}
+
+export function createToolRegistry({ githubReadClient } = {}) {
+  if (!githubReadClient || typeof githubReadClient !== "object") {
+    throw new TypeError("A read-only GitHub client is required.");
+  }
+
+  const handlers = Object.freeze({
+    github_get_repository: async (input) => {
+      rejectUnknownKeys(input, []);
+      if (typeof githubReadClient.getRepository !== "function") throw new Error("GitHub repository read capability is unavailable.");
+      return githubReadClient.getRepository();
+    },
+    github_list_open_pull_requests: async (input) => {
+      rejectUnknownKeys(input, ["perPage"]);
+      if (typeof githubReadClient.listOpenPullRequests !== "function") throw new Error("GitHub pull-request read capability is unavailable.");
+      return githubReadClient.listOpenPullRequests({ perPage: validatePerPage(input) });
+    },
+    github_list_open_issues: async (input) => {
+      rejectUnknownKeys(input, ["perPage"]);
+      if (typeof githubReadClient.listOpenIssues !== "function") throw new Error("GitHub issue read capability is unavailable.");
+      return githubReadClient.listOpenIssues({ perPage: validatePerPage(input) });
+    },
+    github_get_issue: async (input) => {
+      rejectUnknownKeys(input, ["issueNumber"]);
+      if (!Number.isInteger(input.issueNumber) || input.issueNumber < 1) {
+        throw new RangeError("issueNumber must be a positive integer.");
+      }
+      if (typeof githubReadClient.getIssue !== "function") throw new Error("GitHub issue read capability is unavailable.");
+      return boundIssue(await githubReadClient.getIssue(input.issueNumber));
+    },
+  });
+
+  return Object.freeze({
+    listTools() {
+      return TOOL_DEFINITIONS.map(({ name, description, input_schema }) => ({
+        name,
+        description,
+        input_schema: JSON.parse(JSON.stringify(input_schema)),
+      }));
+    },
+
+    async execute(name, rawInput = {}) {
+      if (typeof name !== "string" || !Object.hasOwn(handlers, name)) {
+        throw new Error("Unknown tool; execution denied by default.");
+      }
+      const definition = TOOL_DEFINITIONS.find((tool) => tool.name === name);
+      assertActionAllowed(definition.action);
+      const input = validateObject(rawInput);
+      const result = await handlers[name](input);
+      const serialized = JSON.stringify(result);
+      if (serialized.length > 20_000) {
+        throw new RangeError("Tool output exceeds the 20000-character context limit.");
+      }
+      return {
+        tool: name,
+        status: "success",
+        data: result,
+      };
+    },
+  });
+}
