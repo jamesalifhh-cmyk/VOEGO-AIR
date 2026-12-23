@@ -180,7 +180,7 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
 
 export async function main(args = process.argv.slice(2), options = {}) {
   const result = await runCli(args, options);
-  process.stdout.write(`${formatCliOutput(result)}\\n`);
+  process.stdout.write(`${formatCliOutput(result)}\n`);
   return result;
 }
 
