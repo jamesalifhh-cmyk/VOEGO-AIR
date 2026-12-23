@@ -34,6 +34,7 @@ test("searches the official archive with bounded fields and a dedicated token", 
   assert.equal(request.options.method, "GET");
   assert.ok(request.options.headers.Authorization.startsWith("Bearer "));
   assert.equal(request.url.pathname, "/v27.0/ads_archive");
+  assert.equal(request.url.searchParams.get("ad_active_status"), "ALL");
   assert.equal(request.url.searchParams.get("search_terms"), "viagem internacional");
   assert.equal(result.ads[0].pageName, "Travel Example");
   assert.equal(result.evidenceNote.includes("não comprovam gasto"), true);
