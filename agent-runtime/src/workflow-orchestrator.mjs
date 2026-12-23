@@ -91,6 +91,16 @@ export async function runDepartmentWorkflow({ tasks, executeTask, signal } = {})
       return { status: "failed", completedSteps: index, totalSteps: validatedTasks.length, steps: results, usage: aggregateUsage(results) };
     }
 
+    if (signal?.aborted) {
+      return {
+        status: "cancelled",
+        completedSteps: results.length,
+        totalSteps: validatedTasks.length,
+        steps: results,
+        usage: aggregateUsage(results),
+      };
+    }
+
     const step = safeStep({
       department: task.department,
       status: typeof result.status === "string" ? result.status : "completed",
