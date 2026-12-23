@@ -949,3 +949,23 @@ test("main omits cost estimates when pricing configuration is malformed or misma
     assert.equal(result.status, "completed");
   }
 });
+
+
+test("routes Marketing work to a specialist and injects its operating guardrails", async () => {
+  let request;
+  const result = await runTask({
+    task: "Criar headline, gancho e CTA para a campanha",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Copy preparada.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.marketingSpecialist, "copywriter");
+  assert.equal(result.marketingSpecialistName, "Copywriter");
+  assert.match(request.system, /Especialista de Marketing: Copywriter/);
+  assert.match(request.system, /Não publique/);
+});
