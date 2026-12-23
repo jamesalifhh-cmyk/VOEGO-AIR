@@ -26,7 +26,8 @@ export function createGitHubReadClient(options = {}) {
   if (typeof token !== "string" || token.trim() === "") throw new Error("GITHUB_TOKEN is not configured.");
   if (typeof fetchImpl !== "function") throw new TypeError("A Fetch-compatible implementation is required.");
 
-  async function getJson(path) {
+  async function getJson(path, { signal } = {}) {
+    if (signal?.aborted) throw signal.reason ?? new Error("Operation aborted.");
     const response = await fetchImpl(`${API_BASE}/repos/${repo}${path}`, {
       method: "GET",
       headers: {
@@ -34,6 +35,7 @@ export function createGitHubReadClient(options = {}) {
         authorization: `Bearer ${token}`,
         "x-github-api-version": API_VERSION,
       },
+      signal,
     });
 
     if (!response.ok) {
@@ -43,8 +45,8 @@ export function createGitHubReadClient(options = {}) {
   }
 
   return Object.freeze({
-    async getRepository() {
-      const data = await getJson("");
+    async getRepository({ signal } = {}) {
+      const data = await getJson("", { signal });
       return {
         fullName: data.full_name,
         defaultBranch: data.default_branch,
@@ -53,11 +55,11 @@ export function createGitHubReadClient(options = {}) {
       };
     },
 
-    async listOpenPullRequests({ perPage = 20 } = {}) {
+    async listOpenPullRequests({ perPage = 20, signal } = {}) {
       if (!Number.isInteger(perPage) || perPage < 1 || perPage > 100) {
         throw new RangeError("perPage must be an integer between 1 and 100.");
       }
-      const data = await getJson(`/pulls?state=open&per_page=${perPage}&sort=updated&direction=desc`);
+      const data = await getJson(`/pulls?state=open&per_page=${perPage}&sort=updated&direction=desc`, { signal });
       return data.map((item) => ({
         number: item.number,
         title: item.title,
@@ -70,11 +72,11 @@ export function createGitHubReadClient(options = {}) {
       }));
     },
 
-    async listOpenIssues({ perPage = 20 } = {}) {
+    async listOpenIssues({ perPage = 20, signal } = {}) {
       if (!Number.isInteger(perPage) || perPage < 1 || perPage > 100) {
         throw new RangeError("perPage must be an integer between 1 and 100.");
       }
-      const data = await getJson(`/issues?state=open&per_page=${perPage}&sort=updated&direction=desc`);
+      const data = await getJson(`/issues?state=open&per_page=${perPage}&sort=updated&direction=desc`, { signal });
       return data.filter((item) => !item.pull_request).map((item) => ({
         number: item.number,
         title: item.title,
@@ -84,9 +86,9 @@ export function createGitHubReadClient(options = {}) {
       }));
     },
 
-    async getIssue(issueNumber) {
+    async getIssue(issueNumber, { signal } = {}) {
       validatePositiveInteger(issueNumber, "issueNumber");
-      const item = await getJson(`/issues/${issueNumber}`);
+      const item = await getJson(`/issues/${issueNumber}`, { signal });
       return {
         number: item.number,
         title: item.title,
