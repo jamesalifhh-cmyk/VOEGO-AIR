@@ -32,7 +32,7 @@ test("sends the fixed site overview operation to the configured bridge", async (
   assert.equal(url.pathname, "/v1/agent-tools/openseo_site_overview");
   assert.equal(options.method, "POST");
   assert.equal(options.redirect, "error");
-  assert.equal(options.headers.get("Authorization"), `Bearer ${config.bearerToken}`);
+  assert.equal(options.headers.Authorization, `Bearer ${config.bearerToken}`);
   assert.deepEqual(JSON.parse(options.body), {});
   assert.deepEqual(result, { domain: "voegoair.com", indexedPages: 12 });
 });
