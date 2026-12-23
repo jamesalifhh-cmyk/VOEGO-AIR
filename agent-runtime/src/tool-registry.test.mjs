@@ -12,7 +12,7 @@ function createMockClient(overrides = {}) {
   };
 }
 
-test("exposes only the four registered read-only GitHub tools", () => {
+test("exposes the registered GitHub read tools and proposal-review capability", () => {
   const registry = createToolRegistry({ githubReadClient: createMockClient() });
   const tools = registry.listTools();
   assert.deepEqual(tools.map((tool) => tool.name), [
