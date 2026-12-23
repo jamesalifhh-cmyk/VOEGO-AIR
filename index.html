@@ -1,434 +1,87 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="VOEGO AIR: inspiração, guias e oportunidades para planejar sua próxima viagem gastando melhor.">
-<meta name="theme-color" content="#15382d">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="assets/voego-app-icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/voego-app-icon.svg">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Organization",
-      "@id": "https://jamesalifhh-cmyk.github.io/VOEGO-AIR/#organization",
-      "name": "VOEGO AIR",
-      "url": "https://jamesalifhh-cmyk.github.io/VOEGO-AIR/",
-      "email": "voegoaircontato@gmail.com",
-      "description": "Plataforma independente de inspiração, planejamento e descoberta de oportunidades de viagem."
-    },
-    {
-      "@type": "WebSite",
-      "@id": "https://jamesalifhh-cmyk.github.io/VOEGO-AIR/#website",
-      "url": "https://jamesalifhh-cmyk.github.io/VOEGO-AIR/",
-      "name": "VOEGO AIR",
-      "inLanguage": "pt-BR",
-      "publisher": {
-        "@id": "https://jamesalifhh-cmyk.github.io/VOEGO-AIR/#organization"
-      }
-    }
-  ]
-}
-</script>
-<title>VOEGO AIR — Planeje • Reserve • Viaje</title>
-<style>
-:root{--navy:#102b3a;--navy2:#173e50;--orange:#e58a32;--cream:#f7f8f8;--ink:#172a33;--muted:#63747b;--white:#fff;--line:#e4e9eb;--shadow:0 16px 40px rgba(16,43,58,.10)}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.6}a{color:inherit;text-decoration:none}.wrap{width:min(1160px,calc(100% - 40px));margin:auto}.top{background:var(--navy);color:#dce7eb;font-size:12px;text-align:center;padding:8px}.header{position:sticky;top:0;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);z-index:5;border-bottom:1px solid var(--line)}.nav{height:78px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:.06em;color:var(--navy);font-size:25px}.brand small{display:block;color:var(--orange);font-size:11px;letter-spacing:.25em;text-align:right;margin-top:-7px}.mark{width:43px;height:43px;border:2px solid var(--navy);border-radius:50%;display:grid;place-items:center;color:var(--orange);font-size:23px}.links{display:flex;gap:22px;align-items:center;font-size:13px;font-weight:700;color:#40535c}.links a:hover{color:var(--orange)}.menu{display:none;background:none;border:0;font-size:25px;color:var(--navy)}.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 19px;border-radius:7px;background:var(--orange);color:#fff;font-weight:800;font-size:13px;border:0;cursor:pointer;transition:.2s}.btn:hover{transform:translateY(-2px);filter:brightness(.96)}.btn.outline{background:transparent;border:1px solid #cbd6da;color:var(--navy)}.hero{background:linear-gradient(110deg,rgba(10,35,49,.94),rgba(16,43,58,.72)),url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2000&q=85') center/cover;color:white;padding:100px 0 92px}.eyebrow{color:#f2a653;text-transform:uppercase;letter-spacing:.18em;font-size:11px;font-weight:900}.hero h1{font-size:clamp(38px,6vw,66px);line-height:1.05;max-width:700px;margin:18px 0}.hero p{font-size:17px;color:#e2eaed;max-width:570px;margin-bottom:28px}.hero-actions{display:flex;gap:12px;flex-wrap:wrap}.hero .outline{border-color:#91a8b2;color:#fff}.section{padding:74px 0}.soft{background:var(--cream)}.section-head{display:flex;justify-content:space-between;align-items:end;gap:25px;margin-bottom:30px}.section h2{font-size:clamp(27px,4vw,38px);line-height:1.15;color:var(--navy);margin:8px 0}.section-head p{color:var(--muted);max-width:520px;margin:0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.card{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:white;box-shadow:0 6px 20px rgba(16,43,58,.04)}.card img{width:100%;height:190px;object-fit:cover;display:block}.card-body{padding:20px}.tag{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#bd6c20;font-weight:900}.card h3{color:var(--navy);margin:7px 0;font-size:19px}.card p{font-size:13px;color:var(--muted);margin:0 0 17px}.textlink{font-size:13px;font-weight:900;color:#bd6c20}.category-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.category{border:1px solid var(--line);padding:22px;border-radius:12px;background:#fff;display:flex;gap:14px;align-items:center;transition:.2s}.category:hover{border-color:#e9b47e;transform:translateY(-2px)}.ico{width:43px;height:43px;border-radius:10px;background:#fff1e3;color:#bd6c20;display:grid;place-items:center;font-size:21px;flex:none}.category strong{display:block;color:var(--navy);font-size:15px}.category small{color:var(--muted);font-size:12px}.split{display:grid;grid-template-columns:1fr 1fr;gap:45px;align-items:center}.split img{width:100%;height:370px;object-fit:cover;border-radius:15px}.split p{color:var(--muted)}.feature-list{padding:0;list-style:none}.feature-list li{padding:7px 0;color:#41555e}.feature-list li:before{content:"✓";color:var(--orange);font-weight:900;margin-right:10px}.banner{background:var(--navy);color:white;border-radius:16px;padding:38px;display:flex;justify-content:space-between;align-items:center;gap:25px}.banner h2{color:white;margin:6px 0}.banner p{color:#d0dce1;margin:0}.notice{font-size:11px;color:var(--muted);line-height:1.5;margin-top:18px}.footer{background:#0c2330;color:#d7e1e5;padding:55px 0 25px}.footer-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:35px}.footer h3{color:#fff;margin:0 0 12px}.footer p,.footer a{font-size:12px;color:#c0cdd2}.footer a{display:block;margin:7px 0}.footer a:hover{color:#f2a653}.copyright{border-top:1px solid #29414c;margin-top:35px;padding-top:18px;font-size:11px;color:#91a4ad}.disclosure{font-size:11px;color:#c0cdd2;margin-top:16px;max-width:760px}.pill{display:inline-block;padding:5px 9px;border-radius:30px;background:#fff0e0;color:#a85d18;font-size:10px;font-weight:900;letter-spacing:.08em}
-@media(max-width:850px){.links{display:none;position:absolute;top:78px;left:0;right:0;background:white;padding:18px 25px;box-shadow:var(--shadow);flex-direction:column;align-items:flex-start}.links.open{display:flex}.menu{display:block}.nav>.btn{display:none}.grid{grid-template-columns:repeat(2,1fr)}.category-grid{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr;gap:25px}.split img{height:280px}.footer-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.wrap{width:min(100% - 28px,1160px)}.hero{padding:75px 0}.section{padding:55px 0}.grid,.category-grid,.footer-grid{grid-template-columns:1fr}.section-head{display:block}.section-head p{margin-top:10px}.banner{display:block;padding:27px}.banner .btn{margin-top:18px}.brand{font-size:21px}}
-@media(max-width:760px){#voegoSearchForm{grid-template-columns:1fr 1fr!important}#voegoSearchForm label:first-child{grid-column:1/-1}}@media(max-width:520px){#voegoSearchForm{grid-template-columns:1fr!important}#voegoSearchForm label:first-child{grid-column:auto}}
-</style>
-<!-- Google Analytics - VOEGO AIR -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-0C6ZGX9WYR"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-0C6ZGX9WYR');
-</script>
-  <!-- Sentry: monitoramento de erros do VOEGO AIR -->
-  <script src="https://browser.sentry-cdn.com/11.29.0/bundle.min.js" crossorigin="anonymous" onload="if(window.Sentry){window.Sentry.init({dsn:'https://859150b3d228f7403690625ae3207cc4@o4512638708088832.ingest.de.sentry.io/4512639115526224',environment:'production',sendDefaultPii:false,sampleRate:1,tracesSampleRate:0,initialScope:{tags:{app:'voego-air',page:window.location.pathname}},beforeSend:function(event){if(event.request&&event.request.url){try{var u=new URL(event.request.url);event.request.url=u.origin+u.pathname;}catch(e){}}return event;}});if(new URLSearchParams(window.location.search).get('sentry_test')==='1'){window.Sentry.captureMessage('Teste de conexão Sentry — VOEGO AIR',{level:'info'});}}"></script>
-
-<link rel="canonical" href="https://jamesalifhh-cmyk.github.io/VOEGO-AIR/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="VOEGO AIR">
-<meta property="og:locale" content="pt_BR">
-<meta property="og:title" content="VOEGO AIR — Planeje • Reserve • Viaje">
-<meta property="og:description" content="VOEGO AIR: inspiração, guias e oportunidades para planejar sua próxima viagem gastando melhor.">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Descubra destinos, pesquise experiências e organize sua próxima viagem com a VOEGO AIR.">
+<meta name="robots" content="index,follow"><meta name="theme-color" content="#101d2b">
+<meta property="og:type" content="website"><meta property="og:title" content="VOEGO AIR — Planeje. Reserve. Viaje.">
+<meta property="og:description" content="Inspiração e caminhos práticos para planejar sua próxima viagem.">
 <meta property="og:url" content="https://jamesalifhh-cmyk.github.io/VOEGO-AIR/">
-<meta property="og:image" content="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85&h=630">
-<meta property="og:image:alt" content="VOEGO AIR — inspiração e planejamento de viagens">
-<meta name="twitter:image" content="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85&h=630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="VOEGO AIR — Planeje • Reserve • Viaje">
-<meta name="twitter:description" content="VOEGO AIR: inspiração, guias e oportunidades para planejar sua próxima viagem gastando melhor.">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"VOEGO AIR — Planeje • Reserve • Viaje","url":"https://jamesalifhh-cmyk.github.io/VOEGO-AIR/","description":"VOEGO AIR: inspiração, guias e oportunidades para planejar sua próxima viagem gastando melhor.","inLanguage":"pt-BR","isPartOf":{"@type":"WebSite","name":"VOEGO AIR","url":"https://jamesalifhh-cmyk.github.io/VOEGO-AIR/"}}</script>
-<style>:focus-visible{outline:3px solid #e58a32!important;outline-offset:3px!important}.skip-link{position:fixed;top:10px;left:10px;z-index:9999;padding:12px 16px;background:#102b3a;color:#fff;border:2px solid #fff;border-radius:8px;font-weight:800;transform:translateY(-160%);transition:transform .18s ease}.skip-link:focus{transform:translateY(0)}#main-content{scroll-margin-top:24px}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}</style><link rel="stylesheet" href="assets/voego-visual.css">
+<title>VOEGO AIR — Planeje. Reserve. Viaje.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-.mobile-menu{display:none;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:8px 12px;border:1px solid #d7dfdc;border-radius:10px;background:#fff;color:#15382d;font:700 14px/1 system-ui;cursor:pointer}
-@media(max-width:850px){
- .nav{position:relative}
- .mobile-menu{display:inline-flex}
- .nav .links{display:none;position:absolute;top:calc(100% + 1px);left:0;right:0;z-index:30;flex-direction:column;align-items:stretch;gap:0;padding:10px 16px;background:#fff;border:1px solid #e4e9e6;border-radius:0 0 14px 14px;box-shadow:0 16px 32px rgba(20,50,40,.14)}
- .nav .links.open{display:flex}
- .nav .links a{display:block;padding:12px 8px}
-}
+:root{--navy:#101d2b;--gold:#c9a86a;--cream:#f7f5f0;--ink:#1c2833;--muted:#687582;--line:#e8e4dc;--shadow:0 18px 55px #101d2b1f;--radius:20px}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.6 "DM Sans",sans-serif}a{color:inherit;text-decoration:none}button,input,select{font:inherit}.container{width:min(1160px,calc(100% - 36px));margin:auto}.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:12px;background:white;padding:12px;z-index:99}
+.topline{background:#0b1520;color:#d8dce0;text-align:center;padding:8px 14px;font-size:11px;letter-spacing:.08em}
+header{position:sticky;top:0;z-index:20;background:#101d2bf7;color:white;border-bottom:1px solid #ffffff16;backdrop-filter:blur(12px)}
+.nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:22px}.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.14em;font-size:18px}.brand-mark{width:36px;height:36px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font:20px Georgia}.brand small{display:block;font-size:8px;letter-spacing:.25em;color:#c9cdd1;margin-top:-4px}.links{display:flex;gap:23px;font-size:13px;color:#e5e8eb}.links a:hover,.footer-col a:hover{color:var(--gold)}.nav-cta,.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 20px;border-radius:999px;font-size:13px;font-weight:700;transition:.2s}.nav-cta,.gold{background:var(--gold);color:#17212b}.nav-cta:hover,.gold:hover{background:#dfc18a;transform:translateY(-1px)}.menu{display:none;background:none;border:0;color:white;font-size:25px}
+.hero{min-height:620px;display:flex;align-items:center;color:white;background:linear-gradient(90deg,#08131dd9,#08131d66 62%,#08131d20),url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2000&q=85") center/cover}.hero-copy{padding:90px 0 120px;max-width:720px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:.22em;text-transform:uppercase;font-weight:700}.hero h1{font:600 clamp(42px,6vw,74px)/1.08 "Playfair Display",serif;margin:18px 0}.hero p{max-width:550px;color:#e2e5e7;font-size:17px;margin:0 0 28px}.actions{display:flex;gap:12px;flex-wrap:wrap}.outline{border:1px solid #ffffffb8;color:white}.outline:hover{background:white;color:var(--navy)}
+.search-wrap{position:relative;margin-top:-58px;z-index:2}.search-panel{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:13px;align-items:end;background:white;padding:20px;border-radius:18px;box-shadow:var(--shadow)}.field label{display:block;margin-bottom:7px;font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:700}.field input,.field select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:11px;background:white;color:var(--ink)}.field input:focus,.field select:focus{outline:2px solid #c9a86a66;border-color:var(--gold)}.search-panel button{border:0;cursor:pointer;min-height:46px}
+section{padding:82px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:22px;margin-bottom:28px}.section-head h2,.editorial h2{font:600 clamp(30px,4vw,44px)/1.15 "Playfair Display",serif;color:var(--navy);margin:8px 0 0}.section-head p{color:var(--muted);max-width:450px;font-size:14px;margin:0}
+.dest-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:17px}.dest{position:relative;min-height:300px;overflow:hidden;border-radius:var(--radius);color:white;box-shadow:0 10px 30px #00000014}.dest:first-child{grid-row:span 2;min-height:390px}.dest img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s}.dest:hover img{transform:scale(1.05)}.dest:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#08121dcc,transparent 68%)}.dest-info{position:absolute;z-index:1;bottom:20px;left:22px;right:18px}.dest-info span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#e4c98e}.dest h3{font:600 26px "Playfair Display";margin:5px 0}
+.dark{background:var(--navy);color:white}.dark .section-head h2{color:white}.dark .section-head p{color:#c4cbd1}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.feature{padding:26px;border:1px solid #ffffff20;border-radius:16px;background:#ffffff08}.feature-icon{width:42px;height:42px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:18px}.feature h3{font:600 21px "Playfair Display";margin:16px 0 6px}.feature p{font-size:13px;color:#c4cbd1;margin:0}
+.categories{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.category{display:flex;gap:14px;align-items:flex-start;padding:21px;background:white;border:1px solid var(--line);border-radius:16px;transition:.2s}.category:hover{transform:translateY(-3px);box-shadow:var(--shadow)}.cat-icon{flex:0 0 43px;height:43px;border-radius:13px;background:#f2eadb;color:#8b6d37;display:grid;place-items:center;font-size:20px}.category h3{font-size:15px;color:var(--navy);margin:0 0 5px}.category p{font-size:12px;color:var(--muted);margin:0}
+.editorial{display:grid;grid-template-columns:1fr 1fr;gap:46px;align-items:center}.editorial-img{min-height:420px;border-radius:var(--radius);background:url("https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=85") center/cover;box-shadow:var(--shadow)}.editorial p{color:var(--muted)}.checks{padding:0;list-style:none}.checks li{padding:7px 0;font-size:14px}.checks li:before{content:"✓";color:#a27c3e;font-weight:700;margin-right:10px}
+.partner-note{padding:28px;border:1px dashed #c9b995;border-radius:16px;background:#fffaf0;color:#59636a}.partner-note strong{display:block;color:var(--navy);margin-bottom:6px}
+.contact-band{background:#eee8dc;padding:48px 0}.contact-inner{display:flex;justify-content:space-between;align-items:center;gap:24px}.contact-inner h2{font:600 31px "Playfair Display";color:var(--navy);margin:6px 0}.contact-inner p{font-size:13px;color:var(--muted);margin:0}
+footer{background:#0b1520;color:#d4d9de;padding:52px 0 24px}.footer-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:30px}.footer-brand p{max-width:270px;color:#9faab3;font-size:13px}.footer-col h3{color:white;font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 14px}.footer-col a{display:block;color:#aeb7bf;font-size:13px;margin:9px 0}.notice{font-size:11px;color:#9faab3;max-width:800px}.legal{border-top:1px solid #ffffff1a;margin-top:30px;padding-top:18px;color:#8d99a3;font-size:11px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:var(--navy);color:white;padding:12px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:50;font-size:13px}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:850px){.links{display:none;position:absolute;top:76px;left:0;right:0;background:var(--navy);padding:20px;flex-direction:column}.links.open{display:flex}.menu{display:block}.nav-cta{margin-left:auto}.search-panel{grid-template-columns:1fr 1fr}.dest-grid{grid-template-columns:1fr 1fr}.dest:first-child{grid-row:auto;min-height:300px}.features{grid-template-columns:1fr}.categories{grid-template-columns:1fr 1fr}.footer-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.nav{height:68px}.links{top:68px}.nav-cta{display:none}.hero{min-height:560px}.hero-copy{padding:70px 0 105px}.hero p{font-size:15px}.search-wrap{margin-top:-45px}.search-panel{grid-template-columns:1fr;padding:16px}.section-head{display:block}.section-head p{margin-top:12px}.dest-grid,.categories,.editorial{grid-template-columns:1fr}.dest,.dest:first-child{min-height:285px}.editorial-img{min-height:290px;order:2}.contact-inner{display:block}.contact-inner .btn{margin-top:18px}.footer-grid{grid-template-columns:1fr 1fr;gap:24px}.footer-brand{grid-column:1/-1}.legal{display:block}.legal span{display:block;margin:7px 0}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 </style>
-
-<style id="voego-maintenance-style">
-html,body{min-height:100%;margin:0}body{overflow:hidden!important}.voego-maintenance{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:28px;background:radial-gradient(circle at 50% 20%,#17465c 0,#0b2230 48%,#07151f 100%);color:#fff;text-align:center;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.voego-maintenance__content{width:min(100%,620px)}.voego-maintenance__brand{display:inline-flex;align-items:center;gap:12px;margin-bottom:42px;font-size:20px;font-weight:800;letter-spacing:.16em}.voego-maintenance__mark{display:grid;place-items:center;width:42px;height:42px;border:1px solid #8eb8c9;border-radius:13px;color:#bfe7f4;font-size:22px}.voego-maintenance__eyebrow{margin:0 0 14px;color:#9ac7d8;font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}.voego-maintenance h1{margin:0 0 18px;font-size:clamp(38px,8vw,66px);line-height:1.05;letter-spacing:-.045em}.voego-maintenance__message{max-width:480px;margin:0 auto;color:#d0e0e7;font-size:17px;line-height:1.7}.voego-maintenance__line{width:72px;height:3px;margin:34px auto 0;border-radius:9px;background:#8fd0e6}
-</style>
-
 </head>
 <body>
-<div class="voego-maintenance" role="dialog" aria-modal="true" aria-labelledby="voego-maintenance-title">
-  <div class="voego-maintenance__content">
-    <div class="voego-maintenance__brand"><span class="voego-maintenance__mark" aria-hidden="true">✈</span><span>VOEGO AIR</span></div>
-    <p class="voego-maintenance__eyebrow">Estamos preparando novidades</p>
-    <h1 id="voego-maintenance-title">Em manutenção</h1>
-    <p class="voego-maintenance__message">Estamos realizando melhorias para oferecer uma experiência ainda melhor. Em breve, estaremos de volta.</p>
-    <div class="voego-maintenance__line" aria-hidden="true"></div>
-  </div>
-</div>
-<a class="skip-link" href="#main-content">Pular para o conteúdo principal</a>
-<div class="top">INSPIRAÇÃO, PLANEJAMENTO E BOAS OPORTUNIDADES PARA SUA PRÓXIMA VIAGEM</div>
-<header class="header">
-  <div class="wrap nav">
-    <a class="brand" href="index.html" aria-label="VOEGO AIR início"><span class="mark">✈</span><span>VOEGO<small>AIR</small></span></a>
-    <button class="menu" id="siteMenu" type="button" aria-label="Abrir menu" aria-controls="siteNav" aria-expanded="false">☰</button>
-    <nav class="links" id="siteNav">
-      <a href="index.html">Início</a><a href="destinos.html">Destinos</a><a href="viagens.html">Viagens</a><a href="ofertas.html">Ofertas</a><a href="digital.html">VOEGO Digital</a><a href="guias.html">Guias</a><a href="sobre.html">Sobre</a>
-    </nav>
-    <a class="btn" href="ofertas.html">Explorar ofertas</a>
-  </div>
-</header>
-
-<main id="main-content">
-<section class="hero" id="inicio">
- <div class="wrap">
-  <div class="eyebrow">Planeje • Reserve • Viaje</div>
-  <h1>O seu próximo destino começa aqui.</h1>
-  <p>Escolha o que deseja explorar. Cada área da VOEGO AIR tem sua própria página, com informações e ferramentas dedicadas ao assunto.</p>
-  <div class="hero-actions">
-   <a class="btn" href="destinos.html">Descobrir destinos</a>
-   <a class="btn outline" href="viagens.html">Planejar minha viagem</a>
-  </div>
-  <form id="voegoSearchForm" class="banner" role="search" aria-label="Pesquisar viagens e serviços" style="margin-top:32px;display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:12px;align-items:end">
-   <label style="display:grid;gap:5px;font-size:12px">O que você procura?<input id="voego-search-input" placeholder="Ex.: praias, hospedagem, roteiro" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"></label>
-   <label style="display:grid;gap:5px;font-size:12px">Categoria<select id="voego-search-kind" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"><option value="">Todas</option><option>Passagens aéreas</option><option>Hospedagem</option><option>Passeios e atrações</option><option>Aluguel de carro</option><option>Pacotes de viagem</option></select></label>
-   <label style="display:grid;gap:5px;font-size:12px">Mês<input id="voego-search-month" type="month" style="padding:12px;border-radius:7px;border:1px solid #cbd6da;color:#172a33"></label>
-   <button class="btn" type="submit">Pesquisar</button>
-  </form>
-  <div id="voegoSearchResults" class="section" aria-live="polite" hidden></div>
- </div>
-</section>
-<section class="section" id="explorar">
- <div class="wrap">
-  <div class="section-head"><div><span class="eyebrow">Explore a VOEGO AIR</span><h2>Entre na área que combina com sua viagem</h2></div><p>Ao selecionar uma opção, você será levado diretamente à página daquele tema.</p></div>
-  <div class="category-grid">
-   <a class="category" href="destinos.html"><span class="ico">⌖</span><span><strong>Destinos</strong><small>Conheça lugares e encontre inspiração</small></span></a>
-   <a class="category" href="viagens.html"><span class="ico">✈</span><span><strong>Planejar viagens</strong><small>Organize etapas e prepare sua jornada</small></span></a>
-   <a class="category" href="ofertas.html"><span class="ico">％</span><span><strong>Ofertas</strong><small>Veja oportunidades e recomendações</small></span></a>
-   <a class="category" href="digital.html"><span class="ico">▣</span><span><strong>VOEGO Digital</strong><small>Use ferramentas para organizar seu orçamento</small></span></a>
-   <a class="category" href="guias.html"><span class="ico">▤</span><span><strong>Guias</strong><small>Acesse conteúdos e dicas de viagem</small></span></a>
-   <a class="category" href="sobre.html"><span class="ico">✦</span><span><strong>Sobre a VOEGO AIR</strong><small>Conheça nossa proposta e entre em contato</small></span></a>
-  </div>
- </div>
-</section>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<div class="topline">INSPIRAÇÃO, PLANEJAMENTO E BOAS ESCOLHAS PARA SUA PRÓXIMA VIAGEM</div>
+<header><div class="container nav">
+<a class="brand" href="#inicio" aria-label="VOEGO AIR início"><span class="brand-mark">V</span><span>VOEGO AIR<small>PLANEJE · RESERVE · VIAJE</small></span></a>
+<nav class="links" id="navLinks" aria-label="Navegação principal"><a href="#destinos">Destinos</a><a href="#experiencias">Experiências</a><a href="#categorias">Planeje sua viagem</a><a href="#sobre">Sobre</a><a href="#parceiros">Parceiros</a></nav>
+<a class="nav-cta" href="#destinos">Explore destinos</a><button class="menu" id="menuBtn" aria-label="Abrir menu" aria-expanded="false" aria-controls="navLinks">☰</button>
+</div></header>
+<main id="conteudo">
+<section class="hero" id="inicio"><div class="container hero-copy"><div class="eyebrow">O mundo espera por você</div><h1>Viajar bem é<br>uma arte de escolher.</h1><p>Descubra destinos, encontre boas oportunidades e planeje experiências que cabem nos seus planos — com inspiração em cada detalhe.</p><div class="actions"><a class="btn gold" href="#destinos">Descobrir destinos</a><a class="btn outline" href="#categorias">Planejar minha viagem</a></div></div></section>
+<div class="container search-wrap"><form class="search-panel" id="searchForm"><div class="field"><label for="where">Para onde você quer ir?</label><input id="where" name="destination" placeholder="Ex.: Lisboa, Paris, Nordeste" autocomplete="off" required></div><div class="field"><label for="kind">O que procura?</label><select id="kind" name="type"><option value="viagens">Qualquer experiência</option><option value="passagens aéreas">Passagens aéreas</option><option value="hospedagem">Hospedagem</option><option value="passeios e atrações">Passeios e atrações</option><option value="aluguel de carro">Aluguel de carro</option><option value="pacotes de viagem">Pacotes de viagem</option><option value="seguro viagem">Seguro viagem</option></select></div><div class="field"><label for="when">Quando pretende viajar?</label><input id="when" name="month" type="month"></div><button class="btn gold" type="submit">Explorar</button></form></div>
+<section id="destinos"><div class="container"><div class="section-head"><div><div class="eyebrow">Inspiração para partir</div><h2>Destinos em destaque</h2></div><p>Ideias para sua próxima viagem, de escapadas próximas a grandes descobertas pelo mundo.</p></div>
+<div class="dest-grid">
+<a class="dest" href="#categorias"><img loading="lazy" src="https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=1100&q=85" alt="Vilarejo colorido na costa italiana"><div class="dest-info"><span>Europa · Itália</span><h3>O charme da Costa Amalfitana</h3></div></a>
+<a class="dest" href="#categorias"><img loading="lazy" src="https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&fit=crop&w=900&q=85" alt="Praia tropical de água azul"><div class="dest-info"><span>Caribe · Praias</span><h3>Dias de mar azul</h3></div></a>
+<a class="dest" href="#categorias"><img loading="lazy" src="https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=900&q=85" alt="Cidade iluminada ao entardecer"><div class="dest-info"><span>Cidades · Cultura</span><h3>Uma cidade para explorar</h3></div></a>
+<a class="dest" href="#categorias"><img loading="lazy" src="https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=900&q=85" alt="Paisagem de montanhas"><div class="dest-info"><span>Natureza · Aventura</span><h3>Encontre novos horizontes</h3></div></a>
+<a class="dest" href="#categorias"><img loading="lazy" src="https://images.unsplash.com/photo-1530789253388-582c481c54b0?auto=format&fit=crop&w=900&q=85" alt="Viajante contemplando paisagem"><div class="dest-info"><span>Viagens · Inspiração</span><h3>Seu próximo capítulo</h3></div></a>
+</div></div></section>
+<section class="dark" id="experiencias"><div class="container"><div class="section-head"><div><div class="eyebrow">Uma jornada bem planejada</div><h2>Mais que destinos. Boas experiências.</h2></div><p>Uma curadoria para ajudar você a pesquisar, comparar e escolher com tranquilidade.</p></div><div class="features">
+<article class="feature"><div class="feature-icon">✦</div><h3>Escolhas com intenção</h3><p>Inspirações e sugestões para encontrar opções alinhadas ao seu estilo e orçamento.</p></article>
+<article class="feature"><div class="feature-icon">◇</div><h3>Planejamento simples</h3><p>Atalhos para pesquisar hospedagens, passeios, transporte e outros itens da viagem.</p></article>
+<article class="feature"><div class="feature-icon">⌖</div><h3>Mais possibilidades</h3><p>Explore alternativas e consulte condições diretamente nos sites dos fornecedores.</p></article>
+</div></div></section>
+<section id="categorias"><div class="container"><div class="section-head"><div><div class="eyebrow">Tudo começa com um plano</div><h2>Organize cada detalhe</h2></div><p>Encontre o caminho para cada etapa da sua próxima viagem.</p></div><div class="categories">
+<a class="category" href="#parceiros"><span class="cat-icon">✈</span><span><h3>Passagens aéreas</h3><p>Pesquise rotas e compare alternativas para chegar ao seu destino.</p></span></a>
+<a class="category" href="#parceiros"><span class="cat-icon">⌂</span><span><h3>Hotéis e hospedagens</h3><p>Descubra acomodações para diferentes estilos de viagem.</p></span></a>
+<a class="category" href="#parceiros"><span class="cat-icon">✧</span><span><h3>Passeios e atrações</h3><p>Encontre atividades, ingressos e experiências locais.</p></span></a>
+<a class="category" href="#parceiros"><span class="cat-icon">▣</span><span><h3>Aluguel de veículos</h3><p>Considere opções de transporte para explorar com liberdade.</p></span></a>
+<a class="category" href="#parceiros"><span class="cat-icon">◈</span><span><h3>Pacotes de viagem</h3><p>Pesquise combinações de serviços para sua jornada.</p></span></a>
+<a class="category" href="#parceiros"><span class="cat-icon">＋</span><span><h3>Seguro viagem</h3><p>Conheça opções de proteção e confira as coberturas.</p></span></a>
+</div></div></section>
+<section id="sobre"><div class="container editorial"><div class="editorial-img" role="img" aria-label="Lago alpino cercado por montanhas"></div><div><div class="eyebrow">A essência VOEGO</div><h2>O melhor da viagem começa antes do embarque.</h2><p>A VOEGO AIR reúne inspiração e caminhos práticos para planejar viagens. Nosso objetivo é facilitar sua pesquisa e ajudar você a descobrir possibilidades com mais clareza.</p><ul class="checks"><li>Inspiração para diferentes destinos e orçamentos</li><li>Atalhos para fornecedores e serviços de viagem</li><li>Conteúdo para planejar com mais confiança</li></ul><a class="btn gold" href="#categorias">Comece a planejar</a></div></div></section>
+<section id="parceiros" style="padding-top:0"><div class="container"><div class="section-head"><div><div class="eyebrow">Parceiros e reservas</div><h2>Encontre sua próxima experiência</h2></div><p>Os links oficiais de parceiros serão adicionados após a configuração e validação dos programas de parceria.</p></div><div class="partner-note"><strong>Estamos preparando nossas conexões.</strong>Os atalhos para reservas e parceiros serão publicados quando os acordos e links oficiais estiverem configurados. Enquanto isso, utilize a pesquisa para explorar opções externas. A VOEGO AIR não confirma preços nem disponibilidade.</div></div></section>
+<section class="contact-band"><div class="container contact-inner"><div><div class="eyebrow">Inspire sua próxima jornada</div><h2>Novos destinos começam aqui.</h2><p>Fale com a equipe VOEGO AIR para dúvidas, sugestões e parcerias.</p></div><a class="btn gold" href="mailto:voegoaircontato@gmail.com?subject=Contato%20VOEGO%20AIR">Fale conosco</a></div></section>
 </main>
-
-<footer class="footer" id="contato">
- <div class="wrap">
-  <div class="footer-grid">
-   <div><a class="brand" href="#inicio" style="color:white"><span class="mark" style="border-color:#dce7eb">✈</span><span style="color:white">VOEGO<small>AIR</small></span></a><p>Planeje • Reserve • Viaje.<br>Inspiração e informação para viajar melhor.</p></div>
-   <div><h3>Explore</h3><a href="viagens.html">Serviços de viagem</a><a href="ofertas.html">Ofertas</a><a href="digital.html">VOEGO Digital</a><a href="guias.html">Guias e dicas</a></div>
-   <div><h3>Informações</h3><a href="sobre.html">Sobre a VOEGO</a><a href="mailto:voegoaircontato@gmail.com">Contato: voegoaircontato@gmail.com</a><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos de uso</a></div>
-  </div>
-  <div class="disclosure">Transparência: algumas recomendações poderão conter links de afiliados. Se você realizar uma compra ou reserva por meio deles, a VOEGO AIR poderá receber uma comissão, sem custo adicional para você. A relação será identificada junto às recomendações aplicáveis.</div>
-  <div class="copyright">© 2026 VOEGO AIR. Planeje • Reserve • Viaje.</div>
- </div>
-</footer>
+<footer><div class="container"><div class="footer-grid">
+<div class="footer-brand"><a class="brand" href="#inicio"><span class="brand-mark">V</span><span>VOEGO AIR<small>PLANEJE · RESERVE · VIAJE</small></span></a><p>Inspiração e caminhos para planejar viagens com mais clareza e boas escolhas.</p></div>
+<div class="footer-col"><h3>Explore</h3><a href="#destinos">Destinos</a><a href="#experiencias">Experiências</a><a href="#categorias">Planeje sua viagem</a></div>
+<div class="footer-col"><h3>VOEGO</h3><a href="#sobre">Sobre nós</a><a href="#parceiros">Parceiros</a><a href="mailto:voegoaircontato@gmail.com">Fale conosco</a></div>
+<div class="footer-col"><h3>Informações</h3><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos de uso</a><a href="#afiliados">Transparência</a></div>
+</div><p class="notice" id="afiliados">A VOEGO AIR poderá participar de programas de afiliados. Quando links de parceiros forem ativados, compras ou reservas elegíveis poderão gerar comissão. Preços, disponibilidade, regras e condições são definidos pelos fornecedores e devem ser confirmados diretamente com eles.</p>
+<div class="legal"><span>© <span id="year"></span> VOEGO AIR. Todos os direitos reservados.</span><span>Planeje · Reserve · Viaje</span></div></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
-document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>{const nav=document.getElementById('siteNav');const button=document.getElementById('siteMenu');nav?.classList.remove('open');button?.setAttribute('aria-expanded','false');}));
+const menuBtn=document.getElementById("menuBtn"),navLinks=document.getElementById("navLinks");
+menuBtn.addEventListener("click",()=>{const open=navLinks.classList.toggle("open");menuBtn.setAttribute("aria-expanded",String(open));menuBtn.setAttribute("aria-label",open?"Fechar menu":"Abrir menu");menuBtn.textContent=open?"×":"☰";});
+navLinks.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{navLinks.classList.remove("open");menuBtn.setAttribute("aria-expanded","false");menuBtn.setAttribute("aria-label","Abrir menu");menuBtn.textContent="☰";}));
+const toast=document.getElementById("toast");let toastTimer;function showToast(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3200);}
+document.getElementById("searchForm").addEventListener("submit",event=>{event.preventDefault();const place=document.getElementById("where").value.trim();const kind=document.getElementById("kind").value;const month=document.getElementById("when").value;if(!place){document.getElementById("where").focus();showToast("Informe um destino para iniciar a pesquisa.");return;}const monthLabel=month?new Intl.DateTimeFormat("pt-BR",{month:"long",year:"numeric"}).format(new Date(month+"-02T12:00:00")):"";const query=[kind==="viagens"?"viagem":kind,"em "+place,monthLabel].filter(Boolean).join(" ");const destination="https://www.google.com/travel/search?q="+encodeURIComponent(query);window.open(destination,"_blank","noopener,noreferrer");});
+document.getElementById("year").textContent=new Date().getFullYear();
 </script>
-
-<script>
-(() => {
-  'use strict';
-
-  const SUPABASE_URL = 'https://iktcdnqwpkurwnmodfqc.supabase.co';
-  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_yEMc7WC5Hb6bdzMFjWqJqg_DLbudlu9';
-  const client = window.supabase?.createClient
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
-    : null;
-
-  const $ = (selector, root = document) => root.querySelector(selector);
-  const safeUrl = (value) => {
-    try {
-      const url = new URL(value, window.location.origin);
-      return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
-    } catch { return ''; }
-  };
-  const make = (tag, className, text) => {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = String(text);
-    return node;
-  };
-  const toast = (message) => {
-    let node = $('#voegoToast');
-    if (!node) {
-      node = make('div', 'toast');
-      node.id = 'voegoToast';
-      node.setAttribute('role', 'status');
-      node.style.cssText = 'position:fixed;z-index:100;left:50%;bottom:22px;transform:translateX(-50%);background:#102b3a;color:white;padding:12px 18px;border-radius:9px;box-shadow:0 8px 30px #0003;max-width:calc(100% - 30px);text-align:center';
-      document.body.appendChild(node);
-    }
-    node.textContent = message;
-    node.hidden = false;
-    clearTimeout(toast.timer);
-    toast.timer = setTimeout(() => { node.hidden = true; }, 4200);
-  };
-
-  function destinationCard(item) {
-    const link = make('a', 'card');
-    link.href = 'destinos.html';
-    const imageUrl = safeUrl(item.cover_image) || 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=900&q=85';
-    if (imageUrl) {
-      const image = make('img');
-      image.src = imageUrl;
-      image.alt = item.title || 'Destino VOEGO AIR';
-      image.loading = 'lazy';
-      link.appendChild(image);
-    }
-    const body = make('div', 'card-body');
-    body.append(make('span', 'tag', [item.region, item.country].filter(Boolean).join(' · ') || 'Destino'));
-    body.append(make('h3', '', item.title || 'Destino'));
-    body.append(make('p', '', item.summary || item.description || 'Conheça este destino com a VOEGO AIR.'));
-    if (item.budget_label) body.append(make('span', 'pill', item.budget_label));
-    link.appendChild(body);
-    return link;
-  }
-
-  function offerCard(item) {
-    const card = make('article', 'card');
-    const imageUrl = safeUrl(item.image_url) || 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85';
-    if (imageUrl) {
-      const image = make('img');
-      image.src = imageUrl;
-      image.alt = item.title || 'Oferta VOEGO AIR';
-      image.loading = 'lazy';
-      card.appendChild(image);
-    }
-    const body = make('div', 'card-body');
-    body.append(make('span', 'tag', item.partner_name || item.category || 'Oportunidade'));
-    body.append(make('h3', '', item.title || 'Oportunidade'));
-    body.append(make('p', '', item.summary || 'Consulte os detalhes diretamente com o fornecedor.'));
-    if (item.price_label) body.append(make('span', 'pill', item.price_label));
-    const url = safeUrl(item.outbound_url);
-    if (url) {
-      const anchor = make('a', 'textlink', 'Ver detalhes →');
-      anchor.href = url;
-      anchor.target = '_blank';
-      anchor.rel = 'noopener noreferrer sponsored';
-      body.append(anchor);
-    }
-    if (item.is_affiliate) body.append(make('p', 'notice', 'Link de parceiro: a VOEGO AIR poderá receber comissão, sem custo adicional.'));
-    card.appendChild(body);
-    return card;
-  }
-
-  function articleCard(item) {
-    const card = make('article', 'card');
-    const imageUrl = safeUrl(item.cover_image) || 'https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=900&q=85';
-    if (imageUrl) {
-      const image = make('img');
-      image.src = imageUrl;
-      image.alt = item.title || 'Artigo VOEGO AIR';
-      image.loading = 'lazy';
-      card.appendChild(image);
-    }
-    const body = make('div', 'card-body');
-    body.append(make('span', 'tag', item.category || 'Dicas'));
-    body.append(make('h3', '', item.title || 'Guia de viagem'));
-    body.append(make('p', '', item.excerpt || 'Conteúdo para planejar sua próxima viagem.'));
-    body.append(make('span', 'notice', (item.reading_minutes || 4) + ' min de leitura'));
-    const readLink = make('a', 'textlink', 'Ler guia →');
-    readLink.href = 'guias.html';
-    body.append(readLink);
-    card.appendChild(body);
-    return card;
-  }
-
-  async function loadPublicContent() {
-    if (!client) {
-      toast('Não foi possível iniciar a conexão com o serviço de conteúdo.');
-      return;
-    }
-    const [destinations, offers, articles, settings] = await Promise.all([
-      client.from('destinations').select('id,title,slug,country,region,summary,description,cover_image,budget_label,featured').eq('status', 'published').order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(9),
-      client.from('offers').select('id,title,slug,category,partner_name,summary,image_url,outbound_url,price_label,is_affiliate,featured,starts_at,ends_at').eq('status', 'published').order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(12),
-      client.from('articles').select('id,title,slug,category,excerpt,cover_image,reading_minutes,featured,published_at').eq('status', 'published').order('featured', { ascending: false }).order('published_at', { ascending: false }).limit(9),
-      client.from('site_settings').select('key,value').in('key', ['brand','contact','seo'])
-    ]);
-
-    if (!destinations.error && destinations.data?.length) {
-      const grid = $('#destinationsGrid');
-      if (grid) {
-        grid.replaceChildren(...destinations.data.map(destinationCard));
-      }
-    }
-    if (!offers.error && offers.data?.length) {
-      const grid = $('#offersGrid');
-      if (grid) grid.replaceChildren(...offers.data.map(offerCard));
-    }
-    if (!articles.error && articles.data?.length) {
-      const grid = $('#articlesGrid');
-      if (grid) grid.replaceChildren(...articles.data.map(articleCard));
-    }
-    if (!settings.error && settings.data) {
-      const values = Object.fromEntries(settings.data.map(row => [row.key, row.value]));
-      if (values.brand?.name) document.title = values.seo?.title || values.brand.name + ' — Planeje • Reserve • Viaje';
-      if (values.seo?.description) {
-        const meta = $('meta[name="description"]');
-        if (meta) meta.content = values.seo.description;
-      }
-      if (values.contact?.email) {
-        document.querySelectorAll('a[href^="mailto:"]').forEach(link => {
-          link.href = 'mailto:' + values.contact.email;
-          if (link.textContent.toLowerCase().includes('configurar')) link.textContent = 'Contato: ' + values.contact.email;
-        });
-      }
-    }
-  }
-
-  const normalizeSearchText = value => String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('pt-BR')
-    .trim();
-
-  const matchesSearch = (values, query) => {
-    if (!query) return true;
-    const searchable = normalizeSearchText(values.filter(Boolean).join(' '));
-    const terms = normalizeSearchText(query).split(/\s+/).filter(Boolean);
-    return terms.every(term => searchable.includes(term));
-  };
-
-  async function runSearch(event) {
-    event.preventDefault();
-    const input = $('#voego-search-input');
-    const category = $('#voego-search-kind');
-    const month = $('#voego-search-month');
-    const query = (input?.value || '').trim();
-    const selectedMonth = month?.value || '';
-    const results = $('#voegoSearchResults');
-    const submit = event.currentTarget.querySelector('button[type="submit"]');
-    if (!client || !results) {
-      toast('A pesquisa está temporariamente indisponível.');
-      return;
-    }
-    results.hidden = false;
-    results.setAttribute('aria-live', 'polite');
-    results.setAttribute('aria-busy', 'true');
-    if (submit) { submit.disabled = true; submit.textContent = 'Buscando...'; }
-    results.replaceChildren(make('p', 'notice', 'Buscando destinos, ofertas e guias...'));
-    try {
-      const [destinations, offers, articles] = await Promise.all([
-        client.from('destinations').select('id,title,country,region,summary,cover_image,budget_label').eq('status', 'published').limit(100),
-        client.from('offers').select('id,title,category,summary,image_url,outbound_url,price_label,is_affiliate,starts_at,ends_at').eq('status', 'published').limit(100),
-        client.from('articles').select('id,title,category,excerpt,cover_image,reading_minutes').eq('status', 'published').limit(100)
-      ]);
-      const failed = [destinations, offers, articles].find(response => response.error);
-      if (failed) throw failed.error;
-      const kindMap = {'Passagens aéreas':'flight','Hospedagem':'stay','Passeios e atrações':'tour','Aluguel de carro':'car','Pacotes de viagem':'other'};
-      const selectedKind = kindMap[category?.value] || '';
-      const destinationMatches = selectedKind ? [] : (destinations.data || []).filter(item =>
-        matchesSearch([item.title,item.country,item.region,item.summary], query)
-      );
-      const offerMatches = (offers.data || []).filter(item => {
-        const kindOk = !selectedKind || item.category === selectedKind;
-        const dateOk = !selectedMonth || ((!item.starts_at || item.starts_at.slice(0,7) <= selectedMonth) && (!item.ends_at || item.ends_at.slice(0,7) >= selectedMonth));
-        return kindOk && dateOk && matchesSearch([item.title,item.summary,item.category], query);
-      });
-      const articleMatches = selectedKind ? [] : (articles.data || []).filter(item =>
-        matchesSearch([item.title,item.category,item.excerpt], query)
-      );
-      const total = destinationMatches.length + offerMatches.length + articleMatches.length;
-      const heading = make('h3', '', 'Resultados da pesquisa');
-      const summary = make('p', 'notice', total + ' resultado(s): ' + destinationMatches.length + ' destino(s), ' + offerMatches.length + ' oportunidade(s) e ' + articleMatches.length + ' guia(s).');
-      const list = make('div', 'grid');
-      destinationMatches.forEach(item => list.appendChild(destinationCard(item)));
-      offerMatches.forEach(item => list.appendChild(offerCard(item)));
-      articleMatches.forEach(item => list.appendChild(articleCard(item)));
-      results.replaceChildren(heading, summary);
-      if (list.childElementCount) results.appendChild(list);
-      else results.appendChild(make('p', '', 'Nenhum resultado publicado correspondeu à sua pesquisa. Tente outro termo ou remova um filtro.'));
-      results.scrollIntoView({behavior:'smooth',block:'start'});
-    } catch (error) {
-      console.error('VOEGO AIR search error:', error);
-      window.Sentry?.captureException(error);
-      results.replaceChildren(make('p', 'notice', 'Não foi possível concluir a pesquisa. Tente novamente em instantes.'));
-    } finally {
-      results.removeAttribute('aria-busy');
-      if (submit) { submit.disabled = false; submit.textContent = 'Pesquisar'; }
-    }
-  }
-
-  async function subscribe(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const feedback = $('#newsletterFeedback');
-    const email = ($('#newsletterEmail')?.value || '').trim().toLowerCase();
-    if ($('#newsletterWebsite')?.value) return;
-    if (!client) {
-      if (feedback) feedback.textContent = 'Serviço indisponível no momento. Tente novamente mais tarde.';
-      return;
-    }
-    const button = form.querySelector('button[type="submit"]');
-    if (button) { button.disabled = true; button.textContent = 'Enviando...'; }
-    try {
-      const { error } = await client.from('newsletter_subscribers').insert({email, consent: $('#newsletterConsent').checked});
-      if (error?.code === '23505') {
-        if (feedback) feedback.textContent = 'Este e-mail já está cadastrado. Obrigado!';
-      } else if (error) {
-        throw error;
-      } else {
-        if (feedback) feedback.textContent = 'Inscrição realizada! Obrigado por acompanhar a VOEGO AIR.';
-        form.reset();
-      }
-    } catch (error) {
-      console.error('VOEGO AIR newsletter error:', error);
-      if (feedback) feedback.textContent = 'Não foi possível concluir sua inscrição agora. Tente novamente em instantes.';
-    } finally {
-      if (button) { button.disabled = false; button.textContent = 'Quero receber novidades'; }
-    }
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    loadPublicContent().catch(() => toast('Não foi possível carregar o conteúdo agora.'));
-    $('#voegoSearchForm')?.addEventListener('submit', runSearch);
-    $('#newsletterForm')?.addEventListener('submit', subscribe);
-  });
-})();
-</script>
-<script>
-if ("serviceWorker" in navigator && location.protocol === "https:") {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(error => console.error("VOEGO AIR offline setup:", error)));
-}
-</script>
-<script>
-(()=>{const button=document.getElementById('siteMenu');const nav=document.getElementById('siteNav');if(!button||!nav)return;
-const close=()=>{nav.classList.remove('open');button.setAttribute('aria-expanded','false');button.setAttribute('aria-label','Abrir menu');};
-button.addEventListener('click',()=>{const open=!nav.classList.contains('open');nav.classList.toggle('open',open);button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',open?'Fechar menu':'Abrir menu');});
-nav.querySelectorAll('a').forEach(link=>link.addEventListener('click',close));
-document.addEventListener('keydown',event=>{if(event.key==='Escape')close();});
-window.addEventListener('resize',()=>{if(window.innerWidth>850)close();});
-})();
-</script>
-</body>
-</html>
+</body></html>
