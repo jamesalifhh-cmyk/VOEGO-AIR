@@ -61,8 +61,8 @@ export function createOpenStreetMapHandlers({
 } = {}) {
   const geocodeEndpoint = validateEndpoint(geocodingUrl, "geocodingUrl");
   const routeEndpoint = validateEndpoint(routingUrl, "routingUrl");
-  if (typeof userAgent !== "string" || userAgent.trim().length < 8 || userAgent.length > 200) {
-    throw new TypeError("userAgent must identify this application and include contact information.");
+  if (typeof userAgent !== "string" || userAgent.trim().length < 8 || userAgent.length > 200 || /[\\r\\n]/.test(userAgent) || !(/@/.test(userAgent) || /https?:\\/\\//i.test(userAgent))) {
+    throw new TypeError("userAgent must identify this application and include a contact email or URL.");
   }
   if (typeof fetchImpl !== "function") throw new TypeError("fetchImpl must be a function.");
   if (!Number.isInteger(minRequestIntervalMs) || minRequestIntervalMs < 0 || minRequestIntervalMs > 60_000) {
