@@ -33,8 +33,11 @@ export function validateSupabaseTableAllowlist(value) {
 }
 
 function validateReadOnlyJwt(token, expectedUserId) {
-  if (typeof token !== "string" || token.length < 20 || token.length > 8192 || typeof expectedUserId !== "string" || expectedUserId.length < 8) {
-    throw new TypeError("A dedicated Supabase read-only user ID and access JWT are required.");
+  if (typeof expectedUserId !== "string" || expectedUserId.length < 8) {
+    throw new TypeError("A dedicated Supabase read-only user ID is required.");
+  }
+  if (typeof token !== "string" || token.length < 20 || token.length > 8192) {
+    throw new TypeError("readOnlyAccessToken must be a signed Supabase user JWT.");
   }
   const parts = token.split(".");
   if (parts.length !== 3) throw new TypeError("readOnlyAccessToken must be a signed Supabase user JWT.");
