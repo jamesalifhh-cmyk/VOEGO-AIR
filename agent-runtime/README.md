@@ -52,7 +52,7 @@ npm test
 npm run check
 ```
 
-No API key is needed for these local policy tests.
+No API key is needed for these local policy tests. The test suite includes mocked GitHub write requests and never contacts GitHub.
 
 ## Running the safe local router
 
@@ -69,7 +69,7 @@ A paid model call requires two independent opt-ins: the CLI flag `--allow-paid-c
 
 ## GitHub access layer
 
-`src/github.mjs` provides read-only repository, issue, and pull-request queries. It exposes no write method. The current validation workflow does not pass a GitHub token to the Agent or access repository data beyond checkout; the adapter is ready for a later, separately permissioned read-only runtime job.
+`src/github.mjs` provides read-only repository, issue, and pull-request queries. `src/github-write.mjs` adds a separate write adapter with three explicit capabilities: create a task branch from `main`, create or update files only under `agent-runtime/`, and open a draft pull request targeting `main`. Every write method requires `humanApproved: true`; task branches must match `agent/task-<slug>`, file content is capped at 64 KiB, and obvious credential patterns are rejected. The adapter is not connected to the current workflow, and the workflow still grants only `contents: read`. A future write-enabled workflow must be separately designed with protected-environment approval and the minimum `contents: write` and `pull-requests: write` permissions.
 
 ## Status
 
