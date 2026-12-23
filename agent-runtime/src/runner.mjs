@@ -245,7 +245,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
 
 if (import.meta.url === new URL(process.argv[1], "file:").href) {
   main().catch((error) => {
-    process.stderr.write(`Agent interrompido: ${error.message}\n`);
+    process.stderr.write("Agent interrompido por erro. Detalhes internos foram omitidos para proteger dados sensíveis.\n");
     process.exitCode = 1;
   });
 }
