@@ -105,3 +105,8 @@ O workflow `.github/workflows/agent-task.yml` só executa quando o evento manual
 Workflow callers may provide an `AbortSignal`. It is forwarded to the planner, Anthropic Messages API request and GitHub/connector handlers. Cancellation stops in-flight supported network requests, prevents subsequent tools/departments from starting and returns a distinct `cancelled` status. Per-request and per-connector timeouts remain active. Custom injected clients/handlers must honor the signal.
 
 The manual workflow separates two approvals: `approve_paid_call` authorizes the Anthropic call; `approve_external_connectors` independently authorizes use of configured OpenStreetMap, Supabase and OpenSEO connector credentials. Both default to `false`. The runtime ignores injected handlers and connector credentials unless `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS=true` is explicitly set by the trusted execution environment. Approving the model call does not implicitly authorize external connector requests.
+
+
+## Execution audit records
+
+Every CLI execution now produces a privacy-minimized audit record with an execution identifier, status, participating department names, model identifier when available, bounded token-usage fields, start/end timestamps and duration. It never stores the original task, model response, tool payloads, credentials or raw error details. In GitHub Actions, the runtime appends the same safe record to `GITHUB_STEP_SUMMARY`; the JSON output also includes the audit metadata. If the summary file is unavailable, the run still returns its safe JSON audit metadata and emits only a generic warning. GitHub's own workflow retention settings govern how long the summary remains available.
