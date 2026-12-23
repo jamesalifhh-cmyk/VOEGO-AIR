@@ -11,7 +11,7 @@ function response(data, status = 200) {
 }
 
 test("requires a repository and token", () => {
-  assert.throws(() => createGitHubReadClient({ token: "token" }), /owner\/name/);
+  assert.throws(() => createGitHubReadClient({ repository: "", token: "token" }), /owner\/name/);
   assert.throws(() => createGitHubReadClient({ repository: "owner/repo", token: "" }), /GITHUB_TOKEN/);
 });
 
