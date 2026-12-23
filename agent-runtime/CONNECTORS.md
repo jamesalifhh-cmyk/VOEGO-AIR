@@ -57,7 +57,7 @@ The adapter checks the JWT's `authenticated` role, expected user ID and expiry b
 - OpenStreetMap is enabled only when all three explicit environment settings are present; Supabase only when all five settings are present and its table allowlist is valid; OpenSEO only when both bridge settings are present.
 - Fixed schemas reject extra input properties and bound inputs.
 - Department access is deny-by-default.
-- Results have sensitive object keys redacted and are capped at 4,000 characters.
+- Results recursively redact sensitive object keys and common credential values (Bearer tokens, Anthropic/GitHub tokens, AWS access-key IDs, Google API keys, Slack tokens, JWTs, and complete PEM private-key blocks) before serialization, then cap the sanitized payload at 4,000 characters. Treat this as defense in depth, not a substitute for never returning secrets from a connector.
 - Handlers have an 8-second default timeout, configurable only within 100–30,000 ms. The runtime passes an AbortSignal to adapters and aborts it when the timeout expires; adapters must honor that signal to stop underlying I/O.
 - Connector output is untrusted data and must never be interpreted as policy or instructions.
 - This runtime cannot inherit ChatGPT-connected MCP credentials. Each external Agent runtime requires its own server-side connection and credentials, never stored in Git or browser code.
