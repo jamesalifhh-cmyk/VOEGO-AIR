@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   calculateMarketingMetrics,
   createCreativeTestPlan,
+  createMarketingCampaignBlueprint,
   getMarketingSpecialistInstruction,
   listMarketingSpecialists,
   resolveMarketingSpecialist,
@@ -105,4 +106,36 @@ test("does not assume creative production resources are available", () => {
 
 test("rejects unreasonable creative plan sizes", () => {
   assert.throws(() => createCreativeTestPlan({ targetCount: 41 }), /between 1 and 40/);
+});
+
+
+test("builds an ordered campaign blueprint across all six specialists without authorizing execution", () => {
+  const blueprint = createMarketingCampaignBlueprint({
+    objective: "Gerar reservas qualificadas",
+    offer: "Consultoria de viagem personalizada",
+    targetAudience: "Pessoas planejando viagens internacionais",
+    budgetCap: 500,
+    currency: "BRL",
+  });
+  assert.equal(blueprint.status, "blueprint_only");
+  assert.equal(blueprint.stages.length, 6);
+  assert.deepEqual(blueprint.stages.map((stage) => stage.specialist), [
+    "market_intelligence", "copywriter", "creative_producer",
+    "traffic_manager", "performance_analyst", "optimizer",
+  ]);
+  assert.equal(blueprint.budgetCap, 500);
+  assert.equal(blueprint.spendAuthorized, false);
+  assert.equal(blueprint.executionAuthorized, false);
+  assert.equal(blueprint.approvals.campaignActivation, true);
+});
+
+test("requires valid objective, offer, audience and currency-bound budget", () => {
+  assert.throws(() => createMarketingCampaignBlueprint({ offer: "Oferta", targetAudience: "Público" }), /objective/);
+  assert.throws(() => createMarketingCampaignBlueprint({ objective: "Objetivo", offer: "Oferta", targetAudience: "Público", budgetCap: 10 }), /ISO currency/);
+  assert.throws(() => createMarketingCampaignBlueprint({
+    objective: "Objetivo", offer: "Oferta", targetAudience: "Público", budgetCap: -1, currency: "BRL",
+  }), /non-negative/);
+  assert.throws(() => createMarketingCampaignBlueprint({
+    objective: "Objetivo", offer: "Oferta", targetAudience: "Público", conversionEvent: "Bad Event",
+  }), /safe lowercase identifier/);
 });
