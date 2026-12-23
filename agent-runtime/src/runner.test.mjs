@@ -100,3 +100,36 @@ test("keeps model response available in local CLI output", () => {
   }, { githubActions: false }));
   assert.equal(output.result, "resultado local");
 });
+
+test("uses the bounded tool loop only when a registry is explicitly injected", async () => {
+  let request;
+  const result = await runTask({
+    task: "Leia o repositório e analise a configuração",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Análise pronta.", content: [{ type: "text", text: "Análise pronta." }], model: "mock", usage: null, stopReason: "end_turn" };
+    } },
+    toolRegistry: {
+      listTools: () => [{ name: "github_get_repository", description: "Read repository", input_schema: { type: "object", properties: {}, additionalProperties: false } }],
+      execute: async () => ({ data: {} }),
+    },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.result, "Análise pronta.");
+  assert.equal(result.steps, 1);
+  assert.equal(result.toolCalls, 0);
+  assert.equal(request.tools[0].name, "github_get_repository");
+});
+
+test("does not activate tool execution unless a registry is supplied", async () => {
+  const result = await runTask({
+    task: "Analisar o repositório",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async () => ({ text: "Somente análise.", model: "mock", usage: null }) },
+  });
+  assert.equal(result.result, "Somente análise.");
+  assert.equal(result.steps, undefined);
+});
