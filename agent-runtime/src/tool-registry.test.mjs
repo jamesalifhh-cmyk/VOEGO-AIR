@@ -59,3 +59,32 @@ test("rejects tool input that is not a JSON object", async () => {
   const registry = createToolRegistry({ githubReadClient: createMockClient() });
   await assert.rejects(registry.execute("github_get_repository", []), /JSON object/);
 });
+
+test("projects issue results onto an explicit safe field allowlist", async () => {
+  const registry = createToolRegistry({
+    githubReadClient: createMockClient({
+      getIssue: async () => ({
+        number: 4,
+        title: "Issue",
+        body: "Safe body",
+        state: "open",
+        url: "https://github.com/owner/repo/issues/4",
+        isPullRequest: false,
+        privateToken: "must-not-escape",
+        internalMetadata: { secret: true },
+      }),
+    }),
+  });
+  const result = await registry.execute("github_get_issue", { issueNumber: 4 });
+  assert.equal(result.data.number, 4);
+  assert.equal(result.data.body, "Safe body");
+  assert.equal("privateToken" in result.data, false);
+  assert.equal("internalMetadata" in result.data, false);
+});
+
+test("normalizes undefined tool results to bounded JSON null", async () => {
+  const registry = createToolRegistry({ githubReadClient: createMockClient({ getRepository: async () => undefined }) });
+  const result = await registry.execute("github_get_repository");
+  assert.equal(result.status, "success");
+  assert.equal(result.data, undefined);
+});
