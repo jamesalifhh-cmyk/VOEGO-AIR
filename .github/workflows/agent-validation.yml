@@ -47,6 +47,16 @@ jobs:
             abort "Task must be read from the event payload at execution time" unless execute.fetch("run").include?("GITHUB_EVENT_PATH")
           '
 
+      - name: Validate GitHub write adapter safety boundaries
+        run: |
+          ruby -e '
+            source = File.read("src/github-write.mjs")
+            abort "GitHub write operations must require explicit approval" unless source.scan("requireApproval(humanApproved)").length >= 3
+            abort "GitHub writes must remain scoped to agent-runtime" unless source.include?(%q{ALLOWED_PATH_PREFIX = "agent-runtime/"})
+            abort "GitHub requests must retain bounded timeouts" unless source.include?("timeoutMs = 10_000") && source.include?("AbortSignal.timeout(timeoutMs)")
+            abort "GitHub requests must propagate caller cancellation" unless source.include?("AbortSignal.any([signal, timeoutSignal])")
+            abort "Pull requests must remain drafts targeting main" unless source.include?(%q{base: "main"}) && source.include?("draft: true")
+          '
       - name: Validate task routing without calling an AI provider
         env:
           TASK: "Corrigir um bug no site VOEGO AIR"
