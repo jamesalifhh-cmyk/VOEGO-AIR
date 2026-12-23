@@ -1,5 +1,5 @@
 import { createAnthropicClient } from "./anthropic.mjs";
-import { getDepartmentInstruction, routeDepartment } from "./departments.mjs";
+import { getDepartmentGitHubTools, getDepartmentInstruction, routeDepartment } from "./departments.mjs";
 import { runAgentLoop } from "./agent-loop.mjs";
 import { createGitHubReadClient } from "./github.mjs";
 import { createToolRegistry } from "./tool-registry.mjs";
@@ -38,8 +38,9 @@ export async function runTask({
   }
 
   const modelClient = client || createAnthropicClient({ allowPaidCalls: true });
-  const activeToolRegistry = toolRegistry || (environment.GITHUB_TOKEN && environment.GITHUB_REPOSITORY
-    ? createToolRegistry({ githubReadClient: createGitHubReadClient({ token: environment.GITHUB_TOKEN, repository: environment.GITHUB_REPOSITORY }) })
+  const departmentTools = getDepartmentGitHubTools(routing.department);
+  const activeToolRegistry = toolRegistry || (departmentTools.length > 0 && environment.GITHUB_TOKEN && environment.GITHUB_REPOSITORY
+    ? createToolRegistry({ githubReadClient: createGitHubReadClient({ token: environment.GITHUB_TOKEN, repository: environment.GITHUB_REPOSITORY }), allowedTools: departmentTools })
     : undefined);
   const system = `${SYSTEM_PROMPT}\n\n${getDepartmentInstruction(routing.department)}`;
   const response = activeToolRegistry
