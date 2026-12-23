@@ -9,7 +9,7 @@ const DESTINATIONS = [
   { id: "rio", name: "Rio de Janeiro", country: "Brasil", region: "América do Sul", url: SITE + "/destinos.html" },
   { id: "barcelona", name: "Barcelona", country: "Espanha", region: "Europa", url: SITE + "/destinos.html" },
   { id: "paris", name: "Paris", country: "França", region: "Europa", url: SITE + "/destinos.html" },
-  { id: " buenos-aires", name: "Buenos Aires", country: "Argentina", region: "América do Sul", url: SITE + "/destinos.html" },
+  { id: "buenos-aires", name: "Buenos Aires", country: "Argentina", region: "América do Sul", url: SITE + "/destinos.html" },
   { id: "new-york", name: "Nova York", country: "Estados Unidos", region: "América do Norte", url: SITE + "/destinos.html" },
   { id: "cape-town", name: "Cidade do Cabo", country: "África do Sul", region: "África", url: SITE + "/destinos.html" },
   { id: "marrakech", name: "Marrakech", country: "Marrocos", region: "África", url: SITE + "/destinos.html" },
