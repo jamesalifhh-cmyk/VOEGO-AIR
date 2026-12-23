@@ -77,3 +77,26 @@ test("does not allow a programmatic paid call with only the environment opt-in",
   assert.equal(called, false);
   assert.equal(result.status, "approval_required");
 });
+
+import { formatCliOutput } from "./runner.mjs";
+
+test("redacts model response content from GitHub Actions logs", () => {
+  const output = JSON.parse(formatCliOutput({
+    status: "completed",
+    department: "engineering",
+    result: "conteúdo potencialmente confidencial",
+    model: "test-model",
+  }, { githubActions: true }));
+  assert.equal(output.resultRedacted, true);
+  assert.equal("result" in output, false);
+  assert.match(output.message, /omitido/);
+});
+
+test("keeps model response available in local CLI output", () => {
+  const output = JSON.parse(formatCliOutput({
+    status: "completed",
+    department: "engineering",
+    result: "resultado local",
+  }, { githubActions: false }));
+  assert.equal(output.result, "resultado local");
+});
