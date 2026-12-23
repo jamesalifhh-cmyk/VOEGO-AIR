@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { appendFile } from "node:fs/promises";
+import { estimateModelCost } from "./cost-estimator.mjs";
 
 const USAGE_FIELDS = new Set([
   "input_tokens",
@@ -29,7 +30,7 @@ function safeUsage(usage) {
   return entries.length ? Object.fromEntries(entries) : null;
 }
 
-export function createAuditRecord({ result, environment = process.env, startedAt, finishedAt = Date.now() } = {}) {
+export function createAuditRecord({ result, environment = process.env, startedAt, finishedAt = Date.now(), pricing } = {}) {
   if (!result || typeof result !== "object" || Array.isArray(result)) throw new TypeError("An execution result is required.");
   if (!Number.isFinite(startedAt) || !Number.isFinite(finishedAt) || finishedAt < startedAt) {
     throw new RangeError("Valid execution timestamps are required.");
@@ -42,6 +43,9 @@ export function createAuditRecord({ result, environment = process.env, startedAt
     : "unknown";
   const model = safeIdentifier(result.model) || safeIdentifier(result.planning?.model);
   const usage = safeUsage(result.usage);
+  const cost = pricing && model && pricing.model === model && usage
+    ? estimateModelCost({ usage, pricing: pricing.rates, model })
+    : null;
   return Object.freeze({
     executionId,
     status,
@@ -49,6 +53,7 @@ export function createAuditRecord({ result, environment = process.env, startedAt
     ...(model ? { model } : {}),
     ...(Number.isInteger(result.modelCalls) && result.modelCalls >= 0 ? { modelCalls: result.modelCalls } : {}),
     ...(usage ? { usage } : {}),
+    ...(cost?.status === "estimated" ? { estimatedCost: cost } : {}),
     startedAt: new Date(startedAt).toISOString(),
     finishedAt: new Date(finishedAt).toISOString(),
     durationMs: finishedAt - startedAt,
