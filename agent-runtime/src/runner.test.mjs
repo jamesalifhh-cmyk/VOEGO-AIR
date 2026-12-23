@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runTask, runWorkflow } from "./runner.mjs";
+import { runTask, runWorkflow, runAutonomousWorkflow } from "./runner.mjs";
 
 test("routes a task without making a paid model call by default", async () => {
   let called = false;
@@ -585,4 +585,65 @@ test("halts a multi-department workflow when paid model approval is missing", as
   assert.equal(result.completedSteps, 0);
   assert.equal(result.steps[0].department, "research");
   assert.equal(calls, 0);
+});
+
+
+test("does not plan or execute an autonomous workflow without paid-call approval", async () => {
+  let calls = 0;
+  const result = await runAutonomousWorkflow({
+    task: "Criar estratégia de entrada em novo mercado",
+    allowPaidCall: false,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "false" },
+    client: { createMessage: async () => { calls += 1; return { text: "{}" }; } },
+  });
+  assert.equal(result.status, "approval_required");
+  assert.equal(calls, 0);
+});
+
+test("plans and executes a validated multi-department workflow sequentially", async () => {
+  const requests = [];
+  const client = { createMessage: async (request) => {
+    requests.push(request);
+    if (request.system.includes("planejador de fluxo")) {
+      return {
+        text: JSON.stringify({ tasks: [
+          { department: "research", task: "Pesquisar mercado e concorrentes" },
+          { department: "finance", task: "Estimar custos e receitas" },
+        ] }),
+        model: "mock-planner",
+        usage: { input_tokens: 10, output_tokens: 5 },
+      };
+    }
+    return {
+      text: `Etapa concluída ${requests.length - 1}`,
+      model: "mock-agent",
+      usage: { input_tokens: 4, output_tokens: 2 },
+    };
+  } };
+  const result = await runAutonomousWorkflow({
+    task: "Avaliar a entrada da VOEGO AIR em um novo mercado",
+    maxDepartments: 3,
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client,
+  });
+  assert.equal(requests.length, 3);
+  assert.equal(result.status, "completed");
+  assert.deepEqual(result.plan.map((step) => step.department), ["research", "finance"]);
+  assert.equal(result.completedSteps, 2);
+  assert.equal(result.planning.model, "mock-planner");
+  assert.deepEqual(result.usage, { input_tokens: 18, output_tokens: 9 });
+});
+
+test("does not execute any planned step when the model returns an invalid plan", async () => {
+  let calls = 0;
+  const result = await runAutonomousWorkflow({
+    task: "Avaliar expansão",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async () => { calls += 1; return { text: "not-json", model: "mock" }; } },
+  });
+  assert.equal(result.status, "planning_failed");
+  assert.equal(calls, 1);
+  assert.match(result.message, /Nenhuma etapa do fluxo foi executada/);
 });
