@@ -137,7 +137,7 @@ test("does not activate tool execution unless a registry is supplied", async () 
 test("automatically exposes only read-only GitHub tools when repository credentials exist", async () => {
   let request;
   const result = await runTask({
-    task: "Analise o repositório",
+    task: "Corrigir um bug no repositório do site",
     allowPaidCall: true,
     environment: {
       VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
@@ -171,6 +171,24 @@ test("does not create a GitHub tool registry without both repository credentials
     client: { createMessage: async (payload) => {
       request = payload;
       return { text: "Análise.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(request.tools, undefined);
+});
+
+test("does not expose repository tools to finance tasks", async () => {
+  let request;
+  await runTask({
+    task: "Analisar custos e receitas",
+    allowPaidCall: true,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      GITHUB_TOKEN: "mock-token",
+      GITHUB_REPOSITORY: "owner/repo",
+    },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Análise financeira.", model: "mock", usage: null };
     } },
   });
   assert.equal(request.tools, undefined);
