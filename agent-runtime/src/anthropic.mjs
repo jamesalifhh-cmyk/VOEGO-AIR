@@ -27,14 +27,14 @@ export function createAnthropicClient(options = {}) {
       if (!allowPaidCalls) throw new Error("Paid model calls are disabled. Explicitly enable them for a controlled test.");
       if (typeof apiKey !== "string" || apiKey.trim() === "") throw new Error("ANTHROPIC_API_KEY is not configured.");
       if (!Array.isArray(messages) || messages.length === 0 || messages.length > MAX_MESSAGES) throw new TypeError(`Provide between 1 and ${MAX_MESSAGES} conversation messages.`);
-      let inputCharacters = 0;
+      let inputCharacters = typeof system === "string" ? system.length : 0;
       for (const message of messages) {
         if (!message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string") {
           throw new TypeError("Messages must contain only user/assistant roles with text content.");
         }
         inputCharacters += message.content.length;
       }
-      if (inputCharacters > MAX_INPUT_CHARACTERS) throw new RangeError(`Input is limited to ${MAX_INPUT_CHARACTERS} characters per request.`);
+      if (inputCharacters > MAX_INPUT_CHARACTERS) throw new RangeError(`Combined system and message input is limited to ${MAX_INPUT_CHARACTERS} characters per request.`);
 
       const body = { model, max_tokens: maxOutputTokens, messages };
       if (typeof system === "string" && system.trim() !== "") body.system = system;
