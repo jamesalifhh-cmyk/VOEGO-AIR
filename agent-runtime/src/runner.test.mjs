@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { runTask } from "./runner.mjs";
+
+test("routes a task without making a paid model call by default", async () => {
+  let called = false;
+  const result = await runTask({
+    task: "Corrigir um bug no site",
+    client: { createMessage: async () => { called = true; return { text: "unexpected" }; } },
+  });
+  assert.equal(called, false);
+  assert.equal(result.status, "approval_required");
+  assert.equal(result.department, "engineering");
+  assert.match(result.message, /Nenhum dado foi enviado à Anthropic/);
+});
+
+test("calls an injected provider only when explicitly enabled", async () => {
+  let request;
+  const result = await runTask({
+    task: "Analisar custos e receitas",
+    allowPaidCall: true,
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Plano financeiro.", model: "test-model", usage: { input_tokens: 10, output_tokens: 5 } };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.department, "finance");
+  assert.equal(result.result, "Plano financeiro.");
+  assert.match(request.system, /não possui autorização para executar ações externas/);
+});
+
+test("rejects empty tasks", async () => {
+  await assert.rejects(runTask({ task: " " }), /A non-empty task is required/);
+});
+
+test("rejects oversized task descriptions before provider invocation", async () => {
+  let called = false;
+  await assert.rejects(
+    runTask({ task: "x".repeat(5001), allowPaidCall: true, client: { createMessage: async () => { called = true; } } }),
+    /limited to 5000 characters/,
+  );
+  assert.equal(called, false);
+});
+
+test("rejects an unknown department before provider invocation", async () => {
+  let called = false;
+  await assert.rejects(
+    runTask({ task: "Teste", requestedDepartment: "sales", allowPaidCall: true, client: { createMessage: async () => { called = true; } } }),
+    /not one of the eight official departments/,
+  );
+  assert.equal(called, false);
+});
