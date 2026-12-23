@@ -71,3 +71,13 @@ test("rejects unknown departments", () => {
   const r = createConnectorRegistry({ handlers: makeHandlers() });
   assert.throws(() => r.listTools("sales"), /Unknown department/);
 });
+
+test("publishes strict nested JSON schemas for coordinates and Supabase columns", () => {
+  const registry = createConnectorRegistry({ handlers: makeHandlers(), supabaseTables: { safe_table: ["id"] } });
+  const route = registry.listTools("travel").find((tool) => tool.name === "osm_route");
+  assert.deepEqual(route.input_schema.properties.start.required, ["lat", "lon"]);
+  assert.equal(route.input_schema.properties.start.additionalProperties, false);
+  assert.equal(route.input_schema.properties.start.properties.lat.minimum, -90);
+  const supabase = registry.listTools("engineering").find((tool) => tool.name === "supabase_read_table");
+  assert.equal(supabase.input_schema.properties.columns.items.pattern, "^[a-zA-Z_][a-zA-Z0-9_]{0,62}$");
+});
