@@ -67,3 +67,18 @@ test("documents conservative provider defaults", () => {
   assert.equal(anthropicDefaults.model, "claude-sonnet-5-6");
   assert.equal(anthropicDefaults.maxOutputTokens, 2048);
 });
+
+test("rejects unsupported message roles and non-text content", async () => {
+  const client = createAnthropicClient({ apiKey: "test-key", allowPaidCalls: true, fetchImpl: async () => { throw new Error("network must not run"); } });
+  await assert.rejects(client.createMessage({ messages: [{ role: "system", content: "not allowed" }] }), /user\/assistant roles/);
+  await assert.rejects(client.createMessage({ messages: [{ role: "user", content: [{ type: "text", text: "not allowed" }] }] }), /user\/assistant roles/);
+});
+
+test("rejects excessive input before contacting Anthropic", async () => {
+  const client = createAnthropicClient({ apiKey: "test-key", allowPaidCalls: true, fetchImpl: async () => { throw new Error("network must not run"); } });
+  await assert.rejects(client.createMessage({ messages: [{ role: "user", content: "x".repeat(20001) }] }), /limited to 20000 characters/);
+});
+
+test("rejects invalid request timeout bounds", () => {
+  assert.throws(() => createAnthropicClient({ timeoutMs: 500 }), /between 1000 and 120000/);
+});
