@@ -178,7 +178,7 @@ export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACT
   }, null, 2);
 }
 
-export async function runCli(args = process.argv.slice(2), { environment = process.env, client } = {}) {
+export async function runCli(args = process.argv.slice(2), { environment = process.env, client, signal } = {}) {
   const task = readArgument("--task", args);
   const requestedDepartment = readArgument("--department", args);
   const cliApproval = args.includes("--allow-paid-call");
@@ -193,17 +193,32 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
       allowPaidCall,
       environment,
       client,
+      signal,
       ...(maxDepartmentsValue === undefined ? {} : { maxDepartments: Number(maxDepartmentsValue) }),
       ...(maxModelCallsValue === undefined ? {} : { maxModelCalls: Number(maxModelCallsValue) }),
     });
   }
-  return runTask({ task, requestedDepartment, allowPaidCall, environment, client });
+  return runTask({ task, requestedDepartment, allowPaidCall, environment, client, signal });
 }
 
 export async function main(args = process.argv.slice(2), options = {}) {
-  const result = await runCli(args, options);
-  process.stdout.write(`${formatCliOutput(result)}\n`);
-  return result;
+  const controller = new AbortController();
+  const onProcessSignal = () => controller.abort(new Error("Execution interrupted by the runner."));
+  const useProcessSignals = !options.signal;
+  if (useProcessSignals) {
+    process.once("SIGINT", onProcessSignal);
+    process.once("SIGTERM", onProcessSignal);
+  }
+  try {
+    const result = await runCli(args, { ...options, signal: options.signal ?? controller.signal });
+    process.stdout.write(`${formatCliOutput(result)}\n`);
+    return result;
+  } finally {
+    if (useProcessSignals) {
+      process.removeListener("SIGINT", onProcessSignal);
+      process.removeListener("SIGTERM", onProcessSignal);
+    }
+  }
 }
 
 if (import.meta.url === new URL(process.argv[1], "file:").href) {
