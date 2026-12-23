@@ -95,3 +95,26 @@ test("publishes strict nested JSON schemas for coordinates and Supabase columns"
   const supabase = registry.listTools("engineering").find((tool) => tool.name === "supabase_read_table");
   assert.equal(supabase.input_schema.properties.columns.items.pattern, "^[a-zA-Z_][a-zA-Z0-9_]{0,62}$");
 });
+
+test("propagates caller cancellation into a connector handler and settles immediately", async () => {
+  const controller = new AbortController();
+  let handlerSignal;
+  const registry = createConnectorRegistry({
+    timeoutMs: 10_000,
+    handlers: makeHandlers({
+      openstreetmap: {
+        osm_geocode: (_input, context) => {
+          handlerSignal = context.signal;
+          return new Promise((_, reject) => {
+            context.signal.addEventListener("abort", () => reject(context.signal.reason), { once: true });
+          });
+        },
+      },
+    }),
+  });
+  const pending = registry.execute("osm_geocode", { query: "Guarulhos" }, "travel", { signal: controller.signal });
+  await new Promise((resolve) => setImmediate(resolve));
+  controller.abort(new Error("Workflow cancelled."));
+  await assert.rejects(pending, /Workflow cancelled/);
+  assert.equal(handlerSignal.aborted, true);
+});
