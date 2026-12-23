@@ -737,3 +737,37 @@ test("CLI refuses autonomous workflow when the command-line approval flag is abs
   assert.equal(result.status, "approval_required");
   assert.equal(calls, 0);
 });
+
+test("returns cancelled without calling the model when runTask receives an aborted signal", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let calls = 0;
+  const result = await runTask({
+    task: "Corrigir um bug no site",
+    requestedDepartment: "engineering",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    signal: controller.signal,
+    client: { createMessage: async () => { calls += 1; return { text: "unexpected" }; } },
+  });
+  assert.equal(result.status, "cancelled");
+  assert.equal(calls, 0);
+});
+
+test("passes workflow cancellation signal into each department task", async () => {
+  const controller = new AbortController();
+  let receivedSignal;
+  const result = await runWorkflow({
+    tasks: [{ department: "research", task: "Pesquisar mercado" }],
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    signal: controller.signal,
+    client: { createMessage: async ({ signal }) => {
+      receivedSignal = signal;
+      controller.abort();
+      return { text: "cancelled", model: "mock" };
+    } },
+  });
+  assert.equal(receivedSignal, controller.signal);
+  assert.equal(result.status, "cancelled");
+});
