@@ -1,6 +1,8 @@
 import { createAnthropicClient } from "./anthropic.mjs";
 import { getDepartmentInstruction, routeDepartment } from "./departments.mjs";
 import { runAgentLoop } from "./agent-loop.mjs";
+import { createGitHubReadClient } from "./github.mjs";
+import { createToolRegistry } from "./tool-registry.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -36,11 +38,14 @@ export async function runTask({
   }
 
   const modelClient = client || createAnthropicClient({ allowPaidCalls: true });
+  const activeToolRegistry = toolRegistry || (environment.GITHUB_TOKEN && environment.GITHUB_REPOSITORY
+    ? createToolRegistry({ githubReadClient: createGitHubReadClient({ token: environment.GITHUB_TOKEN, repository: environment.GITHUB_REPOSITORY }) })
+    : undefined);
   const system = `${SYSTEM_PROMPT}\n\n${getDepartmentInstruction(routing.department)}`;
-  const response = toolRegistry
+  const response = activeToolRegistry
     ? await runAgentLoop({
       client: modelClient,
-      toolRegistry,
+      toolRegistry: activeToolRegistry,
       system,
       task: `Departamento: ${routing.department}\nTarefa: ${task.trim()}`,
     })
