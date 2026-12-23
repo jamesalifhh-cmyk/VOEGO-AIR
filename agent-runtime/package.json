@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "check": "node --check src/policy.mjs && node --check src/policy.test.mjs && node --check src/anthropic.mjs && node --check src/anthropic.test.mjs && node --check src/departments.mjs && node --check src/departments.test.mjs && node --check src/runner.mjs && node --check src/runner.test.mjs && node --check src/github.mjs && node --check src/github.test.mjs && node --check src/github-write.mjs && node --check src/github-write.test.mjs && node --check src/tool-registry.mjs && node --check src/tool-registry.test.mjs && node --check src/agent-loop.mjs && node --check src/agent-loop.test.mjs",
+    "check": "node --check src/policy.mjs && node --check src/policy.test.mjs && node --check src/anthropic.mjs && node --check src/anthropic.test.mjs && node --check src/departments.mjs && node --check src/departments.test.mjs && node --check src/runner.mjs && node --check src/runner.test.mjs && node --check src/github.mjs && node --check src/github.test.mjs && node --check src/github-write.mjs && node --check src/github-write.test.mjs && node --check src/tool-registry.mjs && node --check src/tool-registry.test.mjs && node --check src/agent-loop.mjs && node --check src/agent-loop.test.mjs && node --check src/connector-catalog.mjs && node --check src/connector-catalog.test.mjs",
     "test": "node --test"
   }
 }
