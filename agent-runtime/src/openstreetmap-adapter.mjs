@@ -1,6 +1,7 @@
 const DEFAULT_MIN_INTERVAL_MS = 1_000;
 const DEFAULT_CACHE_TTL_MS = 5 * 60_000;
 const MAX_GEOCODE_RESULTS = 5;
+const MAX_RESPONSE_BYTES = 64 * 1024;
 
 function validateEndpoint(value, name) {
   let url;
@@ -47,7 +48,12 @@ async function readJson(response, provider) {
     const status = response?.status ?? "unknown";
     throw new Error(`${provider} request failed (HTTP ${status}).`);
   }
-  try { return await response.json(); } catch { throw new Error(`${provider} returned invalid JSON.`); }
+  const declaredLength = Number(response.headers?.get("content-length") ?? 0);
+  if (declaredLength > MAX_RESPONSE_BYTES) throw new RangeError(`${provider} response exceeds the 64 KiB limit.`);
+  let body;
+  try { body = await response.text(); } catch { throw new Error(`${provider} response could not be read.`); }
+  if (Buffer.byteLength(body, "utf8") > MAX_RESPONSE_BYTES) throw new RangeError(`${provider} response exceeds the 64 KiB limit.`);
+  try { return JSON.parse(body); } catch { throw new Error(`${provider} returned invalid JSON.`); }
 }
 
 export function createOpenStreetMapHandlers({
