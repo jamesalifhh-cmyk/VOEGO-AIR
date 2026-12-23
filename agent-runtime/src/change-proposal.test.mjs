@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { reviewChangeProposal } from "./change-proposal.mjs";
+
+test("reviews bounded engineering proposals without performing writes", () => {
+  const result = reviewChangeProposal({
+    title: "Add cancellation coverage",
+    summary: "Add a safe test for request cancellation.",
+    changes: [
+      { path: "agent-runtime/src/example.mjs", content: "export const example = true;\n" },
+      { path: "agent-runtime/src/example.test.mjs", content: "import test from 'node:test';\ntest('example', () => {});\n" },
+    ],
+  });
+  assert.equal(result.status, "review_required");
+  assert.equal(result.fileCount, 2);
+  assert.equal(result.writesPerformed, false);
+  assert.equal(result.approvalRequiredForWrites, true);
+  assert.deepEqual(result.files.map((file) => file.path), [
+    "agent-runtime/src/example.mjs",
+    "agent-runtime/src/example.test.mjs",
+  ]);
+  assert.equal(JSON.stringify(result).includes("export const example"), false);
+});
+
+test("rejects paths outside the Agent source and documentation folders", () => {
+  for (const path of [
+    ".github/workflows/agent-task.yml",
+    "agent-runtime/README.md",
+    "agent-runtime/src/../outside.mjs",
+    "agent-runtime/src\\outside.mjs",
+    "agent-runtime/docs/run.sh",
+    "agent-runtime/src/secrets.json",
+  ]) {
+    assert.throws(() => reviewChangeProposal({
+      title: "Invalid path proposal",
+      summary: "This must be rejected.",
+      changes: [{ path, content: "safe text" }],
+    }), /normalized/);
+  }
+});
+
+test("rejects duplicate paths, oversized proposals and unknown file fields", () => {
+  const base = { title: "Validate proposal bounds", summary: "Test strict input validation." };
+  assert.throws(() => reviewChangeProposal({ ...base, changes: [
+    { path: "agent-runtime/src/a.mjs", content: "a" },
+    { path: "agent-runtime/src/a.mjs", content: "b" },
+  ] }), /duplicate/);
+  assert.throws(() => reviewChangeProposal({ ...base, changes: [
+    { path: "agent-runtime/src/a.mjs", content: "a", executable: true },
+  ] }), /only path and content/);
+  assert.throws(() => reviewChangeProposal({ ...base, changes: [
+    { path: "agent-runtime/src/a.mjs", content: "x".repeat(32 * 1024 + 1) },
+  ] }), /32 KiB/);
+  assert.throws(() => reviewChangeProposal({ ...base, changes: Array.from({ length: 7 }, (_, i) => ({
+    path: `agent-runtime/src/file${i}.mjs`, content: "x",
+  })) }), /between 1 and 6/);
+});
+
+test("rejects common credentials without echoing proposed content", () => {
+  const secret = "sk-ant-abcdefghijklmnopqrstuvwxyz0123456789";
+  assert.throws(() => reviewChangeProposal({
+    title: "Leaked key",
+    summary: "Must never expose the secret.",
+    changes: [{ path: "agent-runtime/src/config.mjs", content: `export const key = "${secret}";` }],
+  }), /credential detected/);
+});
+
+test("requires matching tests for source changes and flags risky code for review", () => {
+  const result = reviewChangeProposal({
+    title: "Review risky source change",
+    summary: "This proposal includes a risky operation and no test.",
+    changes: [{ path: "agent-runtime/src/runtime.mjs", content: "export const run = () => eval('1 + 1');\n" }],
+  });
+  assert.equal(result.status, "review_required");
+  assert.equal(result.writesPerformed, false);
+  assert.equal(result.warnings.length, 2);
+  assert.match(result.warnings.join(" "), /sem teste correspondente/);
+  assert.match(result.warnings.join(" "), /execução dinâmica/);
+});
