@@ -1,0 +1,120 @@
+name: Agent manual task
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Tarefa que o Agent deve executar"
+        required: true
+        type: string
+      department:
+        description: "Departamento (ignorado no modo multiárea)"
+        required: true
+        default: auto
+        type: choice
+        options:
+          - auto
+          - engineering
+          - finance
+          - marketing
+          - customer_support
+          - travel
+          - legal
+          - operations
+          - research
+      autonomous_workflow:
+        description: "Planejar e executar uma tarefa entre departamentos"
+        required: true
+        default: false
+        type: boolean
+      approve_paid_call:
+        description: "AUTORIZO chamadas pagas ao provedor de IA nesta execução"
+        required: true
+        default: false
+        type: boolean
+      max_departments:
+        description: "Máximo de departamentos no fluxo multiárea"
+        required: true
+        default: "4"
+        type: choice
+        options: ["1", "2", "3", "4", "5", "6", "7", "8"]
+      max_model_calls:
+        description: "Orçamento global de chamadas de modelo"
+        required: true
+        default: "12"
+        type: choice
+        options: ["2", "4", "8", "12", "16", "24", "33"]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: agent-manual-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  execute:
+    name: Execute approved Agent task
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: agent-runtime
+    env:
+      AGENT_TASK: ${{ inputs.task }}
+      AGENT_DEPARTMENT: ${{ inputs.department }}
+      AGENT_AUTONOMOUS: ${{ inputs.autonomous_workflow }}
+      AGENT_APPROVE_PAID_CALL: ${{ inputs.approve_paid_call }}
+      AGENT_MAX_DEPARTMENTS: ${{ inputs.max_departments }}
+      AGENT_MAX_MODEL_CALLS: ${{ inputs.max_model_calls }}
+      VOEGO_AGENT_ALLOW_PAID_CALLS: ${{ inputs.approve_paid_call && 'true' || 'false' }}
+      ANTHROPIC_API_KEY: ${{ inputs.approve_paid_call && secrets.ANTHROPIC_API_KEY || '' }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      VOEGO_OSM_NOMINATIM_URL: ${{ secrets.VOEGO_OSM_NOMINATIM_URL }}
+      VOEGO_OSM_ROUTING_URL: ${{ secrets.VOEGO_OSM_ROUTING_URL }}
+      VOEGO_OSM_USER_AGENT: ${{ secrets.VOEGO_OSM_USER_AGENT }}
+      VOEGO_SUPABASE_URL: ${{ secrets.VOEGO_SUPABASE_URL }}
+      VOEGO_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VOEGO_SUPABASE_PUBLISHABLE_KEY }}
+      VOEGO_SUPABASE_READONLY_JWT: ${{ secrets.VOEGO_SUPABASE_READONLY_JWT }}
+      VOEGO_SUPABASE_READONLY_USER_ID: ${{ secrets.VOEGO_SUPABASE_READONLY_USER_ID }}
+      VOEGO_SUPABASE_TABLES_JSON: ${{ secrets.VOEGO_SUPABASE_TABLES_JSON }}
+      VOEGO_OPENSEO_BRIDGE_URL: ${{ secrets.VOEGO_OPENSEO_BRIDGE_URL }}
+      VOEGO_OPENSEO_BRIDGE_TOKEN: ${{ secrets.VOEGO_OPENSEO_BRIDGE_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Validate runtime before execution
+        run: |
+          npm test
+          npm run check
+
+      - name: Verify paid-call prerequisites
+        if: inputs.approve_paid_call
+        run: |
+          if [[ -z "${ANTHROPIC_API_KEY}" ]]; then
+            echo "::error::A chamada paga foi autorizada, mas o secret ANTHROPIC_API_KEY não está configurado."
+            exit 1
+          fi
+
+      - name: Execute task
+        run: |
+          set -euo pipefail
+          args=(--task "${AGENT_TASK}")
+          if [[ "${AGENT_APPROVE_PAID_CALL}" == "true" ]]; then
+            args+=(--allow-paid-call)
+          fi
+          if [[ "${AGENT_AUTONOMOUS}" == "true" ]]; then
+            args+=(--autonomous-workflow --max-departments "${AGENT_MAX_DEPARTMENTS}" --max-model-calls "${AGENT_MAX_MODEL_CALLS}")
+          elif [[ "${AGENT_DEPARTMENT}" != "auto" ]]; then
+            args+=(--department "${AGENT_DEPARTMENT}")
+          fi
+          node src/runner.mjs "${args[@]}"
