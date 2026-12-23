@@ -27,7 +27,6 @@ Required runtime secret when API execution is enabled:
 Optional non-secret configuration:
 
 - `VOEGO_AGENT_MODEL`
-- `VOEGO_AGENT_MAX_TURNS`
 - `VOEGO_AGENT_MAX_OUTPUT_TOKENS`
 
 Do not configure the secret until the user has funded the Anthropic account and explicitly approved a controlled API test. Never put credentials in Git, GitHub Pages, logs, artifacts, issues, or pull requests.
