@@ -86,5 +86,5 @@ test("normalizes undefined tool results to bounded JSON null", async () => {
   const registry = createToolRegistry({ githubReadClient: createMockClient({ getRepository: async () => undefined }) });
   const result = await registry.execute("github_get_repository");
   assert.equal(result.status, "success");
-  assert.equal(result.data, undefined);
+  assert.equal(result.data, null);
 });
