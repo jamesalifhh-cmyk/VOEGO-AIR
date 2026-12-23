@@ -86,28 +86,28 @@ export function createToolRegistry({ githubReadClient, allowedTools } = {}) {
   const allowedSet = new Set(allowedNames);
 
   const handlers = Object.freeze({
-    github_get_repository: async (input) => {
+    github_get_repository: async (input, context) => {
       rejectUnknownKeys(input, []);
       if (typeof githubReadClient.getRepository !== "function") throw new Error("GitHub repository read capability is unavailable.");
-      return githubReadClient.getRepository();
+      return githubReadClient.getRepository(context);
     },
-    github_list_open_pull_requests: async (input) => {
+    github_list_open_pull_requests: async (input, context) => {
       rejectUnknownKeys(input, ["perPage"]);
       if (typeof githubReadClient.listOpenPullRequests !== "function") throw new Error("GitHub pull-request read capability is unavailable.");
-      return githubReadClient.listOpenPullRequests({ perPage: validatePerPage(input) });
+      return githubReadClient.listOpenPullRequests({ perPage: validatePerPage(input), signal: context.signal });
     },
-    github_list_open_issues: async (input) => {
+    github_list_open_issues: async (input, context) => {
       rejectUnknownKeys(input, ["perPage"]);
       if (typeof githubReadClient.listOpenIssues !== "function") throw new Error("GitHub issue read capability is unavailable.");
-      return githubReadClient.listOpenIssues({ perPage: validatePerPage(input) });
+      return githubReadClient.listOpenIssues({ perPage: validatePerPage(input), signal: context.signal });
     },
-    github_get_issue: async (input) => {
+    github_get_issue: async (input, context) => {
       rejectUnknownKeys(input, ["issueNumber"]);
       if (!Number.isInteger(input.issueNumber) || input.issueNumber < 1) {
         throw new RangeError("issueNumber must be a positive integer.");
       }
       if (typeof githubReadClient.getIssue !== "function") throw new Error("GitHub issue read capability is unavailable.");
-      return boundIssue(await githubReadClient.getIssue(input.issueNumber));
+      return boundIssue(await githubReadClient.getIssue(input.issueNumber, context));
     },
   });
 
@@ -120,14 +120,15 @@ export function createToolRegistry({ githubReadClient, allowedTools } = {}) {
       }));
     },
 
-    async execute(name, rawInput = {}) {
+    async execute(name, rawInput = {}, context = {}) {
       if (typeof name !== "string" || !allowedSet.has(name) || !Object.hasOwn(handlers, name)) {
         throw new Error("Unknown tool; execution denied by default.");
       }
       const definition = TOOL_DEFINITIONS.find((tool) => tool.name === name);
       assertActionAllowed(definition.action);
       const input = validateObject(rawInput);
-      const result = await handlers[name](input);
+      if (context.signal?.aborted) throw context.signal.reason ?? new Error("Operation aborted.");
+      const result = await handlers[name](input, context);
       const serialized = JSON.stringify(result) ?? "null";
       if (serialized.length > 20_000) {
         throw new RangeError("Tool output exceeds the 20000-character context limit.");
