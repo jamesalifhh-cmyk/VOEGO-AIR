@@ -19,8 +19,8 @@ test("exposes the registered GitHub read tools and proposal-review capability", 
     "github_get_repository",
     "github_list_open_pull_requests",
     "github_list_open_issues",
-    "github_get_issue",
     "github_review_change_proposal",
+    "github_get_issue",
   ]);
   assert.ok(tools.every((tool) => tool.input_schema.additionalProperties === false));
 });
