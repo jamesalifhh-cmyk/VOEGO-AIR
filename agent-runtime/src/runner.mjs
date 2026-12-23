@@ -206,7 +206,7 @@ export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACT
     if (auditUsage) audit.usage = auditUsage;
     for (const key of ["startedAt", "finishedAt"]) {
       const value = result.audit[key];
-      if (typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}T/.test(value)) audit[key] = value;
+      if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)) audit[key] = value;
     }
     if (Object.keys(audit).length) safeMetadata.audit = audit;
   }
