@@ -1,6 +1,6 @@
 # External connector adapter boundary
 
-This module defines a catalog and adapter boundary, not live credentials or active external connections.
+This module defines explicit, server-side adapters. It does not inherit ChatGPT MCP credentials or activate services without operator configuration.
 
 ## Supported read-only capabilities
 
@@ -10,9 +10,21 @@ This module defines a catalog and adapter boundary, not live credentials or acti
 | OpenSEO | Configured site overview and keyword research | Engineering, Marketing, Operations, Research (overview); Marketing, Operations, Research (keywords) |
 | Supabase | List operator-allowlisted tables and read operator-allowlisted columns | Engineering, Operations |
 
+## OpenStreetMap adapter
+
+`src/openstreetmap-adapter.mjs` provides HTTP adapters for a Nominatim-compatible geocoder and an OSRM-compatible routing service. Both endpoints and a descriptive User-Agent are mandatory; no public demo endpoint is selected automatically.
+
+Configure these server-side environment variables only after selecting services whose terms, quotas and operational reliability have been reviewed:
+
+- `VOEGO_OSM_NOMINATIM_URL`: HTTPS URL for the Nominatim-compatible search endpoint (for example, the provider's `/search` endpoint).
+- `VOEGO_OSM_ROUTING_URL`: HTTPS base URL for the OSRM-compatible routing API.
+- `VOEGO_OSM_USER_AGENT`: application name/version and a monitored contact address.
+
+The adapter adds a bounded geocoding query, caches successful geocoding responses for five minutes, limits requests to one per second by default, validates provider responses, forwards AbortSignal cancellation, and returns only normalized place candidates or route distance/duration. It does not expose raw route geometry. The request interval and cache TTL can be overridden through the adapter factory for controlled deployments and tests. Public Nominatim usage policies and public routing demo capacity must be reviewed before use; do not treat demo endpoints as production infrastructure.
+
 ## Security model
 
-- No connector handler is created automatically. Only explicitly injected server-side handlers become available.
+- OpenStreetMap is enabled only when all three explicit environment settings are present; OpenSEO and Supabase require injected server-side handlers.
 - Fixed schemas reject extra input properties and bound inputs.
 - Department access is deny-by-default.
 - Results have sensitive object keys redacted and are capped at 4,000 characters.
@@ -23,8 +35,8 @@ This module defines a catalog and adapter boundary, not live credentials or acti
 
 ## Integration status
 
-The catalog is integrated into runner.mjs through the composite tool registry. When the operator injects server-side connector handlers, the selected department receives only its allowlisted connector tools alongside any permitted GitHub read tools. Without injected handlers, connector tools remain absent. The current tests use mock handlers only; no live network request, API billing, Supabase query, SEO query, or map route was executed.
+The OpenStreetMap HTTP adapter is integrated into `runner.mjs`; when the three OSM settings are present, its tools are combined with injected connector handlers and exposed only to allowlisted departments. Without those settings, OSM remains disabled. OpenSEO and Supabase still require explicit server-side handler injection and operator-defined Supabase table/column allowlists. CI uses mocked fetch implementations only; no live network request, API billing, Supabase query, or SEO query is executed.
 
 ## Local validation
 
-Run npm test and npm run check from agent-runtime.
+Run `npm test` and `npm run check` from `agent-runtime`.
