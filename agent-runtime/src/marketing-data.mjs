@@ -1,0 +1,111 @@
+const PROVIDERS = new Set(["meta_ads", "google_ads", "manual_import"]);
+const METRIC_FIELDS = Object.freeze([
+  "spend", "impressions", "clicks", "conversions", "conversionValue",
+  "grossRevenue", "refunds", "upsellRevenue", "downsellRevenue", "variableCosts",
+]);
+const ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
+const CURRENCY_PATTERN = /^[A-Z]{3}$/;
+
+function requiredText(value, field, max = 256) {
+  if (typeof value !== "string" || !value.trim() || value.length > max) {
+    throw new TypeError(`${field} must contain 1–${max} characters.`);
+  }
+  return value.trim();
+}
+
+function validDate(value, field) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)?$/.test(value) || !Number.isFinite(Date.parse(value))) {
+    throw new TypeError(`${field} must be an ISO date or UTC timestamp.`);
+  }
+  return value;
+}
+
+function validateTimezone(value) {
+  const timezone = requiredText(value, "accountTimezone", 80);
+  try { new Intl.DateTimeFormat("en-US", { timeZone: timezone }); } catch {
+    throw new TypeError("accountTimezone must be a valid IANA timezone.");
+  }
+  return timezone;
+}
+
+function normalizeMetrics(metrics) {
+  if (!metrics || typeof metrics !== "object" || Array.isArray(metrics)) throw new TypeError("metrics must be an object.");
+  if (Object.keys(metrics).some((key) => !METRIC_FIELDS.includes(key))) throw new TypeError("Unsupported campaign metric field.");
+  return Object.freeze(Object.fromEntries(METRIC_FIELDS.map((field) => {
+    const value = metrics[field] ?? null;
+    if (value !== null && (typeof value !== "number" || !Number.isFinite(value) || value < 0)) {
+      throw new TypeError(`metrics.${field} must be null or a finite non-negative number.`);
+    }
+    return [field, value];
+  })));
+}
+
+export function normalizeCampaignSnapshot(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Campaign snapshot must be an object.");
+  const allowed = new Set([
+    "provider", "accountId", "campaignId", "campaignName", "periodStart", "periodEnd",
+    "accountTimezone", "currency", "retrievedAt", "attributionWindow", "sourceApiVersion",
+    "paginationComplete", "metrics",
+  ]);
+  if (Object.keys(input).some((key) => !allowed.has(key))) throw new TypeError("Unsupported campaign snapshot field.");
+  if (!PROVIDERS.has(input.provider)) throw new RangeError("Unsupported advertising data provider.");
+  const accountId = requiredText(input.accountId, "accountId", 128);
+  const campaignId = requiredText(input.campaignId, "campaignId", 128);
+  if (!ID_PATTERN.test(accountId) || !ID_PATTERN.test(campaignId)) throw new TypeError("Account and campaign identifiers contain unsupported characters.");
+  const periodStart = validDate(input.periodStart, "periodStart");
+  const periodEnd = validDate(input.periodEnd, "periodEnd");
+  if (Date.parse(periodStart) > Date.parse(periodEnd)) throw new RangeError("periodStart must not be after periodEnd.");
+  const currency = requiredText(input.currency, "currency", 3);
+  if (!CURRENCY_PATTERN.test(currency)) throw new TypeError("currency must be a three-letter uppercase code.");
+  if (typeof input.paginationComplete !== "boolean") throw new TypeError("paginationComplete must be a boolean.");
+  return Object.freeze({
+    provider: input.provider,
+    accountId,
+    campaignId,
+    campaignName: requiredText(input.campaignName, "campaignName"),
+    periodStart,
+    periodEnd,
+    accountTimezone: validateTimezone(input.accountTimezone),
+    currency,
+    retrievedAt: validDate(input.retrievedAt, "retrievedAt"),
+    attributionWindow: input.attributionWindow === undefined ? null : requiredText(input.attributionWindow, "attributionWindow", 80),
+    sourceApiVersion: input.sourceApiVersion === undefined ? null : requiredText(input.sourceApiVersion, "sourceApiVersion", 80),
+    paginationComplete: input.paginationComplete,
+    metrics: normalizeMetrics(input.metrics),
+  });
+}
+
+export function aggregateCampaignSnapshots(snapshots) {
+  if (!Array.isArray(snapshots) || snapshots.length < 1 || snapshots.length > 500) {
+    throw new RangeError("Provide between 1 and 500 campaign snapshots.");
+  }
+  const normalized = snapshots.map(normalizeCampaignSnapshot);
+  const first = normalized[0];
+  const sameScope = normalized.every((item) =>
+    item.provider === first.provider &&
+    item.accountId === first.accountId &&
+    item.periodStart === first.periodStart &&
+    item.periodEnd === first.periodEnd &&
+    item.accountTimezone === first.accountTimezone &&
+    item.currency === first.currency &&
+    item.attributionWindow === first.attributionWindow
+  );
+  if (!sameScope) throw new RangeError("Snapshots must share provider, account, period, timezone, currency and attribution window.");
+  const metrics = Object.fromEntries(METRIC_FIELDS.map((field) => {
+    const values = normalized.map((item) => item.metrics[field]);
+    return [field, values.some((value) => value === null) ? null : values.reduce((sum, value) => sum + value, 0)];
+  }));
+  return Object.freeze({
+    provider: first.provider,
+    accountId: first.accountId,
+    periodStart: first.periodStart,
+    periodEnd: first.periodEnd,
+    accountTimezone: first.accountTimezone,
+    currency: first.currency,
+    attributionWindow: first.attributionWindow,
+    campaignCount: normalized.length,
+    paginationComplete: normalized.every((item) => item.paginationComplete),
+    metrics: Object.freeze(metrics),
+    retrievedAt: normalized.reduce((latest, item) => Date.parse(item.retrievedAt) > Date.parse(latest) ? item.retrievedAt : latest, first.retrievedAt),
+  });
+}
