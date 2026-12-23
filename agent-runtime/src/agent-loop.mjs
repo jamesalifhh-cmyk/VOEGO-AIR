@@ -3,7 +3,7 @@ const MAX_TOOL_CALLS = 4;
 const MAX_TOOL_RESULT_CHARACTERS = 4_000;
 
 function safeToolResult(value) {
-  const serialized = JSON.stringify(value);
+  const serialized = JSON.stringify(value) ?? "null";
   if (serialized.length > MAX_TOOL_RESULT_CHARACTERS) {
     throw new RangeError("Tool result exceeds the 4000-character limit.");
   }
