@@ -36,7 +36,7 @@ Do not configure the secret until the user has funded the Anthropic account and 
 
 - Read-only planning is the default.
 - No scheduled AI calls are enabled in this foundation.
-- No workflow is enabled to execute automatically. The validation workflow is manual-only and performs no AI call.
+- The validation workflow runs on pushes to this development branch and can also be started manually. It only runs tests and local routing; it never calls an AI provider.
 - No merge, production deployment, billing change, domain change, or destructive database operation is permitted.
 - Creating branches or pull requests must be behind a separate explicit runtime approval flag.
 - Any action with financial, legal, customer-facing, production, or irreversible impact requires human approval.
