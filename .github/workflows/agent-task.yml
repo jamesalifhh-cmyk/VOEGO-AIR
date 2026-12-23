@@ -56,6 +56,8 @@ concurrency:
 
 jobs:
   execute:
+    # Secrets are released only from the trusted default branch, never from a PR branch.
+    if: github.ref == 'refs/heads/main'
     name: Execute approved Agent task
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -69,23 +71,13 @@ jobs:
       AGENT_APPROVE_PAID_CALL: ${{ inputs.approve_paid_call }}
       AGENT_MAX_DEPARTMENTS: ${{ inputs.max_departments }}
       AGENT_MAX_MODEL_CALLS: ${{ inputs.max_model_calls }}
-      VOEGO_AGENT_ALLOW_PAID_CALLS: ${{ inputs.approve_paid_call && 'true' || 'false' }}
-      ANTHROPIC_API_KEY: ${{ inputs.approve_paid_call && secrets.ANTHROPIC_API_KEY || '' }}
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GITHUB_REPOSITORY: ${{ github.repository }}
-      VOEGO_OSM_NOMINATIM_URL: ${{ secrets.VOEGO_OSM_NOMINATIM_URL }}
-      VOEGO_OSM_ROUTING_URL: ${{ secrets.VOEGO_OSM_ROUTING_URL }}
-      VOEGO_OSM_USER_AGENT: ${{ secrets.VOEGO_OSM_USER_AGENT }}
-      VOEGO_SUPABASE_URL: ${{ secrets.VOEGO_SUPABASE_URL }}
-      VOEGO_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VOEGO_SUPABASE_PUBLISHABLE_KEY }}
-      VOEGO_SUPABASE_READONLY_JWT: ${{ secrets.VOEGO_SUPABASE_READONLY_JWT }}
-      VOEGO_SUPABASE_READONLY_USER_ID: ${{ secrets.VOEGO_SUPABASE_READONLY_USER_ID }}
-      VOEGO_SUPABASE_TABLES_JSON: ${{ secrets.VOEGO_SUPABASE_TABLES_JSON }}
-      VOEGO_OPENSEO_BRIDGE_URL: ${{ secrets.VOEGO_OPENSEO_BRIDGE_URL }}
-      VOEGO_OPENSEO_BRIDGE_TOKEN: ${{ secrets.VOEGO_OPENSEO_BRIDGE_TOKEN }}
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "false"
     steps:
-      - name: Checkout repository
+      - name: Checkout trusted default branch
         uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
@@ -99,6 +91,8 @@ jobs:
 
       - name: Verify paid-call prerequisites
         if: inputs.approve_paid_call
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           if [[ -z "${ANTHROPIC_API_KEY}" ]]; then
             echo "::error::A chamada paga foi autorizada, mas o secret ANTHROPIC_API_KEY não está configurado."
@@ -106,6 +100,21 @@ jobs:
           fi
 
       - name: Execute task
+        env:
+          VOEGO_AGENT_ALLOW_PAID_CALL: ${{ inputs.approve_paid_call && 'true' || 'false' }}
+          ANTHROPIC_API_KEY: ${{ inputs.approve_paid_call && secrets.ANTHROPIC_API_KEY || '' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          VOEGO_OSM_NOMINATIM_URL: ${{ secrets.VOEGO_OSM_NOMINATIM_URL }}
+          VOEGO_OSM_ROUTING_URL: ${{ secrets.VOEGO_OSM_ROUTING_URL }}
+          VOEGO_OSM_USER_AGENT: ${{ secrets.VOEGO_OSM_USER_AGENT }}
+          VOEGO_SUPABASE_URL: ${{ secrets.VOEGO_SUPABASE_URL }}
+          VOEGO_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VOEGO_SUPABASE_PUBLISHABLE_KEY }}
+          VOEGO_SUPABASE_READONLY_JWT: ${{ secrets.VOEGO_SUPABASE_READONLY_JWT }}
+          VOEGO_SUPABASE_READONLY_USER_ID: ${{ secrets.VOEGO_SUPABASE_READONLY_USER_ID }}
+          VOEGO_SUPABASE_TABLES_JSON: ${{ secrets.VOEGO_SUPABASE_TABLES_JSON }}
+          VOEGO_OPENSEO_BRIDGE_URL: ${{ secrets.VOEGO_OPENSEO_BRIDGE_URL }}
+          VOEGO_OPENSEO_BRIDGE_TOKEN: ${{ secrets.VOEGO_OPENSEO_BRIDGE_TOKEN }}
         run: |
           set -euo pipefail
           args=(--task "${AGENT_TASK}")
