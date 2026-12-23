@@ -834,6 +834,6 @@ test("main writes a real line ending after its JSON CLI result", async () => {
   });
   const written = chunks.join("");
   assert.match(written, /\n$/);
-  assert.doesNotMatch(written, /\\\\n$/);
+  assert.equal(written.endsWith(String.fromCharCode(92) + "n"), false);
   assert.doesNotMatch(written, /Verificar saída do terminal/);
 });
