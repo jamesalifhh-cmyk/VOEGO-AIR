@@ -56,14 +56,22 @@ export function createGitHubChangeClient(options = {}) {
     token = process.env.GITHUB_TOKEN,
     repository = process.env.GITHUB_REPOSITORY,
     fetchImpl = globalThis.fetch,
+    timeoutMs = 10_000,
   } = options;
   const repo = validateRepository(repository);
   if (typeof token !== "string" || token.trim() === "") throw new Error("GITHUB_TOKEN is not configured.");
   if (typeof fetchImpl !== "function") throw new TypeError("A Fetch-compatible implementation is required.");
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 30_000) {
+    throw new RangeError("GitHub request timeout must be between 1000 and 30000 milliseconds.");
+  }
 
-  async function request(path, { method = "GET", body } = {}) {
+  async function request(path, { method = "GET", body, signal } = {}) {
+    if (signal !== undefined && !(signal instanceof AbortSignal)) throw new TypeError("signal must be an AbortSignal.");
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
     const response = await fetchImpl(`${API_BASE}/repos/${repo}${path}`, {
       method,
+      signal: requestSignal,
       headers: {
         accept: "application/vnd.github+json",
         authorization: `Bearer ${token}`,
@@ -81,19 +89,20 @@ export function createGitHubChangeClient(options = {}) {
   }
 
   return Object.freeze({
-    async createTaskBranch({ branch, baseBranch = "main", humanApproved = false } = {}) {
+    async createTaskBranch({ branch, baseBranch = "main", humanApproved = false, signal } = {}) {
       requireApproval(humanApproved);
       const safeBranch = validateBranchName(branch);
       if (baseBranch !== "main") throw new Error("Task branches must be created from main.");
-      const base = await request(`/git/ref/heads/${encodeURIComponent(baseBranch)}`);
+      const base = await request(`/git/ref/heads/${encodeURIComponent(baseBranch)}`, { signal });
       await request("/git/refs", {
         method: "POST",
         body: { ref: `refs/heads/${safeBranch}`, sha: base.object.sha },
+        signal,
       });
       return { branch: safeBranch, baseBranch, baseSha: base.object.sha };
     },
 
-    async writeAgentFile({ path, content, branch, message, humanApproved = false } = {}) {
+    async writeAgentFile({ path, content, branch, message, humanApproved = false, signal } = {}) {
       requireApproval(humanApproved);
       const safePath = validatePath(path);
       const safeBranch = validateBranchName(branch);
@@ -104,7 +113,7 @@ export function createGitHubChangeClient(options = {}) {
       const encodedPath = safePath.split("/").map(encodeURIComponent).join("/");
       let existingSha;
       try {
-        const existing = await request(`/contents/${encodedPath}?ref=${encodeURIComponent(safeBranch)}`);
+        const existing = await request(`/contents/${encodedPath}?ref=${encodeURIComponent(safeBranch)}`, { signal });
         existingSha = existing.sha;
       } catch (error) {
         if (error.status !== 404) throw error;
@@ -117,11 +126,12 @@ export function createGitHubChangeClient(options = {}) {
           branch: safeBranch,
           ...(existingSha ? { sha: existingSha } : {}),
         },
+        signal,
       });
       return { path: safePath, branch: safeBranch, commitSha: result.commit.sha };
     },
 
-    async openDraftPullRequest({ branch, title, body = "", humanApproved = false } = {}) {
+    async openDraftPullRequest({ branch, title, body = "", humanApproved = false, signal } = {}) {
       requireApproval(humanApproved);
       const safeBranch = validateBranchName(branch);
       if (typeof title !== "string" || title.trim().length < 8 || title.length > 120) {
@@ -133,6 +143,7 @@ export function createGitHubChangeClient(options = {}) {
       const result = await request("/pulls", {
         method: "POST",
         body: { title: title.trim(), head: safeBranch, base: "main", body, draft: true },
+        signal,
       });
       return { number: result.number, url: result.html_url, draft: result.draft === true, base: result.base.ref, head: result.head.ref };
     },
