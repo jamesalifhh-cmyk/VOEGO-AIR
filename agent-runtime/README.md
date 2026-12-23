@@ -36,7 +36,7 @@ Do not configure the secret until the user has funded the Anthropic account and 
 
 - Read-only planning is the default.
 - No scheduled AI calls are enabled in this foundation.
-- No workflow is enabled to execute automatically.
+- No workflow is enabled to execute automatically. The validation workflow is manual-only and performs no AI call.
 - No merge, production deployment, billing change, domain change, or destructive database operation is permitted.
 - Creating branches or pull requests must be behind a separate explicit runtime approval flag.
 - Any action with financial, legal, customer-facing, production, or irreversible impact requires human approval.
@@ -66,6 +66,10 @@ node src/runner.mjs --task "Analisar custos" --department finance
 Both commands return `approval_required` and confirm that no data was sent to Anthropic. The manual GitHub Actions validation workflow also runs tests and routing only; it has read-only repository permissions and no provider secret.
 
 A paid model call requires two independent opt-ins: the CLI flag `--allow-paid-call` and the environment variable `VOEGO_AGENT_ALLOW_PAID_CALLS=true`, plus a valid `ANTHROPIC_API_KEY`. Do not use these switches until the Anthropic account has credits and a controlled test is explicitly approved.
+
+## GitHub access layer
+
+`src/github.mjs` provides read-only repository, issue, and pull-request queries. It exposes no write method. The current validation workflow does not pass a GitHub token to the Agent or access repository data beyond checkout; the adapter is ready for a later, separately permissioned read-only runtime job.
 
 ## Status
 
