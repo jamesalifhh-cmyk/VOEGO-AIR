@@ -34,9 +34,23 @@ function boundedResult(value) {
   if (serialized === undefined || serialized.length > MAX_RESULT_CHARACTERS) throw new RangeError("Connector result exceeds the 4000-character limit.");
   return JSON.parse(serialized);
 }
-function withTimeout(promise, timeoutMs) {
+async function withTimeout(handler, input, timeoutMs) {
+  const controller = new AbortController();
   let timer;
-  return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("Connector request timed out.")), timeoutMs); })]).finally(() => clearTimeout(timer));
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort(new Error("Connector request timed out."));
+      reject(new Error("Connector request timed out."));
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([
+      Promise.resolve().then(() => handler(input, { timeoutMs, signal: controller.signal })),
+      timeout,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function createConnectorRegistry({ handlers = {}, supabaseTables = {}, timeoutMs = 8_000 } = {}) {
@@ -55,7 +69,7 @@ export function createConnectorRegistry({ handlers = {}, supabaseTables = {}, ti
       const handler = handlers[definition.connector]?.[name];
       if (typeof handler !== "function") throw new Error("Connector is not configured for this runtime.");
       definition.validate(input, config);
-      const result = await withTimeout(Promise.resolve().then(() => handler(input, { timeoutMs })), timeoutMs);
+      const result = await withTimeout(handler, input, timeoutMs);
       return Object.freeze({ status: "success", connector: definition.connector, data: boundedResult(result) });
     },
   });
