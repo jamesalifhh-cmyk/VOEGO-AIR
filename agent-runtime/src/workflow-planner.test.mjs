@@ -51,3 +51,30 @@ test("asks the model for a strict plan and returns only validated tasks", async 
 test("does not accept a planner without a model client", async () => {
   await assert.rejects(createDepartmentPlan({ task: "Planejar" }), /model client/);
 });
+
+test("passes cancellation signal to the planner provider call", async () => {
+  const controller = new AbortController();
+  let receivedSignal;
+  const result = await createDepartmentPlan({
+    task: "Planejar operação",
+    signal: controller.signal,
+    client: { createMessage: async ({ signal }) => {
+      receivedSignal = signal;
+      return { text: JSON.stringify({ tasks: [{ department: "operations", task: "Mapear processos" }] }) };
+    } },
+  });
+  assert.equal(receivedSignal, controller.signal);
+  assert.equal(result.tasks[0].department, "operations");
+});
+
+test("does not invoke the planner when cancellation already happened", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let calls = 0;
+  await assert.rejects(createDepartmentPlan({
+    task: "Planejar operação",
+    signal: controller.signal,
+    client: { createMessage: async () => { calls += 1; return { text: "{}" }; } },
+  }), /aborted/);
+  assert.equal(calls, 0);
+});
