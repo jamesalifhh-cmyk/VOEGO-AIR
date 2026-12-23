@@ -24,12 +24,12 @@ function validateCoordinates(value, name) {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== 2 || !Number.isFinite(value.lat) || !Number.isFinite(value.lon) || value.lat < -90 || value.lat > 90 || value.lon < -180 || value.lon > 180) throw new TypeError(`${name} must contain valid latitude and longitude coordinates.`);
 }
 const SECRET_VALUE_PATTERNS = [
-  /\\bBearer\\s+[A-Za-z0-9._~+\\/-]+=*/gi,
-  /\\bsk-ant-[A-Za-z0-9_-]{10,}/gi,
-  /\\bgh[pousr]_[A-Za-z0-9]{20,}/gi,
-  /\\bgithub_pat_[A-Za-z0-9_]{20,}/gi,
-  /\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b/g,
-  /\\b(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)\\s*[:=]\\s*["']?[^\\s,"'}]+/gi,
+  /\bBearer\s+[A-Za-z0-9._~+\/-]+=*/gi,
+  /\bsk-ant-[A-Za-z0-9_-]{10,}/gi,
+  /\bgh[pousr]_[A-Za-z0-9]{20,}/gi,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}/gi,
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
+  /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)\s*[:=]\s*["']?[^\s,"'}]+/gi,
 ];
 
 function redactSensitiveString(value) {
