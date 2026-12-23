@@ -73,3 +73,7 @@ Run `npm test` and `npm run check` from `agent-runtime`.
 ## Cancellation propagation
 
 The optional `AbortSignal` is propagated from the workflow into the planner/model request and every GitHub/connector handler. Cancelling a workflow aborts an in-flight Anthropic HTTP request and GitHub/connector fetch, settles the connector call immediately, prevents subsequent tool calls/departments, and reports `cancelled` rather than `failed`. Each connector still has its independent timeout as a safety backstop. Custom injected handlers must honor the provided `context.signal` to stop their underlying I/O.
+
+### Manual workflow approval boundary
+
+The GitHub Actions manual workflow has a separate `approve_external_connectors` input, defaulting to `false`. OpenStreetMap, Supabase and OpenSEO bridge secrets are injected into the execution step only when this separate approval is enabled. Approving a paid model call alone does not authorize external connector use. The read-only GitHub token is exposed only when the paid model-call approval is enabled, because no repository tool request can occur without an approved model run.
