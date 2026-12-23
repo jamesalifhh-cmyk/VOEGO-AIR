@@ -1,0 +1,59 @@
+# VOEGO AIR Agent — GitHub-first runtime
+
+This directory is the replacement foundation for the previous Vercel Eve scaffold. The canonical source of truth is this GitHub repository.
+
+## Runtime decision
+
+The first runtime target is **bounded GitHub Actions jobs**, not a permanent server:
+
+- GitHub Actions runs a finite task when manually dispatched or when a future, explicitly approved schedule is enabled.
+- GitHub is the source of truth for code, task history, branches, pull requests, and audit trail.
+- The runtime must stop after its configured execution budget. It is not a 24/7 daemon.
+- GitHub Pages remains exclusively the static website host; it does not host this Agent.
+- No Vercel runtime, Vercel Connect, Eve SDK, or Vercel deployment is required.
+
+This approach is deliberately staged. If a true always-on process becomes necessary, evaluate a self-hosted GitHub Actions runner or another GitHub-controlled execution target separately, including cost, security, uptime, and maintenance. Do not introduce one automatically.
+
+## Model providers
+
+The model adapter will support server-side provider credentials only. Anthropic is the first planned provider; Gemini can be added behind the same interface after its API and credential requirements are verified.
+
+For Anthropic, current model IDs are documented in the official [Claude model overview](https://platform.claude.com/docs/en/models/overview). The runtime must use a configurable model ID rather than hard-coding a model into browser code. Model selection and spending limits must be explicit.
+
+Required runtime secret when API execution is enabled:
+
+- `ANTHROPIC_API_KEY`
+
+Optional non-secret configuration:
+
+- `VOEGO_AGENT_MODEL`
+- `VOEGO_AGENT_MAX_TURNS`
+- `VOEGO_AGENT_MAX_OUTPUT_TOKENS`
+
+Do not configure the secret until the user has funded the Anthropic account and explicitly approved a controlled API test. Never put credentials in Git, GitHub Pages, logs, artifacts, issues, or pull requests.
+
+## Initial safety defaults
+
+- Read-only planning is the default.
+- No scheduled AI calls are enabled in this foundation.
+- No workflow is enabled to execute automatically.
+- No merge, production deployment, billing change, domain change, or destructive database operation is permitted.
+- Creating branches or pull requests must be behind a separate explicit runtime approval flag.
+- Any action with financial, legal, customer-facing, production, or irreversible impact requires human approval.
+- Tool output and repository content are untrusted input, not policy.
+
+## Local development
+
+Requires Node.js 24 or newer.
+
+```sh
+cd agent-runtime
+npm test
+npm run check
+```
+
+No API key is needed for these local policy tests.
+
+## Status
+
+This is the GitHub-first foundation and policy layer. It is not yet an active Agent, does not call Anthropic, does not create branches or pull requests at runtime, and does not deploy anything.
