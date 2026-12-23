@@ -905,3 +905,47 @@ test("GitHub Actions formatter allowlists metadata and strips arbitrary sensitiv
   assert.deepEqual(output.audit.usage, { input_tokens: 4 });
   assert.equal(output.audit.startedAt, "2026-12-23T10:00:00.000Z");
 });
+
+test("main attaches a configured model cost estimate to the execution audit", async () => {
+  const chunks = [];
+  const result = await main(["--task", "Calcular consumo", "--allow-paid-call"], {
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_MODEL_PRICING_JSON: JSON.stringify({
+        model: "mock-model",
+        rates: { input_tokens: 2, output_tokens: 8 },
+      }),
+    },
+    client: { createMessage: async () => ({
+      text: "Análise concluída.",
+      model: "mock-model",
+      usage: { input_tokens: 1_000_000, output_tokens: 250_000 },
+    }) },
+    stdout: { write: (chunk) => { chunks.push(String(chunk)); return true; } },
+    stderr: { write: () => true },
+  });
+  assert.equal(result.audit.estimatedCost.totalUsd, 4);
+  const output = JSON.parse(chunks.join("").trim());
+  assert.equal(output.audit.estimatedCost.totalUsd, 4);
+});
+
+test("main omits cost estimates when pricing configuration is malformed or mismatched", async () => {
+  for (const pricing of [
+    "{invalid-json",
+    JSON.stringify({ model: "different-model", rates: { input_tokens: 1 } }),
+    JSON.stringify({ model: "mock-model", rates: { input_tokens: -1 } }),
+  ]) {
+    const result = await main(["--task", "Calcular consumo", "--allow-paid-call"], {
+      environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_MODEL_PRICING_JSON: pricing },
+      client: { createMessage: async () => ({
+        text: "Análise concluída.",
+        model: "mock-model",
+        usage: { input_tokens: 100 },
+      }) },
+      stdout: { write: () => true },
+      stderr: { write: () => true },
+    });
+    assert.equal("estimatedCost" in result.audit, false);
+    assert.equal(result.status, "completed");
+  }
+});
