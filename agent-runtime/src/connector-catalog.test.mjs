@@ -57,9 +57,23 @@ test("redacts secret-like result keys and bounds output size", async () => {
   const huge = createConnectorRegistry({ handlers: makeHandlers({ openstreetmap: { osm_geocode: async () => ({ text: "x".repeat(5000) }) } }) });
   await assert.rejects(huge.execute("osm_geocode", { query: "Lisbon" }, "travel"), /4000-character limit/);
 });
-test("enforces handler timeout and timeout configuration", async () => {
-  const r = createConnectorRegistry({ handlers: makeHandlers({ openstreetmap: { osm_geocode: () => new Promise(() => {}) } }), timeoutMs: 100 });
+test("enforces handler timeout, aborts the handler and validates timeout configuration", async () => {
+  let signal;
+  const r = createConnectorRegistry({
+    handlers: makeHandlers({
+      openstreetmap: {
+        osm_geocode: (_input, context) => {
+          signal = context.signal;
+          return new Promise((resolve, reject) => {
+            context.signal.addEventListener("abort", () => reject(context.signal.reason), { once: true });
+          });
+        },
+      },
+    }),
+    timeoutMs: 100,
+  });
   await assert.rejects(r.execute("osm_geocode", { query: "Tokyo" }, "travel"), /timed out/);
+  assert.equal(signal.aborted, true);
   assert.throws(() => createConnectorRegistry({ timeoutMs: 50 }), /between 100 and 30000/);
 });
 test("exposes no tools until server-side handlers are injected", () => {
