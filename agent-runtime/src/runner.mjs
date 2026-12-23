@@ -3,6 +3,8 @@ import { getDepartmentGitHubTools, getDepartmentInstruction, routeDepartment } f
 import { runAgentLoop } from "./agent-loop.mjs";
 import { createGitHubReadClient } from "./github.mjs";
 import { createToolRegistry } from "./tool-registry.mjs";
+import { createConnectorRegistry } from "./connector-catalog.mjs";
+import { createCompositeToolRegistry } from "./composite-tool-registry.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -18,6 +20,8 @@ export async function runTask({
   allowPaidCall = false,
   client,
   toolRegistry,
+  connectorHandlers,
+  supabaseTables,
   environment = process.env,
 } = {}) {
   if (typeof task !== "string" || task.trim() === "") {
@@ -39,9 +43,26 @@ export async function runTask({
 
   const modelClient = client || createAnthropicClient({ allowPaidCalls: true });
   const departmentTools = getDepartmentGitHubTools(routing.department);
-  const activeToolRegistry = toolRegistry || (departmentTools.length > 0 && environment.GITHUB_TOKEN && environment.GITHUB_REPOSITORY
-    ? createToolRegistry({ githubReadClient: createGitHubReadClient({ token: environment.GITHUB_TOKEN, repository: environment.GITHUB_REPOSITORY }), allowedTools: departmentTools })
-    : undefined);
+  const registries = [];
+  if (departmentTools.length > 0 && environment.GITHUB_TOKEN && environment.GITHUB_REPOSITORY) {
+    registries.push(createToolRegistry({
+      githubReadClient: createGitHubReadClient({ token: environment.GITHUB_TOKEN, repository: environment.GITHUB_REPOSITORY }),
+      allowedTools: departmentTools,
+    }));
+  }
+  if (connectorHandlers !== undefined) {
+    const connectorRegistry = createConnectorRegistry({ handlers: connectorHandlers, supabaseTables });
+    registries.push({
+      listTools: () => connectorRegistry.listTools(routing.department),
+      execute: (name, input) => connectorRegistry.execute(name, input, routing.department),
+    });
+  }
+  const automaticRegistry = registries.length === 0
+    ? undefined
+    : registries.length === 1
+      ? registries[0]
+      : createCompositeToolRegistry({ registries });
+  const activeToolRegistry = toolRegistry || automaticRegistry;
   const system = `${SYSTEM_PROMPT}\n\n${getDepartmentInstruction(routing.department)}`;
   const response = activeToolRegistry
     ? await runAgentLoop({
