@@ -28,6 +28,7 @@ test("calls an injected provider only when explicitly enabled", async () => {
   assert.equal(result.department, "finance");
   assert.equal(result.result, "Plano financeiro.");
   assert.match(request.system, /não possui autorização para executar ações externas/);
+  assert.match(request.system, /Organize custos, receitas, projeções e indicadores/);
 });
 
 test("rejects empty tasks", async () => {
