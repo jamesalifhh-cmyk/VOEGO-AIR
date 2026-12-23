@@ -30,6 +30,10 @@ test("rejects paths outside the Agent source and documentation folders", () => {
     "agent-runtime/src\\outside.mjs",
     "agent-runtime/docs/run.sh",
     "agent-runtime/src/secrets.json",
+    "agent-runtime/src/.env.mjs",
+    "agent-runtime/src/.env.production.mjs",
+    "agent-runtime/src/credentials.mjs",
+    "agent-runtime/docs/private-keys.mjs",
   ]) {
     assert.throws(() => reviewChangeProposal({
       title: "Invalid path proposal",
