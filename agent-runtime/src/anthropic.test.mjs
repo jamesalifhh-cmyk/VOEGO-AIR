@@ -71,7 +71,7 @@ test("documents conservative provider defaults", () => {
 test("rejects unsupported message roles and non-text content", async () => {
   const client = createAnthropicClient({ apiKey: "test-key", allowPaidCalls: true, fetchImpl: async () => { throw new Error("network must not run"); } });
   await assert.rejects(client.createMessage({ messages: [{ role: "system", content: "not allowed" }] }), /user\/assistant roles/);
-  await assert.rejects(client.createMessage({ messages: [{ role: "user", content: [{ type: "text", text: "not allowed" }] }] }), /user\/assistant roles/);
+  await assert.rejects(client.createMessage({ messages: [{ role: "user", content: [{ type: "image", source: {} }] }] }), /Unsupported message content block/);
 });
 
 test("rejects excessive input before contacting Anthropic", async () => {
