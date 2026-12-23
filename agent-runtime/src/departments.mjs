@@ -48,3 +48,35 @@ export function getDepartmentInstruction(department) {
   }
   return DEPARTMENT_INSTRUCTIONS[department];
 }
+
+export const DEPARTMENT_GITHUB_TOOLS = Object.freeze({
+  engineering: Object.freeze([
+    "github_get_repository",
+    "github_list_open_pull_requests",
+    "github_list_open_issues",
+    "github_get_issue",
+  ]),
+  operations: Object.freeze([
+    "github_get_repository",
+    "github_list_open_pull_requests",
+    "github_list_open_issues",
+    "github_get_issue",
+  ]),
+  research: Object.freeze([
+    "github_get_repository",
+    "github_list_open_pull_requests",
+    "github_list_open_issues",
+  ]),
+  finance: Object.freeze([]),
+  marketing: Object.freeze([]),
+  customer_support: Object.freeze([]),
+  travel: Object.freeze([]),
+  legal: Object.freeze([]),
+});
+
+export function getDepartmentGitHubTools(department) {
+  if (!DEPARTMENTS.includes(department)) {
+    throw new RangeError("The requested department is not one of the eight official departments.");
+  }
+  return [...DEPARTMENT_GITHUB_TOOLS[department]];
+}
