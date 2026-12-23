@@ -71,7 +71,9 @@ export function createGitHubChangeClient(options = {}) {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     if (!response.ok) {
-      throw new Error(`GitHub write request failed with HTTP ${response.status}.`);
+      const error = new Error(`GitHub write request failed with HTTP ${response.status}.`);
+      error.status = response.status;
+      throw error;
     }
     return response.status === 204 ? null : response.json();
   }
@@ -103,7 +105,7 @@ export function createGitHubChangeClient(options = {}) {
         const existing = await request(`/contents/${encodedPath}?ref=${encodeURIComponent(safeBranch)}`);
         existingSha = existing.sha;
       } catch (error) {
-        if (!String(error.message).includes("HTTP 404")) throw error;
+        if (error.status !== 404) throw error;
       }
       const result = await request(`/contents/${encodedPath}`, {
         method: "PUT",
