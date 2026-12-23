@@ -210,6 +210,19 @@ test("does not expose repository tools to finance tasks", async () => {
   assert.equal(request.tools, undefined);
 });
 
+test("does not activate injected external connectors without independent connector approval", async () => {
+  let request;
+  await runTask({
+    task: "Pesquisar destinos de viagem",
+    requestedDepartment: "travel",
+    allowPaidCall: true,
+    connectorHandlers: { openstreetmap: { osm_geocode: async () => [{ displayName: "should not run" }] } },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "false" },
+    client: { createMessage: async (payload) => { request = payload; return { text: "Sem conectores.", model: "mock", usage: null }; } },
+  });
+  assert.equal(request.tools, undefined);
+});
+
 test("automatically composes department-scoped external connectors with GitHub tools", async () => {
   let request;
   const connectorHandlers = {
@@ -227,7 +240,7 @@ test("automatically composes department-scoped external connectors with GitHub t
     requestedDepartment: "travel",
     allowPaidCall: true,
     connectorHandlers,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async (payload) => {
       request = payload;
       return { text: "Pesquisa de viagem preparada.", model: "mock", usage: null };
@@ -335,6 +348,7 @@ test("automatically wires the configured OpenStreetMap HTTP adapter into the Age
     allowPaidCall: true,
     environment: {
       VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_OSM_NOMINATIM_URL: "https://geo.example.test/search",
       VOEGO_OSM_ROUTING_URL: "https://route.example.test",
       VOEGO_OSM_USER_AGENT: "VOEGO-AIR-Agent/2.0 contact: ops@example.test",
@@ -400,6 +414,7 @@ test("automatically exposes only allowlisted Supabase read tools with dedicated 
     allowPaidCall: true,
     environment: {
       VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_SUPABASE_URL: "https://project-ref.supabase.co",
       VOEGO_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_mock_key",
       VOEGO_SUPABASE_READONLY_JWT: makeSupabaseReadOnlyJwt(userId),
@@ -429,6 +444,7 @@ test("does not expose Supabase tools when server credentials are incomplete", as
     allowPaidCall: true,
     environment: {
       VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_SUPABASE_URL: "https://project-ref.supabase.co",
     },
     client: { createMessage: async () => { modelCalled = true; return { text: "unsafe" }; } },
@@ -453,6 +469,7 @@ test("executes an allowlisted Supabase Data API read through the Agent tool loop
     allowPaidCall: true,
     environment: {
       VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_SUPABASE_URL: "https://project-ref.supabase.co",
       VOEGO_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_mock_key",
       VOEGO_SUPABASE_READONLY_JWT: token,
@@ -506,6 +523,7 @@ test("executes OpenSEO keyword research through the Agent tool loop using the co
     allowPaidCall: true,
     environment: {
       VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_OPENSEO_BRIDGE_URL: "https://agent-bridge.example.test",
       VOEGO_OPENSEO_BRIDGE_TOKEN: bridgeToken,
     },
@@ -555,6 +573,7 @@ test("does not expose OpenSEO tools when bridge settings are incomplete", async 
     allowPaidCall: true,
     environment: {
       VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_OPENSEO_BRIDGE_URL: "https://agent-bridge.example.test",
     },
     client: { createMessage: async () => { modelCalled = true; return { text: "unsafe" }; } },
