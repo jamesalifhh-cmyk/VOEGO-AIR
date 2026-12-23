@@ -13,7 +13,7 @@ test("executes up to eight department tasks sequentially and aggregates usage", 
     tasks,
     executeTask: async (task, context) => {
       order.push([task.department, context.index]);
-      return { status: "completed", result: `Concluído: ${task.department}`, usage: { input_tokens: 10, output_tokens: 2 } };
+      return { status: "completed", result: `Concluído: ${task.department}`, usage: { input_tokens: 10, output_tokens: 2, api_key: "must-not-leak", other: { nested: true } } };
     },
   });
   assert.deepEqual(order, [["research", 0], ["marketing", 1], ["finance", 2]]);
