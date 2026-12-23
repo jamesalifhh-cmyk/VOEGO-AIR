@@ -12,7 +12,7 @@ ERRORS = []
 class Audit(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.ids, self.links, self.images, self.scripts = set(), [], [], []
+        self.ids, self.duplicate_ids, self.links, self.images, self.scripts = set(), [], [], [], []
         self.h1 = 0
         self.lang = self.title = self.main = self.skip = False
         self.search = self.menu = self.nav = self.robots = False
@@ -22,7 +22,9 @@ class Audit(HTMLParser):
         self.script_buffer = []
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if a.get("id"): self.ids.add(a["id"])
+        if a.get("id"):
+            if a["id"] in self.ids: self.duplicate_ids.append(a["id"])
+            self.ids.add(a["id"])
         if tag == "html": self.lang = a.get("lang") == "pt-BR"
         if tag == "label" and a.get("for"): self.label_for.add(a["for"])
         if tag in ("input", "select", "textarea") and a.get("id"): self.controls.append(a["id"])
@@ -57,6 +59,7 @@ else:
     checks = [
         (audit.lang, "html lang=pt-BR is required"),
         (audit.title, "document title is required"),
+        (not audit.duplicate_ids, f"duplicate HTML ids are not allowed: {audit.duplicate_ids}"),
         (audit.h1 == 1, "exactly one h1 is required"),
         (audit.main, "main landmark #main-content is required"),
         (audit.skip, "accessible skip link is required"),
