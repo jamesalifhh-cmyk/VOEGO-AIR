@@ -17,12 +17,15 @@ class Audit(HTMLParser):
         self.lang = self.title = self.main = self.skip = False
         self.search = self.menu = self.nav = self.robots = False
         self.destinations, self.categories = [], []
+        self.label_for, self.controls = set(), []
         self.in_script = False
         self.script_buffer = []
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if a.get("id"): self.ids.add(a["id"])
         if tag == "html": self.lang = a.get("lang") == "pt-BR"
+        if tag == "label" and a.get("for"): self.label_for.add(a["for"])
+        if tag in ("input", "select", "textarea") and a.get("id"): self.controls.append(a["id"])
         if tag == "title": self.title = True
         if tag == "h1": self.h1 += 1
         if tag == "main": self.main = a.get("id") == "main-content"
@@ -58,6 +61,7 @@ else:
         (audit.main, "main landmark #main-content is required"),
         (audit.skip, "accessible skip link is required"),
         (audit.search, "accessible travel search landmark is required"),
+        (bool(audit.controls) and all(control in audit.label_for for control in audit.controls), "every search control must have an explicitly associated label"),
         (audit.menu, "accessible mobile menu control is required"),
         (audit.nav, "mobile navigation target is required"),
         (audit.robots, "preview must be noindex,nofollow"),
@@ -65,6 +69,9 @@ else:
         (len(audit.categories) == 6 and all(audit.categories), "all six category cards must provide a search category"),
         ("Escape" in html, "mobile menu must close with Escape"),
         (".dest[data-destination]" in html and ".category[data-kind]" in html, "destination and category cards must populate the search form"),
+        ("https://www.google.com/travel/search?q=" in html and "encodeURIComponent(query)" in html, "travel search must encode queries and use the intended Google Travel endpoint"),
+        ('window.open(destination,"_blank","noopener,noreferrer")' in html, "external search must open with noopener and noreferrer"),
+        ("required" in html and 'id="where"' in html, "destination must be required before search"),
     ]
     ERRORS.extend(message for passed, message in checks if not passed)
     for image in audit.images:
