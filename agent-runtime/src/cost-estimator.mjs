@@ -30,14 +30,16 @@ function validatePricing(pricing, usage) {
     throw new TypeError("Pricing contains an unsupported token field.");
   }
   const rates = {};
-  for (const field of Object.keys(usage)) {
-    if (usage[field] === 0) continue;
-    const rate = pricing[field];
-    if (rate === undefined || rate === null) return { missingRate: field };
+  for (const [field, rate] of Object.entries(pricing)) {
     if (typeof rate !== "number" || !Number.isFinite(rate) || rate < 0 || rate > MAX_RATE_PER_MILLION) {
       throw new RangeError(`Pricing for ${field} must be between 0 and ${MAX_RATE_PER_MILLION} USD per million tokens.`);
     }
     rates[field] = rate;
+  }
+  for (const field of Object.keys(usage)) {
+    if (usage[field] === 0) continue;
+    const rate = rates[field];
+    if (rate === undefined) return { missingRate: field };
   }
   return { rates };
 }
