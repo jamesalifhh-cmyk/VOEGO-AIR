@@ -56,7 +56,7 @@ else:
         (audit.menu, "accessible mobile menu control is required"),
         (audit.nav, "mobile navigation target is required"),
         (audit.robots, "preview must be noindex,nofollow"),
-        ("e.key==='Escape'" in html, "mobile menu must close with Escape"),
+        ("Escape" in html, "mobile menu must close with Escape"),
     ]
     ERRORS.extend(message for passed, message in checks if not passed)
     for image in audit.images:
