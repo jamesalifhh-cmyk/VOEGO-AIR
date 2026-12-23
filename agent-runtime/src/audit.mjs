@@ -84,7 +84,7 @@ export function formatAuditSummary(record) {
     record.estimatedCost.currency === "USD" &&
     record.estimatedCost.pricingSource === "operator_configuration" &&
     Number.isFinite(record.estimatedCost.totalUsd) && record.estimatedCost.totalUsd >= 0
-    ? `USD ${record.estimatedCost.totalUsd.toFixed(8)} (estimado)`
+    ? `USD $${record.estimatedCost.totalUsd.toFixed(8)} (estimado)`
     : "Não configurado";
   const timestamp = (value) => typeof value === "string" &&
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) &&
