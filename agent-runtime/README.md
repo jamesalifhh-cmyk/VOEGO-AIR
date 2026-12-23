@@ -156,3 +156,8 @@ All specialist instructions prohibit copying third-party ads, unsupported perfor
 
 
 A campaign blueprint helper can organize the six specialists into a dependency-ordered sequence from market research through optimization. It requires objective, offer and audience context, optionally accepts a currency-bound budget ceiling, and marks production, publication, activation and budget changes as approval-required. It is a planning artifact only; it does not invoke models or external services.
+
+
+## Campaign data normalization
+
+`src/marketing-data.mjs` defines a strict, provenance-preserving campaign snapshot contract for future Meta Ads, Google Ads and manual imports. It validates reporting periods, account timezone, currency, source identity, pagination state and nullable metrics. Aggregation is permitted only for snapshots from the same provider/account/reporting scope, and duplicate campaign IDs are rejected. Incomplete metrics remain null rather than being treated as zero. This is a data contract, not a live advertising connector.
