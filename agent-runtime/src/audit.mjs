@@ -56,28 +56,43 @@ export function createAuditRecord({ result, environment = process.env, startedAt
 }
 
 export function formatAuditSummary(record) {
-  const departments = record.departments.length ? record.departments.join(", ") : "Não identificado";
-  const usage = record.usage
-    ? Object.entries(record.usage).map(([key, value]) => `${key}: ${value}`).join(" · ")
+  if (!record || typeof record !== "object" || Array.isArray(record)) {
+    throw new TypeError("A valid audit record is required.");
+  }
+  const departments = Array.isArray(record.departments)
+    ? [...new Set(record.departments.filter((value) => typeof value === "string" && /^[a-z_]{2,40}$/.test(value)))].slice(0, 8).join(", ")
+    : "";
+  const usage = safeUsage(record.usage);
+  const usageText = usage
+    ? Object.entries(usage).map(([key, value]) => `${key}: ${value}`).join(" · ")
+    : "Não informado";
+  const timestamp = (value) => typeof value === "string" &&
+    /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value) &&
+    Number.isFinite(Date.parse(value)) ? value : "Não informado";
+  const duration = Number.isFinite(record.durationMs) && record.durationMs >= 0
+    ? Math.floor(record.durationMs)
+    : "Não informado";
+  const modelCalls = Number.isInteger(record.modelCalls) && record.modelCalls >= 0
+    ? record.modelCalls
     : "Não informado";
   return [
     "## Auditoria da execução do Agent",
     "",
     "| Campo | Valor |",
     "|---|---|",
-    `| Identificador | ${record.executionId} |`,
-    `| Estado | ${record.status} |`,
-    `| Departamentos | ${departments} |`,
-    `| Modelo | ${record.model || "Não informado"} |`,
-    `| Chamadas de modelo | ${record.modelCalls ?? "Não informado"} |`,
-    `| Uso de tokens | ${usage} |`,
-    `| Início | ${record.startedAt} |`,
-    `| Fim | ${record.finishedAt} |`,
-    `| Duração | ${record.durationMs} ms |`,
+    `| Identificador | ${safeIdentifier(record.executionId) || "Não informado"} |`,
+    `| Estado | ${safeIdentifier(record.status) || "unknown"} |`,
+    `| Departamentos | ${departments || "Não identificado"} |`,
+    `| Modelo | ${safeIdentifier(record.model) || "Não informado"} |`,
+    `| Chamadas de modelo | ${modelCalls} |`,
+    `| Uso de tokens | ${usageText} |`,
+    `| Início | ${timestamp(record.startedAt)} |`,
+    `| Fim | ${timestamp(record.finishedAt)} |`,
+    `| Duração | ${duration} ms |`,
     "",
     "_O registro não contém a tarefa original, respostas do modelo, conteúdo de ferramentas ou credenciais._",
     "",
-  ].join("\n");
+  ].join("\\n");
 }
 
 export async function writeGitHubAuditSummary(record, {
