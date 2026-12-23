@@ -1,5 +1,5 @@
 import { createAnthropicClient } from "./anthropic.mjs";
-import { routeDepartment } from "./departments.mjs";
+import { getDepartmentInstruction, routeDepartment } from "./departments.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -34,7 +34,7 @@ export async function runTask({
 
   const modelClient = client || createAnthropicClient({ allowPaidCalls: true });
   const response = await modelClient.createMessage({
-    system: SYSTEM_PROMPT,
+    system: `${SYSTEM_PROMPT}\n\n${getDepartmentInstruction(routing.department)}`,
     messages: [{ role: "user", content: `Departamento: ${routing.department}\nTarefa: ${task.trim()}` }],
   });
 
