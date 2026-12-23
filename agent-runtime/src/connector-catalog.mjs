@@ -1,7 +1,7 @@
 import { DEPARTMENTS } from "./departments.mjs";
 
 const MAX_RESULT_CHARACTERS = 4_000;
-const SECRET_KEY = /(?:authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|secret|service[_-]?role|private[_-]?key|^token$)/i;
+const SECRET_KEY = /(?:authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|session[_-]?token|id[_-]?token|client[_-]?secret|password|secret|service[_-]?role|private[_-]?key|credential|cookie|^jwt$|^token$)/i;
 
 const DEFINITIONS = Object.freeze([
   { name: "osm_geocode", connector: "openstreetmap", description: "Resolve a place name into geographic candidates.", departments: ["engineering", "operations", "travel", "research"], input_schema: { type: "object", properties: { query: { type: "string", minLength: 2, maxLength: 200 } }, required: ["query"], additionalProperties: false }, validate(input) { exactKeys(input, ["query"]); requireString(input.query, "query", 2, 200); } },
@@ -33,7 +33,7 @@ const SECRET_VALUE_PATTERNS = [
   /\bgh[pousr]_[A-Za-z0-9]{20,}/gi,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/gi,
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
-  /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,"'}]+)/gi,
+  /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|session[_-]?token|id[_-]?token|client[_-]?secret|service[_-]?role[_-]?key|password|secret|credential|jwt|cookie|token)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,"'}]+)/gi,
 ];
 
 function redactSensitiveString(value) {
