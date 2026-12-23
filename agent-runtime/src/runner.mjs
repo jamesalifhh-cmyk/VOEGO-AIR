@@ -54,6 +54,18 @@ function readArgument(flag, args) {
   return index >= 0 ? args[index + 1] : undefined;
 }
 
+export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACTIONS === "true" } = {}) {
+  if (!githubActions || typeof result !== "object" || result === null || !("result" in result)) {
+    return JSON.stringify(result, null, 2);
+  }
+  const { result: _privateResult, ...safeMetadata } = result;
+  return JSON.stringify({
+    ...safeMetadata,
+    resultRedacted: true,
+    message: "Conteúdo da resposta omitido para evitar exposição em logs do GitHub Actions.",
+  }, null, 2);
+}
+
 export async function main(args = process.argv.slice(2)) {
   const task = readArgument("--task", args);
   const requestedDepartment = readArgument("--department", args);
@@ -70,7 +82,7 @@ export async function main(args = process.argv.slice(2)) {
     allowPaidCall: cliApproval && envApproval,
   });
 
-  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+  process.stdout.write(`${formatCliOutput(result)}\n`);
   return result;
 }
 
