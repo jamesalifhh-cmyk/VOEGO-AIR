@@ -67,7 +67,7 @@ export function formatAuditSummary(record) {
     ? Object.entries(usage).map(([key, value]) => `${key}: ${value}`).join(" · ")
     : "Não informado";
   const timestamp = (value) => typeof value === "string" &&
-    /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value) &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) &&
     Number.isFinite(Date.parse(value)) ? value : "Não informado";
   const duration = Number.isFinite(record.durationMs) && record.durationMs >= 0
     ? Math.floor(record.durationMs)
@@ -92,7 +92,7 @@ export function formatAuditSummary(record) {
     "",
     "_O registro não contém a tarefa original, respostas do modelo, conteúdo de ferramentas ou credenciais._",
     "",
-  ].join("\\n");
+  ].join("\n");
 }
 
 export async function writeGitHubAuditSummary(record, {
