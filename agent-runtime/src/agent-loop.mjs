@@ -22,6 +22,7 @@ export async function runAgentLoop({
   task,
   maxSteps = MAX_STEPS,
   maxToolCalls = MAX_TOOL_CALLS,
+  signal,
 } = {}) {
   if (!client || typeof client.createMessage !== "function") throw new TypeError("A model client is required.");
   if (!toolRegistry || typeof toolRegistry.listTools !== "function" || typeof toolRegistry.execute !== "function") {
@@ -49,8 +50,9 @@ export async function runAgentLoop({
   const usageSnapshot = () => Object.keys(totalUsage).length ? { ...totalUsage } : lastResponse?.usage || null;
 
   while (steps < maxSteps) {
+    if (signal?.aborted) return { status: "cancelled", text: "Execução cancelada.", model: lastResponse?.model || null, usage: usageSnapshot(), steps, toolCalls, stopReason: "aborted" };
     steps += 1;
-    lastResponse = await client.createMessage({ system, messages, tools });
+    lastResponse = await client.createMessage({ system, messages, tools, signal });
     addUsage(lastResponse.usage);
     const calls = getToolUseBlocks(lastResponse);
 
@@ -81,9 +83,10 @@ export async function runAgentLoop({
     messages.push({ role: "assistant", content: lastResponse.content });
     const results = [];
     for (const call of calls) {
+      if (signal?.aborted) return { status: "cancelled", text: "Execução cancelada.", model: lastResponse?.model || null, usage: usageSnapshot(), steps, toolCalls, stopReason: "aborted" };
       toolCalls += 1;
       try {
-        const result = await toolRegistry.execute(call.name, call.input);
+        const result = await toolRegistry.execute(call.name, call.input, { signal });
         results.push({
           type: "tool_result",
           tool_use_id: call.id,
