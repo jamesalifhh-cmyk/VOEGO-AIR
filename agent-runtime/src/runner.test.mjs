@@ -52,3 +52,27 @@ test("rejects an unknown department before provider invocation", async () => {
   );
   assert.equal(called, false);
 });
+
+test("does not allow a programmatic paid call with only the CLI approval flag", async () => {
+  let called = false;
+  const result = await runTask({
+    task: "Analisar custos",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "false" },
+    client: { createMessage: async () => { called = true; return { text: "unsafe" }; } },
+  });
+  assert.equal(called, false);
+  assert.equal(result.status, "approval_required");
+});
+
+test("does not allow a programmatic paid call with only the environment opt-in", async () => {
+  let called = false;
+  const result = await runTask({
+    task: "Analisar custos",
+    allowPaidCall: false,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async () => { called = true; return { text: "unsafe" }; } },
+  });
+  assert.equal(called, false);
+  assert.equal(result.status, "approval_required");
+});
