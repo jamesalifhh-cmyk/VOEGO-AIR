@@ -151,9 +151,22 @@ function readArgument(flag, args) {
 }
 
 export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACTIONS === "true" } = {}) {
-  if (!githubActions || typeof result !== "object" || result === null || !("result" in result)) return JSON.stringify(result, null, 2);
-  const { result: _privateResult, ...safeMetadata } = result;
-  return JSON.stringify({ ...safeMetadata, resultRedacted: true, message: "Conteúdo da resposta omitido para evitar exposição em logs do GitHub Actions." }, null, 2);
+  if (!githubActions || typeof result !== "object" || result === null) return JSON.stringify(result, null, 2);
+  const { result: _privateResult, plan, steps, ...safeMetadata } = result;
+  const safeSteps = Array.isArray(steps)
+    ? steps.map((step) => ({
+      ...(Number.isInteger(step.index) ? { index: step.index } : {}),
+      ...(typeof step.department === "string" ? { department: step.department } : {}),
+      ...(typeof step.status === "string" ? { status: step.status } : {}),
+    }))
+    : undefined;
+  return JSON.stringify({
+    ...safeMetadata,
+    ...(safeSteps ? { steps: safeSteps } : {}),
+    ...(Array.isArray(plan) ? { planRedacted: true, plannedDepartments: plan.map((step) => step.department).filter((department) => typeof department === "string") } : {}),
+    resultRedacted: "result" in result || Array.isArray(steps),
+    message: "Conteúdo das tarefas e respostas omitido para evitar exposição em logs do GitHub Actions.",
+  }, null, 2);
 }
 
 export async function runCli(args = process.argv.slice(2), { environment = process.env, client } = {}) {
