@@ -54,6 +54,19 @@ npm run check
 
 No API key is needed for these local policy tests.
 
+## Running the safe local router
+
+The task runner can classify a task without contacting an AI provider:
+
+```sh
+node src/runner.mjs --task "Corrigir um bug no site"
+node src/runner.mjs --task "Analisar custos" --department finance
+```
+
+Both commands return `approval_required` and confirm that no data was sent to Anthropic. The manual GitHub Actions validation workflow also runs tests and routing only; it has read-only repository permissions and no provider secret.
+
+A paid model call requires two independent opt-ins: the CLI flag `--allow-paid-call` and the environment variable `VOEGO_AGENT_ALLOW_PAID_CALLS=true`, plus a valid `ANTHROPIC_API_KEY`. Do not use these switches until the Anthropic account has credits and a controlled test is explicitly approved.
+
 ## Status
 
 This is the GitHub-first foundation and policy layer. It is not yet an active Agent, does not call Anthropic, does not create branches or pull requests at runtime, and does not deploy anything.
