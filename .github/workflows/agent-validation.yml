@@ -1,0 +1,66 @@
+name: Agent runtime validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Tarefa para validar o roteamento local (nenhuma chamada de IA será feita)"
+        required: true
+        type: string
+      department:
+        description: "Departamento oficial (opcional)"
+        required: false
+        type: choice
+        options:
+          - automatic
+          - engineering
+          - finance
+          - marketing
+          - customer_support
+          - travel
+          - legal
+          - operations
+          - research
+        default: automatic
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voego-agent-validation
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Test Agent foundation without paid API calls
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: agent-runtime
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check JavaScript syntax
+        run: npm run check
+
+      - name: Validate task routing without calling an AI provider
+        env:
+          TASK: ${{ inputs.task }}
+          DEPARTMENT: ${{ inputs.department }}
+          VOEGO_AGENT_ALLOW_PAID_CALLS: "false"
+        run: |
+          if [ "$DEPARTMENT" = "automatic" ]; then
+            node src/runner.mjs --task "$TASK"
+          else
+            node src/runner.mjs --task "$TASK" --department "$DEPARTMENT"
+          fi
