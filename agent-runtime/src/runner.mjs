@@ -43,13 +43,14 @@ export async function runTask({
 
   const externalConnectorsApproved = environment.VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS === "true";
   const externalHandlers = {};
+  let configuredSupabaseTables = supabaseTables;
   if (externalConnectorsApproved) {
     const osmHandlers = createOpenStreetMapHandlersFromEnvironment(environment, connectorOptions?.openstreetmap);
     const supabaseHandlers = createSupabaseHandlersFromEnvironment(environment, connectorOptions?.supabase);
     const openSeoHandlers = createOpenSEOHandlersFromEnvironment(environment, connectorOptions?.openseo);
-    const configuredSupabaseTables = supabaseTables ?? (environment.VOEGO_SUPABASE_TABLES_JSON
+    configuredSupabaseTables ??= environment.VOEGO_SUPABASE_TABLES_JSON
       ? JSON.parse(environment.VOEGO_SUPABASE_TABLES_JSON)
-      : undefined);
+      : undefined;
     Object.assign(externalHandlers, connectorHandlers ?? {});
     if (osmHandlers) externalHandlers.openstreetmap = { ...connectorHandlers?.openstreetmap, ...osmHandlers };
     if (supabaseHandlers) externalHandlers.supabase = { ...connectorHandlers?.supabase, ...supabaseHandlers };
