@@ -77,7 +77,7 @@ test("redacts secret-like result keys and credential patterns embedded in string
   assert.doesNotMatch(JSON.stringify(result.data), /abc\.def\.ghi|sk-ant-1234567890abcdefghijkl|private-token-value|client-secret-value-123456|service-role-value-123456|session-secret-value-123456|eyJabcdefghijk|AKIA1234567890ABCDEF|AIza1234567890abcdefghijklmnopqrstuv|xoxb-12345678901234567890-abcdefghijkl|BEGIN PRIVATE KEY|MIIEvQIBADANBgkqhkiG9w0BAQEFAASC/);
   assert.equal(result.data.debug, "Authorization: [REDACTED]");
   assert.match(result.data.config, /access_token=\[REDACTED\]/);
-  assert.equal(result.data.credentials, "password=[REDACTED]");
+  assert.equal(result.data.credentials, "[REDACTED]");
   const huge = createConnectorRegistry({ handlers: makeHandlers({ openstreetmap: { osm_geocode: async () => ({ text: "x".repeat(5000) }) } }) });
   await assert.rejects(huge.execute("osm_geocode", { query: "Lisbon" }, "travel"), /4000-character limit/);
 });
