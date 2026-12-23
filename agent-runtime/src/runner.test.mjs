@@ -150,7 +150,7 @@ test("does not activate tool execution unless a registry is supplied", async () 
   assert.equal(result.steps, undefined);
 });
 
-test("automatically exposes only read-only GitHub tools when repository credentials exist", async () => {
+test("automatically exposes read-only GitHub tools and the Engineering proposal reviewer", async () => {
   let request;
   const result = await runTask({
     task: "Corrigir um bug no repositório do site",
@@ -171,6 +171,7 @@ test("automatically exposes only read-only GitHub tools when repository credenti
     "github_list_open_pull_requests",
     "github_list_open_issues",
     "github_get_issue",
+    "github_review_change_proposal",
   ]);
   assert.ok(request.tools.every((tool) => tool.input_schema.additionalProperties === false));
 });
