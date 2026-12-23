@@ -12,7 +12,7 @@ function makeHandlers(overrides = {}) {
 }
 
 test("catalog contains only bounded read capabilities", () => {
-  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "meta_ads_campaign_insights", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
+  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
   assert.equal(connectorCatalog.some((x) => /write|delete|update|execute_sql/i.test(x.name)), false);
 });
 test("OSM is available to travel/research but not finance", () => {
@@ -183,4 +183,25 @@ test("Meta Ads Insights is available only to Marketing and Finance and remains r
   await assert.rejects(registry.execute("meta_ads_campaign_insights", {
     accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 20, write: true,
   }, "marketing"), /unsupported fields/);
+});
+
+
+test("Meta Ad Library search is limited to Marketing and Research", async () => {
+  const registry = createConnectorRegistry({
+    handlers: makeHandlers({
+      meta_ad_library: {
+        meta_ad_library_search: async ({ searchTerms, country }) => ({ searchTerms, country, ads: [] }),
+      },
+    }),
+  });
+  assert.ok(registry.listTools("marketing").some((tool) => tool.name === "meta_ad_library_search"));
+  assert.ok(registry.listTools("research").some((tool) => tool.name === "meta_ad_library_search"));
+  assert.equal(registry.listTools("finance").some((tool) => tool.name === "meta_ad_library_search"), false);
+  const result = await registry.execute("meta_ad_library_search", {
+    searchTerms: "viagem internacional", country: "BR", adType: "ALL", mediaType: "VIDEO", limit: 10,
+  }, "research");
+  assert.equal(result.connector, "meta_ad_library");
+  await assert.rejects(registry.execute("meta_ad_library_search", {
+    searchTerms: "viagem", country: "BR", adType: "ALL", mediaType: "VIDEO", limit: 10, token: "x",
+  }, "research"), /unsupported fields/);
 });
