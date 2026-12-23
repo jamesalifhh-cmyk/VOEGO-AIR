@@ -328,7 +328,8 @@ test("automatically wires the configured OpenStreetMap HTTP adapter into the Age
         minRequestIntervalMs: 0,
         fetchImpl: async () => {
           fetchCalls += 1;
-          return { ok: true, status: 200, json: async () => [{ lat: "-23.46", lon: "-46.53", display_name: "Guarulhos, São Paulo", type: "city" }] };
+          const body = JSON.stringify([{ lat: "-23.46", lon: "-46.53", display_name: "Guarulhos, São Paulo", type: "city" }]);
+          return { ok: true, status: 200, headers: new Headers({ "content-length": String(Buffer.byteLength(body)) }), text: async () => body };
         },
       },
     },
