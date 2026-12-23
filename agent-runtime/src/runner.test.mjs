@@ -647,3 +647,41 @@ test("does not execute any planned step when the model returns an invalid plan",
   assert.equal(calls, 1);
   assert.match(result.message, /Nenhuma etapa do fluxo foi executada/);
 });
+
+
+test("enforces one shared model-call budget across planning and department execution", async () => {
+  let calls = 0;
+  const result = await runAutonomousWorkflow({
+    task: "Planejar uma expansão",
+    maxDepartments: 2,
+    maxModelCalls: 2,
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (request) => {
+      calls += 1;
+      if (request.system.includes("planejador de fluxo")) {
+        return { text: JSON.stringify({ tasks: [
+          { department: "research", task: "Pesquisar mercado" },
+          { department: "finance", task: "Calcular custos" },
+        ] }), model: "mock", usage: { input_tokens: 5, output_tokens: 3 } };
+      }
+      return { text: "Primeira etapa concluída.", model: "mock", usage: { input_tokens: 4, output_tokens: 2 } };
+    } },
+  });
+  assert.equal(calls, 2);
+  assert.equal(result.modelCalls, 2);
+  assert.equal(result.status, "budget_exceeded");
+  assert.equal(result.completedSteps, 1);
+});
+
+test("rejects an invalid global model-call budget before any provider call", async () => {
+  let calls = 0;
+  await assert.rejects(runAutonomousWorkflow({
+    task: "Planejar",
+    maxModelCalls: 1,
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async () => { calls += 1; return { text: "{}" }; } },
+  }), /between 2 and 33/);
+  assert.equal(calls, 0);
+});
