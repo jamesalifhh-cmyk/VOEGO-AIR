@@ -3,6 +3,7 @@ import { DEPARTMENTS } from "./departments.mjs";
 const MAX_WORKFLOW_STEPS = 8;
 const MAX_TASK_CHARACTERS = 5_000;
 const MAX_STEP_RESULT_CHARACTERS = 12_000;
+const USAGE_FIELDS = new Set(["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"]);
 
 function validateTasks(tasks) {
   if (!Array.isArray(tasks) || tasks.length < 1 || tasks.length > MAX_WORKFLOW_STEPS) {
@@ -22,8 +23,9 @@ function validateTasks(tasks) {
 }
 
 function safeStep(step, index) {
-  const serialized = JSON.stringify(step) ?? "null";
-  if (serialized.length > MAX_STEP_RESULT_CHARACTERS) {
+  let serialized;
+  try { serialized = JSON.stringify(step) ?? "null"; } catch { serialized = ""; }
+  if (serialized.length === 0 || serialized.length > MAX_STEP_RESULT_CHARACTERS) {
     return {
       index,
       department: step.department,
@@ -90,7 +92,9 @@ export async function runDepartmentWorkflow({ tasks, executeTask, signal } = {})
       department: task.department,
       status: typeof result.status === "string" ? result.status : "completed",
       ...(typeof result.result === "string" ? { result: result.result } : {}),
-      ...(result.usage && typeof result.usage === "object" ? { usage: result.usage } : {}),
+      ...(result.usage && typeof result.usage === "object" && !Array.isArray(result.usage)
+        ? { usage: Object.fromEntries(Object.entries(result.usage).filter(([key, value]) => USAGE_FIELDS.has(key) && typeof value === "number" && Number.isFinite(value) && value >= 0)) }
+        : {}),
       ...(typeof result.message === "string" ? { message: result.message } : {}),
     }, index + 1);
     results.push(step);
