@@ -155,3 +155,66 @@ export function createCreativeTestPlan({ targetCount = 36, availableResources = 
       : "Não há confirmação de recursos; nenhum volume de produção foi assumido.",
   });
 }
+
+
+const CAMPAIGN_STAGES = Object.freeze([
+  Object.freeze({ specialist: "market_intelligence", phase: "research", deliverable: "Dossiê de mercado, concorrentes, ofertas e evidências datadas." }),
+  Object.freeze({ specialist: "copywriter", phase: "message_design", deliverable: "Ângulos originais, headlines, ganchos, roteiros e CTAs." }),
+  Object.freeze({ specialist: "creative_producer", phase: "creative_brief", deliverable: "Briefings de ativos por canal, formato, proporção e direitos de uso." }),
+  Object.freeze({ specialist: "traffic_manager", phase: "campaign_design", deliverable: "Estrutura de campanha, hipótese de público, orçamento proposto e eventos de conversão." }),
+  Object.freeze({ specialist: "performance_analyst", phase: "measurement", deliverable: "Plano de mensuração, funil, atribuição, receita e indicadores de qualidade." }),
+  Object.freeze({ specialist: "optimizer", phase: "optimization", deliverable: "Critérios de teste, decisão, pausa e escala, sujeitos à aprovação humana." }),
+]);
+
+export function createMarketingCampaignBlueprint({
+  objective,
+  offer,
+  targetAudience,
+  budgetCap,
+  currency,
+  conversionEvent = "purchase",
+} = {}) {
+  const requiredText = (value, key) => {
+    if (typeof value !== "string" || !value.trim() || value.length > 1000) {
+      throw new TypeError(`${key} must contain 1–1000 characters.`);
+    }
+    return value.trim();
+  };
+  const normalizedObjective = requiredText(objective, "objective");
+  const normalizedOffer = requiredText(offer, "offer");
+  const normalizedAudience = requiredText(targetAudience, "targetAudience");
+  if (budgetCap !== undefined && (typeof budgetCap !== "number" || !Number.isFinite(budgetCap) || budgetCap < 0)) {
+    throw new TypeError("budgetCap must be a finite non-negative number.");
+  }
+  if (budgetCap !== undefined && (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency))) {
+    throw new TypeError("A three-letter ISO currency is required when budgetCap is supplied.");
+  }
+  if (typeof conversionEvent !== "string" || !/^[a-z][a-z0-9_]{1,39}$/.test(conversionEvent)) {
+    throw new TypeError("conversionEvent must be a safe lowercase identifier.");
+  }
+  return Object.freeze({
+    status: "blueprint_only",
+    objective: normalizedObjective,
+    offer: normalizedOffer,
+    targetAudience: normalizedAudience,
+    ...(budgetCap === undefined ? {} : { budgetCap, currency }),
+    conversionEvent,
+    stages: Object.freeze(CAMPAIGN_STAGES.map((stage, index) => Object.freeze({
+      order: index + 1,
+      specialist: stage.specialist,
+      specialistName: SPECIALISTS[stage.specialist].name,
+      phase: stage.phase,
+      deliverable: stage.deliverable,
+      requiresPreviousStage: index > 0,
+    }))),
+    approvals: Object.freeze({
+      creativeProduction: true,
+      campaignPublication: true,
+      campaignActivation: true,
+      budgetChanges: true,
+    }),
+    executionAuthorized: false,
+    spendAuthorized: false,
+    note: "Blueprint de planejamento. Não cria ativos, campanhas, chamadas externas ou gastos; cada fase requer dados e aprovação compatíveis.",
+  });
+}
