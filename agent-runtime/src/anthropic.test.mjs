@@ -157,3 +157,37 @@ test("rejects unsupported structured message blocks", async () => {
     /Unsupported message content block/,
   );
 });
+
+test("aborts an in-flight provider request when the caller cancels", async () => {
+  const controller = new AbortController();
+  let fetchSignal;
+  const client = createAnthropicClient({
+    apiKey: "test-key",
+    allowPaidCalls: true,
+    timeoutMs: 5000,
+    fetchImpl: async (_url, options) => {
+      fetchSignal = options.signal;
+      return new Promise((_, reject) => {
+        options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
+      });
+    },
+  });
+  const pending = client.createMessage({ messages: [{ role: "user", content: "cancel me" }], signal: controller.signal });
+  await new Promise((resolve) => setImmediate(resolve));
+  controller.abort(new Error("Caller cancelled."));
+  await assert.rejects(pending, /Caller cancelled/);
+  assert.equal(fetchSignal.aborted, true);
+});
+
+test("does not start a provider request when the caller signal is already aborted", async () => {
+  const controller = new AbortController();
+  controller.abort(new Error("Already cancelled."));
+  let called = false;
+  const client = createAnthropicClient({
+    apiKey: "test-key",
+    allowPaidCalls: true,
+    fetchImpl: async () => { called = true; throw new Error("network must not run"); },
+  });
+  await assert.rejects(client.createMessage({ messages: [{ role: "user", content: "cancel me" }], signal: controller.signal }), /Already cancelled/);
+  assert.equal(called, false);
+});
