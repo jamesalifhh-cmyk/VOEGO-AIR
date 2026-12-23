@@ -9,6 +9,7 @@ import { createOpenStreetMapHandlersFromEnvironment } from "./openstreetmap-adap
 import { createSupabaseHandlersFromEnvironment } from "./supabase-adapter.mjs";
 import { createOpenSEOHandlersFromEnvironment } from "./openseo-adapter.mjs";
 import { runDepartmentWorkflow } from "./workflow-orchestrator.mjs";
+import { createDepartmentPlan } from "./workflow-planner.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -84,6 +85,49 @@ export async function runWorkflow({ tasks, signal, ...options } = {}) {
       requestedDepartment: step.department,
     }),
   });
+}
+
+export async function runAutonomousWorkflow({ task, maxDepartments = 4, signal, ...options } = {}) {
+  const environment = options.environment ?? process.env;
+  if (!options.allowPaidCall || environment.VOEGO_AGENT_ALLOW_PAID_CALLS !== "true") {
+    return {
+      status: "approval_required",
+      message: "A decomposição e execução multiárea exigem aprovação explícita de chamadas pagas. Nenhum dado foi enviado ao provedor de IA.",
+    };
+  }
+
+  const client = options.client || createAnthropicClient({ allowPaidCalls: true });
+  let plan;
+  try {
+    plan = await createDepartmentPlan({ task, client, maxDepartments });
+  } catch {
+    return {
+      status: "planning_failed",
+      message: "Não foi possível validar o plano multiárea. Nenhuma etapa do fluxo foi executada.",
+    };
+  }
+
+  const execution = await runWorkflow({
+    ...options,
+    signal,
+    client,
+    tasks: plan.tasks,
+  });
+  const usage = {};
+  for (const source of [plan.usage, execution.usage]) {
+    if (!source || typeof source !== "object") continue;
+    for (const [key, value] of Object.entries(source)) {
+      if (["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"].includes(key) && typeof value === "number" && Number.isFinite(value) && value >= 0) {
+        usage[key] = (usage[key] ?? 0) + value;
+      }
+    }
+  }
+  return {
+    ...execution,
+    plan: plan.tasks,
+    planning: { model: plan.model, usage: plan.usage },
+    usage: Object.keys(usage).length ? usage : null,
+  };
 }
 
 function readArgument(flag, args) {
