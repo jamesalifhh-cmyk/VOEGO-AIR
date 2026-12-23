@@ -391,7 +391,7 @@ test("automatically exposes only allowlisted Supabase read tools with dedicated 
     },
     connectorOptions: {
       supabase: {
-        fetchImpl: async () => ({ ok: true, status: 200, json: async () => [{ id: 1, name: "Guarulhos" }] }),
+        fetchImpl: async () => ({ ok: true, status: 200, headers: new Headers({ "content-length": "32" }), text: async () => JSON.stringify([{ id: 1, name: "Guarulhos" }]) }),
       },
     },
     client: { createMessage: async (payload) => {
