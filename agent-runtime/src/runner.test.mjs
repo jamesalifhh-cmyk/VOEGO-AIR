@@ -788,3 +788,18 @@ test("passes workflow cancellation signal into each department task", async () =
   assert.equal(receivedSignal, controller.signal);
   assert.equal(result.status, "cancelled");
 });
+
+test("forwards CLI cancellation signal into the task runtime", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let calls = 0;
+  const result = await runCli(["--task", "Corrigir um bug no site"], {
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+    },
+    signal: controller.signal,
+    client: { createMessage: async () => { calls += 1; return { text: "unexpected" }; } },
+  });
+  assert.equal(result.status, "cancelled");
+  assert.equal(calls, 0);
+});
