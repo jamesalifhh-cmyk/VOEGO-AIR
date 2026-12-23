@@ -77,3 +77,16 @@ test("requires matching tests for source changes and flags risky code for review
   assert.match(result.warnings.join(" "), /sem teste correspondente/);
   assert.match(result.warnings.join(" "), /execução dinâmica/);
 });
+test("rejects credentials in proposal metadata as well as file contents", () => {
+  const secret = "github_pat_abcdefghijklmnopqrstuvwxyz0123456789";
+  assert.throws(() => reviewChangeProposal({
+    title: "Review " + secret,
+    summary: "A safe-looking summary.",
+    changes: [{ path: "agent-runtime/src/example.mjs", content: "export const safe = true;" }],
+  }), /credential detected/);
+  assert.throws(() => reviewChangeProposal({
+    title: "Safe title",
+    summary: "Credential: Bearer abcdefghijklmnopqrstuvwxyz0123456789",
+    changes: [{ path: "agent-runtime/src/example.mjs", content: "export const safe = true;" }],
+  }), /credential detected/);
+});
