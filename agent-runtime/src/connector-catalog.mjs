@@ -34,13 +34,19 @@ function boundedResult(value) {
   if (serialized === undefined || serialized.length > MAX_RESULT_CHARACTERS) throw new RangeError("Connector result exceeds the 4000-character limit.");
   return JSON.parse(serialized);
 }
-async function withTimeout(handler, input, timeoutMs) {
+async function withTimeout(handler, input, timeoutMs, parentSignal) {
+  if (parentSignal?.aborted) throw parentSignal.reason ?? new Error("Operation aborted.");
   const controller = new AbortController();
+  const onAbort = () => controller.abort(parentSignal.reason ?? new Error("Operation aborted."));
+  parentSignal?.addEventListener("abort", onAbort, { once: true });
   let timer;
+  let timedOut = false;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => {
-      controller.abort(new Error("Connector request timed out."));
-      reject(new Error("Connector request timed out."));
+      timedOut = true;
+      const error = new Error("Connector request timed out.");
+      controller.abort(error);
+      reject(error);
     }, timeoutMs);
   });
   try {
@@ -48,8 +54,13 @@ async function withTimeout(handler, input, timeoutMs) {
       Promise.resolve().then(() => handler(input, { timeoutMs, signal: controller.signal })),
       timeout,
     ]);
+  } catch (error) {
+    if (parentSignal?.aborted) throw parentSignal.reason ?? new Error("Operation aborted.");
+    if (timedOut) throw new Error("Connector request timed out.");
+    throw error;
   } finally {
     clearTimeout(timer);
+    parentSignal?.removeEventListener("abort", onAbort);
   }
 }
 
@@ -62,14 +73,14 @@ export function createConnectorRegistry({ handlers = {}, supabaseTables = {}, ti
       if (!DEPARTMENTS.includes(department)) throw new RangeError("Unknown department.");
       return available.filter((d) => d.departments.includes(department)).map(({ name, description, input_schema }) => ({ name, description, input_schema }));
     },
-    async execute(name, input = {}, department) {
+    async execute(name, input = {}, department, context = {}) {
       if (!DEPARTMENTS.includes(department)) throw new RangeError("Unknown department.");
       const definition = DEFINITIONS.find((d) => d.name === name);
       if (!definition || !definition.departments.includes(department)) throw new Error("Connector tool is not available to this department.");
       const handler = handlers[definition.connector]?.[name];
       if (typeof handler !== "function") throw new Error("Connector is not configured for this runtime.");
       definition.validate(input, config);
-      const result = await withTimeout(handler, input, timeoutMs);
+      const result = await withTimeout(handler, input, timeoutMs, context.signal);
       return Object.freeze({ status: "success", connector: definition.connector, data: boundedResult(result) });
     },
   });
