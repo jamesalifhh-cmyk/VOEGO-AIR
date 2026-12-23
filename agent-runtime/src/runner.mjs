@@ -68,7 +68,8 @@ export async function runTask({
 
   const automaticRegistry = registries.length === 0 ? undefined : registries.length === 1 ? registries[0] : createCompositeToolRegistry({ registries });
   const activeToolRegistry = toolRegistry || automaticRegistry;
-  const system = `${SYSTEM_PROMPT}\n\n${getDepartmentInstruction(routing.department)}`;
+  const specialist = routing.department === "marketing" ? resolveMarketingSpecialist(task, marketingSpecialist) : undefined;
+  const system = [SYSTEM_PROMPT, getDepartmentInstruction(routing.department), ...(specialist ? [getMarketingSpecialistInstruction(specialist.id)] : [])].join("\n\n");
   let response;
   try {
     response = activeToolRegistry
@@ -81,7 +82,9 @@ export async function runTask({
 
   return {
     status: response.status || "completed", department: routing.department,
-    routingConfidence: routing.confidence,\n    ...(specialist ? { marketingSpecialist: specialist.id, marketingSpecialistName: specialist.name } : {}),\n    model: response.model, usage: response.usage,
+    routingConfidence: routing.confidence,
+    ...(specialist ? { marketingSpecialist: specialist.id, marketingSpecialistName: specialist.name } : {}),
+    model: response.model, usage: response.usage,
     ...(response.steps === undefined ? {} : { steps: response.steps, toolCalls: response.toolCalls }),
     result: response.text,
   };
