@@ -103,3 +103,5 @@ O workflow `.github/workflows/agent-task.yml` só executa quando o evento manual
 ### Cancellation support
 
 Workflow callers may provide an `AbortSignal`. It is forwarded to the planner, Anthropic Messages API request and GitHub/connector handlers. Cancellation stops in-flight supported network requests, prevents subsequent tools/departments from starting and returns a distinct `cancelled` status. Per-request and per-connector timeouts remain active. Custom injected clients/handlers must honor the signal.
+
+The manual workflow separates two approvals: `approve_paid_call` authorizes the Anthropic call; `approve_external_connectors` independently authorizes use of configured OpenStreetMap, Supabase and OpenSEO connector credentials. Both default to `false`. Approving the model call does not implicitly authorize external connector requests.
