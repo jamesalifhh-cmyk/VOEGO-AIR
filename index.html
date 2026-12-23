@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="VOEGO AIR: inspiração, guias e oportunidades para planejar sua próxima viagem gastando melhor.">
 <meta name="theme-color" content="#15382d">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/assets/voego-app-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/voego-app-icon.svg">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -384,6 +387,11 @@ document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>
     $('#newsletterForm')?.addEventListener('submit', subscribe);
   });
 })();
+</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js").catch(error => console.error("VOEGO AIR offline setup:", error)));
+}
 </script>
 </body>
 </html>
