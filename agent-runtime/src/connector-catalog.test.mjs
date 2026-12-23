@@ -58,6 +58,8 @@ test("redacts secret-like result keys and credential patterns embedded in string
     debug: "Authorization: Bearer abc.def.ghi",
     providerMessage: "request failed: sk-ant-1234567890abcdefghijkl",
     config: "access_token=private-token-value",
+    clientConfig: "client_secret=client-secret-value-123456",
+    serviceConfig: "service_role_key=service-role-value-123456",
     credentials: "password: \"private value with spaces\"",
     jwt: "eyJabcdefghijk.abcdefghijk.abcdefghijk",
     aws: "AKIA1234567890ABCDEF",
@@ -69,7 +71,7 @@ test("redacts secret-like result keys and credential patterns embedded in string
   assert.equal(result.data.api_key, "[REDACTED]");
   assert.deepEqual(result.data.nested, [{ token: "[REDACTED]", client_secret: "[REDACTED]" }]);
   assert.equal(result.data.label, "safe");
-  assert.doesNotMatch(JSON.stringify(result.data), /abc\.def\.ghi|sk-ant-1234567890abcdefghijkl|private-token-value|eyJabcdefghijk|AKIA1234567890ABCDEF|AIza1234567890abcdefghijklmnopqrstuv|xoxb-12345678901234567890-abcdefghijkl|BEGIN PRIVATE KEY|MIIEvQIBADANBgkqhkiG9w0BAQEFAASC/);
+  assert.doesNotMatch(JSON.stringify(result.data), /abc\.def\.ghi|sk-ant-1234567890abcdefghijkl|private-token-value|client-secret-value-123456|service-role-value-123456|eyJabcdefghijk|AKIA1234567890ABCDEF|AIza1234567890abcdefghijklmnopqrstuv|xoxb-12345678901234567890-abcdefghijkl|BEGIN PRIVATE KEY|MIIEvQIBADANBgkqhkiG9w0BAQEFAASC/);
   assert.equal(result.data.debug, "Authorization: [REDACTED]");
   assert.match(result.data.config, /access_token=\[REDACTED\]/);
   assert.equal(result.data.credentials, "password=[REDACTED]");
