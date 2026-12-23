@@ -545,3 +545,44 @@ test("does not expose OpenSEO tools when bridge settings are incomplete", async 
   }), /configure .* together/);
   assert.equal(modelCalled, false);
 });
+
+
+test("runs a bounded workflow sequentially across official departments", async () => {
+  const calls = [];
+  const result = await runWorkflow({
+    tasks: [
+      { department: "research", task: "Pesquisar mercado" },
+      { department: "marketing", task: "Planejar campanha" },
+      { department: "finance", task: "Calcular orçamento" },
+    ],
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async ({ messages }) => {
+      const task = messages[0].content;
+      calls.push(task);
+      return { text: `Análise concluída ${calls.length}`, model: "mock", usage: { input_tokens: 4, output_tokens: 2 } };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.completedSteps, 3);
+  assert.deepEqual(result.steps.map((step) => step.department), ["research", "marketing", "finance"]);
+  assert.equal(calls.length, 3);
+  assert.deepEqual(result.usage, { input_tokens: 12, output_tokens: 6 });
+});
+
+test("halts a multi-department workflow when paid model approval is missing", async () => {
+  let calls = 0;
+  const result = await runWorkflow({
+    tasks: [
+      { department: "research", task: "Pesquisar mercado" },
+      { department: "marketing", task: "Planejar campanha" },
+    ],
+    allowPaidCall: false,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "false" },
+    client: { createMessage: async () => { calls += 1; return { text: "not called" }; } },
+  });
+  assert.equal(result.status, "approval_required");
+  assert.equal(result.completedSteps, 0);
+  assert.equal(result.steps[0].department, "research");
+  assert.equal(calls, 0);
+});
