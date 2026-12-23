@@ -2,6 +2,7 @@ import { DEPARTMENTS } from "./departments.mjs";
 
 const MAX_TASK_CHARACTERS = 5_000;
 const MAX_DEPARTMENTS = 8;
+const USAGE_FIELDS = new Set(["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"]);
 const PLANNER_SYSTEM = [
   "Você é o planejador de fluxo do Super Agent da VOEGO AIR.",
   "Divida a solicitação em etapas pequenas, necessárias e ordenadas por dependência.",
@@ -42,6 +43,12 @@ export function parseDepartmentPlan(text, { maxDepartments = 4 } = {}) {
   });
 }
 
+function safeUsage(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const usage = Object.fromEntries(Object.entries(value).filter(([key, count]) => USAGE_FIELDS.has(key) && typeof count === "number" && Number.isFinite(count) && count >= 0));
+  return Object.keys(usage).length ? usage : null;
+}
+
 export async function createDepartmentPlan({ task, client, maxDepartments = 4 } = {}) {
   if (typeof task !== "string" || !task.trim() || task.length > MAX_TASK_CHARACTERS) {
     throw new TypeError("The workflow request must contain 1–5000 characters.");
@@ -57,6 +64,6 @@ export async function createDepartmentPlan({ task, client, maxDepartments = 4 } 
   return {
     tasks: parseDepartmentPlan(response?.text, { maxDepartments }),
     model: response?.model ?? null,
-    usage: response?.usage ?? null,
+    usage: safeUsage(response?.usage),
   };
 }
