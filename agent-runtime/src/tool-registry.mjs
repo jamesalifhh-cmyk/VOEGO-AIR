@@ -1,3 +1,4 @@
+import { reviewChangeProposal } from "./change-proposal.mjs";
 import { assertActionAllowed } from "./policy.mjs";
 
 const TOOL_DEFINITIONS = Object.freeze([
@@ -26,6 +27,32 @@ const TOOL_DEFINITIONS = Object.freeze([
       additionalProperties: false,
     }),
     action: "read_issue",
+  }),
+  Object.freeze({
+    name: "github_review_change_proposal",
+    description: "Validate a bounded code-change proposal for human review. This tool never writes files, creates branches or opens pull requests.",
+    input_schema: Object.freeze({
+      type: "object",
+      properties: Object.freeze({
+        title: Object.freeze({ type: "string", minLength: 1, maxLength: 100 }),
+        summary: Object.freeze({ type: "string", minLength: 1, maxLength: 2000 }),
+        changes: Object.freeze({
+          type: "array", minItems: 1, maxItems: 6,
+          items: Object.freeze({
+            type: "object",
+            properties: Object.freeze({
+              path: Object.freeze({ type: "string", maxLength: 180 }),
+              content: Object.freeze({ type: "string", maxLength: 32768 }),
+            }),
+            required: Object.freeze(["path", "content"]),
+            additionalProperties: false,
+          }),
+        }),
+      }),
+      required: Object.freeze(["title", "summary", "changes"]),
+      additionalProperties: false,
+    }),
+    action: "draft",
   }),
   Object.freeze({
     name: "github_get_issue",
@@ -100,6 +127,11 @@ export function createToolRegistry({ githubReadClient, allowedTools } = {}) {
       rejectUnknownKeys(input, ["perPage"]);
       if (typeof githubReadClient.listOpenIssues !== "function") throw new Error("GitHub issue read capability is unavailable.");
       return githubReadClient.listOpenIssues({ perPage: validatePerPage(input), signal: context.signal });
+    },
+    github_review_change_proposal: async (input) => {
+      rejectUnknownKeys(input, ["title", "summary", "changes"]);
+      if (!Array.isArray(input.changes)) throw new TypeError("changes must be an array.");
+      return reviewChangeProposal(input);
     },
     github_get_issue: async (input, context) => {
       rejectUnknownKeys(input, ["issueNumber"]);
