@@ -28,7 +28,9 @@ function validateText(value, field, maxLength) {
 function validatePath(path) {
   if (typeof path !== "string" || path.length > 180 || path.includes("\\") ||
       path.split("/").some((part) => !part || part === "." || part === "..") ||
-      !SAFE_PATH.test(path) || path.endsWith(".test.mjs") && path.includes("/docs/")) {
+      !SAFE_PATH.test(path) ||
+      path.split("/").some((part) => /^(?:\.env(?:\..*)?|secrets?|credentials?|private[-_]?keys?)$/i.test(part)) ||
+      path.endsWith(".test.mjs") && path.includes("/docs/")) {
     throw new TypeError("Proposed files must use normalized .mjs paths inside agent-runtime/src/ or agent-runtime/docs/.");
   }
   return path;
