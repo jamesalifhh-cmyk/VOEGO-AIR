@@ -969,3 +969,39 @@ test("routes Marketing work to a specialist and injects its operating guardrails
   assert.match(request.system, /Especialista de Marketing: Copywriter/);
   assert.match(request.system, /Não publique/);
 });
+
+
+test("exposes Meta Ads Insights only after the independent external-connector approval", async () => {
+  const environment = {
+    VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+    VOEGO_META_ACCESS_TOKEN: "mock-meta-access-token-123456789",
+    VOEGO_META_GRAPH_API_VERSION: "v27.0",
+    VOEGO_META_AD_ACCOUNT_IDS_JSON: JSON.stringify(["act_123456789"]),
+  };
+  let requestWithoutApproval;
+  await runTask({
+    task: "Analisar campanhas de anúncios",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    environment,
+    client: { createMessage: async (payload) => {
+      requestWithoutApproval = payload;
+      return { text: "Análise pronta.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(requestWithoutApproval.tools, undefined);
+
+  let requestWithApproval;
+  await runTask({
+    task: "Analisar campanhas de anúncios",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    environment: { ...environment, VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
+    connectorOptions: { metaAds: { fetchImpl: async () => ({ ok: true, text: async () => JSON.stringify({ currency: "BRL", timezone_name: "UTC" }) }) } },
+    client: { createMessage: async (payload) => {
+      requestWithApproval = payload;
+      return { text: "Análise pronta.", model: "mock", usage: null };
+    } },
+  });
+  assert.ok(requestWithApproval.tools.some((tool) => tool.name === "meta_ads_campaign_insights"));
+});
