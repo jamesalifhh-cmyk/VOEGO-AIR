@@ -30,6 +30,14 @@ function safeUsage(usage) {
   return entries.length ? Object.fromEntries(entries) : null;
 }
 
+function estimateCostSafely({ usage, model, pricing }) {
+  try {
+    return estimateModelCost({ usage, pricing: pricing.rates, model });
+  } catch {
+    return null;
+  }
+}
+
 export function createAuditRecord({ result, environment = process.env, startedAt, finishedAt = Date.now(), pricing } = {}) {
   if (!result || typeof result !== "object" || Array.isArray(result)) throw new TypeError("An execution result is required.");
   if (!Number.isFinite(startedAt) || !Number.isFinite(finishedAt) || finishedAt < startedAt) {
@@ -44,7 +52,7 @@ export function createAuditRecord({ result, environment = process.env, startedAt
   const model = safeIdentifier(result.model) || safeIdentifier(result.planning?.model);
   const usage = safeUsage(result.usage);
   const cost = pricing && model && pricing.model === model && usage
-    ? estimateModelCost({ usage, pricing: pricing.rates, model })
+    ? estimateCostSafely({ usage, model, pricing })
     : null;
   return Object.freeze({
     executionId,
