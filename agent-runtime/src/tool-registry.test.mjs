@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createToolRegistry } from "./tool-registry.mjs";
+
+function createMockClient(overrides = {}) {
+  return {
+    getRepository: async () => ({ fullName: "owner/repo", defaultBranch: "main" }),
+    listOpenPullRequests: async ({ perPage }) => [{ number: perPage, draft: true }],
+    listOpenIssues: async ({ perPage }) => [{ number: perPage, title: "Issue" }],
+    getIssue: async (issueNumber) => ({ number: issueNumber, title: "Issue", body: "issue body", state: "open" }),
+    ...overrides,
+  };
+}
+
+test("exposes only the four registered read-only GitHub tools", () => {
+  const registry = createToolRegistry({ githubReadClient: createMockClient() });
+  const tools = registry.listTools();
+  assert.deepEqual(tools.map((tool) => tool.name), [
+    "github_get_repository",
+    "github_list_open_pull_requests",
+    "github_list_open_issues",
+    "github_get_issue",
+  ]);
+  assert.ok(tools.every((tool) => tool.input_schema.additionalProperties === false));
+});
+
+test("executes repository metadata through the read-only adapter", async () => {
+  const registry = createToolRegistry({ githubReadClient: createMockClient() });
+  const result = await registry.execute("github_get_repository");
+  assert.equal(result.status, "success");
+  assert.equal(result.data.defaultBranch, "main");
+});
+
+test("bounds list sizes and rejects unknown input fields", async () => {
+  const registry = createToolRegistry({ githubReadClient: createMockClient() });
+  const result = await registry.execute("github_list_open_pull_requests", { perPage: 20 });
+  assert.equal(result.data[0].number, 20);
+  await assert.rejects(registry.execute("github_list_open_issues", { perPage: 21 }), /between 1 and 20/);
+  await assert.rejects(registry.execute("github_list_open_issues", { perPage: 5, query: "anything" }), /Unsupported tool input field/);
+});
+
+test("reads one issue and bounds untrusted issue body content", async () => {
+  const registry = createToolRegistry({
+    githubReadClient: createMockClient({ getIssue: async (issueNumber) => ({ number: issueNumber, body: "x".repeat(6000) }) }),
+  });
+  const result = await registry.execute("github_get_issue", { issueNumber: 8 });
+  assert.equal(result.data.number, 8);
+  assert.equal(result.data.body.length, 5000);
+  assert.equal(result.data.bodyTruncated, true);
+});
+
+test("rejects invalid issue numbers and unknown tools", async () => {
+  const registry = createToolRegistry({ githubReadClient: createMockClient() });
+  await assert.rejects(registry.execute("github_get_issue", { issueNumber: 0 }), /positive integer/);
+  await assert.rejects(registry.execute("github_delete_repository", {}), /Unknown tool/);
+});
+
+test("rejects tool input that is not a JSON object", async () => {
+  const registry = createToolRegistry({ githubReadClient: createMockClient() });
+  await assert.rejects(registry.execute("github_get_repository", []), /JSON object/);
+});
