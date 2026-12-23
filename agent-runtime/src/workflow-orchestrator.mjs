@@ -68,6 +68,9 @@ export async function runDepartmentWorkflow({ tasks, executeTask, signal } = {})
     try {
       result = await executeTask(task, { index, signal });
     } catch (error) {
+      if (signal?.aborted) {
+        return { status: "cancelled", completedSteps: index, totalSteps: validatedTasks.length, steps: results, usage: aggregateUsage(results) };
+      }
       const budgetExceeded = error?.name === "ModelCallBudgetError";
       results.push({
         index: index + 1,
