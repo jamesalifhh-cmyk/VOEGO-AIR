@@ -54,6 +54,7 @@ export async function runAgentLoop({
     steps += 1;
     lastResponse = await client.createMessage({ system, messages, tools, signal });
     addUsage(lastResponse.usage);
+    if (signal?.aborted) return { status: "cancelled", text: "Execução cancelada.", model: lastResponse?.model || null, usage: usageSnapshot(), steps, toolCalls, stopReason: "aborted" };
     const calls = getToolUseBlocks(lastResponse);
 
     if (calls.length === 0) {
@@ -93,6 +94,7 @@ export async function runAgentLoop({
           content: safeToolResult(result.data),
         });
       } catch (error) {
+        if (signal?.aborted) return { status: "cancelled", text: "Execução cancelada.", model: lastResponse?.model || null, usage: usageSnapshot(), steps, toolCalls, stopReason: "aborted" };
         results.push({
           type: "tool_result",
           tool_use_id: call.id,
