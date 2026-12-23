@@ -27,7 +27,7 @@ test("reads account metadata and campaign insights using fixed GET requests", as
         clicks: "200",
         date_start: "2026-12-01",
         date_stop: "2026-12-07",
-        actions: [{ action_type: "purchase", value: "3" }],
+        actions: [{ action_type: "purchase", value: "3" }, { action_type: "offsite_conversion.fb_pixel_purchase", value: "3" }],
         action_values: [{ action_type: "purchase", value: "900" }],
       }], paging: {} });
     },
