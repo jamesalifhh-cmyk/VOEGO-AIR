@@ -170,8 +170,8 @@ test("automatically exposes read-only GitHub tools and the Engineering proposal 
     "github_get_repository",
     "github_list_open_pull_requests",
     "github_list_open_issues",
-    "github_get_issue",
     "github_review_change_proposal",
+    "github_get_issue",
   ]);
   assert.ok(request.tools.every((tool) => tool.input_schema.additionalProperties === false));
 });
