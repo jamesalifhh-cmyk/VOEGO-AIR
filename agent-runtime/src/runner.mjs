@@ -165,19 +165,80 @@ function readArgument(flag, args) {
 
 export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACTIONS === "true" } = {}) {
   if (!githubActions || typeof result !== "object" || result === null) return JSON.stringify(result, null, 2);
-  const { result: _privateResult, plan, steps, ...safeMetadata } = result;
-  const safeSteps = Array.isArray(steps)
-    ? steps.map((step) => ({
-      ...(Number.isInteger(step.index) ? { index: step.index } : {}),
-      ...(typeof step.department === "string" ? { department: step.department } : {}),
-      ...(typeof step.status === "string" ? { status: step.status } : {}),
+
+  const safeMetadata = {};
+  for (const key of ["status", "department", "model"]) {
+    const value = result[key];
+    if (typeof value === "string" && /^[A-Za-z0-9._-]{1,80}$/.test(value)) safeMetadata[key] = value;
+  }
+  for (const key of ["routingConfidence", "modelCalls", "completedSteps", "totalSteps", "toolCalls"]) {
+    const value = result[key];
+    if (typeof value === "number" && Number.isFinite(value) && value >= 0) safeMetadata[key] = value;
+  }
+
+  const allowedUsage = ["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"];
+  const safeUsage = (usage) => {
+    if (!usage || typeof usage !== "object" || Array.isArray(usage)) return undefined;
+    const entries = Object.entries(usage).filter(([key, value]) =>
+      allowedUsage.includes(key) && typeof value === "number" && Number.isFinite(value) && value >= 0,
+    );
+    return entries.length ? Object.fromEntries(entries) : undefined;
+  };
+  const usage = safeUsage(result.usage);
+  if (usage) safeMetadata.usage = usage;
+
+  if (result.audit && typeof result.audit === "object" && !Array.isArray(result.audit)) {
+    const audit = {};
+    for (const key of ["executionId", "status", "model"]) {
+      const value = result.audit[key];
+      if (typeof value === "string" && /^[A-Za-z0-9._-]{1,80}$/.test(value)) audit[key] = value;
+    }
+    if (Array.isArray(result.audit.departments)) {
+      audit.departments = result.audit.departments.filter((value) =>
+        typeof value === "string" && /^[a-z_]{2,40}$/.test(value),
+      ).slice(0, 8);
+    }
+    for (const key of ["modelCalls", "durationMs"]) {
+      const value = result.audit[key];
+      if (Number.isFinite(value) && value >= 0) audit[key] = value;
+    }
+    const auditUsage = safeUsage(result.audit.usage);
+    if (auditUsage) audit.usage = auditUsage;
+    for (const key of ["startedAt", "finishedAt"]) {
+      const value = result.audit[key];
+      if (typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}T/.test(value)) audit[key] = value;
+    }
+    if (Object.keys(audit).length) safeMetadata.audit = audit;
+  }
+
+  if (result.planning && typeof result.planning === "object" && !Array.isArray(result.planning)) {
+    const planning = {};
+    if (typeof result.planning.model === "string" && /^[A-Za-z0-9._-]{1,80}$/.test(result.planning.model)) {
+      planning.model = result.planning.model;
+    }
+    const planningUsage = safeUsage(result.planning.usage);
+    if (planningUsage) planning.usage = planningUsage;
+    if (Object.keys(planning).length) safeMetadata.planning = planning;
+  }
+
+  const steps = Array.isArray(result.steps) ? result.steps : undefined;
+  const safeSteps = steps
+    ? steps.slice(0, 8).map((step) => ({
+      ...(Number.isInteger(step?.index) && step.index >= 1 && step.index <= 8 ? { index: step.index } : {}),
+      ...(typeof step?.department === "string" && /^[a-z_]{2,40}$/.test(step.department) ? { department: step.department } : {}),
+      ...(typeof step?.status === "string" && /^[a-z_]{2,40}$/.test(step.status) ? { status: step.status } : {}),
     }))
     : undefined;
+  const plan = Array.isArray(result.plan) ? result.plan : undefined;
   return JSON.stringify({
     ...safeMetadata,
     ...(safeSteps ? { steps: safeSteps } : {}),
-    ...(Array.isArray(plan) ? { planRedacted: true, plannedDepartments: plan.map((step) => step.department).filter((department) => typeof department === "string") } : {}),
-    resultRedacted: "result" in result || Array.isArray(steps),
+    ...(plan ? {
+      planRedacted: true,
+      plannedDepartments: plan.slice(0, 8).map((step) => step?.department)
+        .filter((department) => typeof department === "string" && /^[a-z_]{2,40}$/.test(department)),
+    } : {}),
+    resultRedacted: "result" in result || Boolean(steps),
     message: "Conteúdo das tarefas e respostas omitido para evitar exposição em logs do GitHub Actions.",
   }, null, 2);
 }
