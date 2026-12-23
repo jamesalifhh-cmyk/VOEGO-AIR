@@ -30,10 +30,24 @@ export function validateSupabaseTableAllowlist(value) {
   return Object.freeze(allowlist);
 }
 
+function validateReadOnlyJwt(token, expectedUserId) {
+  if (typeof token !== "string" || token.length < 20 || token.length > 8192 || typeof expectedUserId !== "string" || expectedUserId.length < 8) {
+    throw new TypeError("A dedicated Supabase read-only user ID and access JWT are required.");
+  }
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new TypeError("readOnlyAccessToken must be a signed Supabase user JWT.");
+  let claims;
+  try { claims = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")); } catch { throw new TypeError("readOnlyAccessToken must contain valid JWT claims."); }
+  if (claims.role !== "authenticated" || claims.sub !== expectedUserId || !Number.isInteger(claims.exp) || claims.exp <= Math.floor(Date.now() / 1000)) {
+    throw new TypeError("readOnlyAccessToken must be an unexpired authenticated JWT for the configured dedicated read-only user.");
+  }
+}
+
 export function createSupabaseHandlers({
   supabaseUrl,
   publishableKey,
   readOnlyAccessToken,
+  readOnlyUserId,
   tables,
   fetchImpl = globalThis.fetch,
 } = {}) {
@@ -41,9 +55,7 @@ export function createSupabaseHandlers({
   if (typeof publishableKey !== "string" || publishableKey.trim().length < 8 || publishableKey.length > 512) {
     throw new TypeError("publishableKey must be a valid Supabase publishable/anon key.");
   }
-  if (typeof readOnlyAccessToken !== "string" || readOnlyAccessToken.trim().length < 20 || readOnlyAccessToken.length > 8192) {
-    throw new TypeError("readOnlyAccessToken must be a dedicated, least-privilege access JWT.");
-  }
+  validateReadOnlyJwt(readOnlyAccessToken, readOnlyUserId);
   if (typeof fetchImpl !== "function") throw new TypeError("fetchImpl must be a function.");
   const allowlist = validateSupabaseTableAllowlist(tables);
 
@@ -80,12 +92,13 @@ export function createSupabaseHandlersFromEnvironment(environment = process.env,
   const supabaseUrl = environment.VOEGO_SUPABASE_URL;
   const publishableKey = environment.VOEGO_SUPABASE_PUBLISHABLE_KEY;
   const readOnlyAccessToken = environment.VOEGO_SUPABASE_READONLY_JWT;
+  const readOnlyUserId = environment.VOEGO_SUPABASE_READONLY_USER_ID;
   const rawTables = environment.VOEGO_SUPABASE_TABLES_JSON;
-  if (![supabaseUrl, publishableKey, readOnlyAccessToken, rawTables].some(Boolean)) return undefined;
-  if (![supabaseUrl, publishableKey, readOnlyAccessToken, rawTables].every((value) => typeof value === "string" && value.trim())) {
-    throw new Error("Supabase is disabled: configure VOEGO_SUPABASE_URL, VOEGO_SUPABASE_PUBLISHABLE_KEY, VOEGO_SUPABASE_READONLY_JWT and VOEGO_SUPABASE_TABLES_JSON together.");
+  if (![supabaseUrl, publishableKey, readOnlyAccessToken, readOnlyUserId, rawTables].some(Boolean)) return undefined;
+  if (![supabaseUrl, publishableKey, readOnlyAccessToken, readOnlyUserId, rawTables].every((value) => typeof value === "string" && value.trim())) {
+    throw new Error("Supabase is disabled: configure VOEGO_SUPABASE_URL, VOEGO_SUPABASE_PUBLISHABLE_KEY, VOEGO_SUPABASE_READONLY_JWT, VOEGO_SUPABASE_READONLY_USER_ID and VOEGO_SUPABASE_TABLES_JSON together.");
   }
   let tables;
   try { tables = JSON.parse(rawTables); } catch { throw new Error("VOEGO_SUPABASE_TABLES_JSON must contain a valid JSON table/column allowlist."); }
-  return createSupabaseHandlers({ supabaseUrl, publishableKey, readOnlyAccessToken, tables, ...options });
+  return createSupabaseHandlers({ supabaseUrl, publishableKey, readOnlyAccessToken, readOnlyUserId, tables, ...options });
 }
