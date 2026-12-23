@@ -107,5 +107,5 @@ export function createSupabaseHandlersFromEnvironment(environment = process.env,
   }
   let tables;
   try { tables = JSON.parse(rawTables); } catch { throw new Error("VOEGO_SUPABASE_TABLES_JSON must contain a valid JSON table/column allowlist."); }
-  return createSupabaseHandlers({ supabaseUrl, publishableKey, readOnlyAccessToken, readOnlyUserId, tables, ...options });
+  return createSupabaseHandlers({ ...options, supabaseUrl, publishableKey, readOnlyAccessToken, readOnlyUserId, tables });
 }
