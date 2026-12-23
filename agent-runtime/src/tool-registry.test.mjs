@@ -88,3 +88,17 @@ test("normalizes undefined tool results to bounded JSON null", async () => {
   assert.equal(result.status, "success");
   assert.equal(result.data, null);
 });
+
+test("filters the tool catalog and denies execution outside its allowlist", async () => {
+  const registry = createToolRegistry({
+    githubReadClient: createMockClient(),
+    allowedTools: ["github_get_repository"],
+  });
+  assert.deepEqual(registry.listTools().map((tool) => tool.name), ["github_get_repository"]);
+  await assert.rejects(registry.execute("github_get_issue", { issueNumber: 1 }), /Unknown tool/);
+});
+
+test("rejects invalid or duplicate department tool allowlists", () => {
+  assert.throws(() => createToolRegistry({ githubReadClient: createMockClient(), allowedTools: ["github_get_repository", "github_get_repository"] }), /unique registered tool names/);
+  assert.throws(() => createToolRegistry({ githubReadClient: createMockClient(), allowedTools: ["github_write_file"] }), /unique registered tool names/);
+});
