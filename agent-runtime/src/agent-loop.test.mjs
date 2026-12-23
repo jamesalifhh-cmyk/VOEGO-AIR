@@ -249,3 +249,34 @@ test("converts circular and non-JSON tool results into safe model errors", async
   assert.equal(result.status, "completed");
   assert.equal(result.toolCalls, 2);
 });
+
+
+test("allowlists model usage fields and omits unknown provider metadata", async () => {
+  const result = await runAgentLoop({
+    client: { createMessage: async () => ({
+      text: "Resposta final.",
+      content: [{ type: "text", text: "Resposta final." }],
+      usage: { input_tokens: 7, output_tokens: 3, custom_metric: 99, api_key: "must-not-leak" },
+    }) },
+    toolRegistry: createRegistry(),
+    system: "Safe.",
+    task: "Run.",
+  });
+  assert.deepEqual(result.usage, { input_tokens: 7, output_tokens: 3 });
+  assert.doesNotMatch(JSON.stringify(result), /custom_metric|must-not-leak|api_key/);
+});
+
+test("returns null instead of raw provider usage when no allowlisted counters exist", async () => {
+  const result = await runAgentLoop({
+    client: { createMessage: async () => ({
+      text: "Resposta final.",
+      content: [{ type: "text", text: "Resposta final." }],
+      usage: { api_key: "must-not-leak", custom_metric: 99 },
+    }) },
+    toolRegistry: createRegistry(),
+    system: "Safe.",
+    task: "Run.",
+  });
+  assert.equal(result.usage, null);
+  assert.doesNotMatch(JSON.stringify(result), /custom_metric|must-not-leak|api_key/);
+});
