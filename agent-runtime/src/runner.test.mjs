@@ -19,6 +19,7 @@ test("calls an injected provider only when explicitly enabled", async () => {
   const result = await runTask({
     task: "Analisar custos e receitas",
     allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
     client: { createMessage: async (payload) => {
       request = payload;
       return { text: "Plano financeiro.", model: "test-model", usage: { input_tokens: 10, output_tokens: 5 } };
