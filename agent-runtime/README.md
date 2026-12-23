@@ -99,3 +99,7 @@ The runtime also exposes `runAutonomousWorkflow({ task, maxDepartments = 4, ...o
 ### Workflow manual: isolamento de segredos
 
 O workflow `.github/workflows/agent-task.yml` só executa quando o evento manual seleciona `main`. Ele faz checkout explícito de `main` com `persist-credentials: false`; disparos selecionando branches de PR não executam o job. Segredos de Anthropic e conectores não existem no ambiente das etapas de checkout, instalação, testes ou verificação de sintaxe. Eles são injetados apenas na etapa de execução; a chave Anthropic também é verificada em uma etapa isolada, somente quando a aprovação paga está marcada. As permissões do token continuam somente leitura. Portanto, a PR precisa ser revisada e integrada à branch principal antes de o workflow operacional ficar disponível.
+
+### Cancellation support
+
+Workflow callers may provide an `AbortSignal`. It is forwarded to the planner, Anthropic Messages API request and connector handlers. Cancellation stops in-flight supported network requests, prevents subsequent tools/departments from starting and returns a distinct `cancelled` status. Per-request and per-connector timeouts remain active. Custom injected clients/handlers must honor the signal.
