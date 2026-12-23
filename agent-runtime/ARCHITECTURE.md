@@ -113,6 +113,10 @@ The same optional `AbortSignal` now flows from the workflow orchestrator through
 
 The CLI entry point also converts process `SIGINT` and `SIGTERM` into the same cancellation signal and removes its listeners after completion, allowing the provider and connector adapters to abort their in-flight requests before the process exits.
 
+## Read-only code change proposal gate
+
+Engineering can ask the model to validate a bounded proposal through `github_review_change_proposal`. The gate accepts up to six complete `.mjs` files under `agent-runtime/src/` or `agent-runtime/docs/`, caps individual and aggregate size, rejects common credential patterns and unsafe/duplicate paths, and flags risky execution primitives or source changes without corresponding tests. It returns only a human-review summary and file metadata, never file contents. It is exposed only to Engineering and is classified as a draft action. It cannot write files, create branches, open pull requests, merge, or deploy. Every result remains `review_required`.
+
 ## GitHub write adapter readiness
 
 A separately constructed GitHub change client is available for controlled engineering workflows. It can create task branches from `main`, write text files only beneath `agent-runtime/`, and open draft pull requests targeting `main`. Every write method requires the literal `humanApproved: true`; branch names, paths, commit messages, pull request metadata, file size, and common credential patterns are validated before requests are sent. The client rejects non-404 read failures instead of treating them as missing files.
