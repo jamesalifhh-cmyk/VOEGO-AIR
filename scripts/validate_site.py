@@ -37,6 +37,8 @@ class PageParser(HTMLParser):
         self.in_jsonld = False
         self.jsonld_buffer = []
         self.images_without_alt = []
+        self.links_without_noopener = []
+        self.heading_levels = []
         self.main_landmark = False
         self.skip_link = False
 
@@ -50,6 +52,11 @@ class PageParser(HTMLParser):
             self.skip_link = True
         if tag == "img" and "alt" not in attrs:
             self.images_without_alt.append(attrs.get("src", "(sem src)"))
+        if tag in {f"h{level}" for level in range(1, 7)}:
+            self.heading_levels.append(int(tag[1]))
+        if tag == "a" and attrs.get("target", "").lower() == "_blank":
+            if "noopener" not in attrs.get("rel", "").lower().split():
+                self.links_without_noopener.append(attrs.get("href", "(sem href)"))
         if tag == "title":
             self.in_title = True
         if tag == "script" and attrs.get("type", "").lower() == "application/ld+json":
@@ -142,6 +149,14 @@ for page in pages:
             ERRORS.append(f"{page.name}: missing accessible skip link to #main-content")
     for image in parser.images_without_alt:
         ERRORS.append(f"{page.name}: image missing alt attribute ({image})")
+    for reference in parser.links_without_noopener:
+        ERRORS.append(f"{page.name}: target=_blank link missing rel=noopener ({reference})")
+    if page.name in PUBLIC_PAGES:
+        if parser.heading_levels.count(1) != 1:
+            ERRORS.append(f"{page.name}: public page must contain exactly one h1 heading")
+        for previous, current in zip(parser.heading_levels, parser.heading_levels[1:]):
+            if current > previous + 1:
+                ERRORS.append(f"{page.name}: heading hierarchy skips from h{previous} to h{current}")
     for reference in parser.links:
         target = resolve_local(reference)
         if target is not None and not target.exists():
