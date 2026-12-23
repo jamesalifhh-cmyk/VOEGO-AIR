@@ -38,10 +38,10 @@ export function createCompositeToolRegistry({ registries = [] } = {}) {
         input_schema: JSON.parse(JSON.stringify(tool.input_schema)),
       }));
     },
-    async execute(name, input = {}) {
+    async execute(name, input = {}, context = {}) {
       const route = routes.get(name);
       if (!route) throw new Error("Unknown tool; execution denied by default.");
-      return route.registry.execute(name, input);
+      return route.registry.execute(name, input, context);
     },
   });
 }
