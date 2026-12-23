@@ -72,4 +72,4 @@ Run `npm test` and `npm run check` from `agent-runtime`.
 
 ## Cancellation propagation
 
-The optional `AbortSignal` is propagated from the workflow into the planner/model request and every connector handler. Cancelling a workflow aborts an in-flight Anthropic HTTP request and connector fetch, settles the connector call immediately, prevents subsequent tool calls/departments, and reports `cancelled` rather than `failed`. Each connector still has its independent timeout as a safety backstop. Custom injected handlers must honor the provided `context.signal` to stop their underlying I/O.
+The optional `AbortSignal` is propagated from the workflow into the planner/model request and every GitHub/connector handler. Cancelling a workflow aborts an in-flight Anthropic HTTP request and GitHub/connector fetch, settles the connector call immediately, prevents subsequent tool calls/departments, and reports `cancelled` rather than `failed`. Each connector still has its independent timeout as a safety backstop. Custom injected handlers must honor the provided `context.signal` to stop their underlying I/O.
