@@ -236,6 +236,11 @@ try:
     for required in ("addEventListener(\"install\"", "addEventListener(\"activate\"", "addEventListener(\"fetch\"", "APP_SHELL"):
         if required not in worker_text:
             ERRORS.append(f"service-worker.js: required PWA lifecycle feature is missing ({required})")
+    for route in ("/index.html", "/destinos.html", "/viagens.html", "/ofertas.html", "/digital.html", "/guias.html", "/sobre.html", "/privacidade.html", "/termos.html"):
+        if JSON.stringify(route) not in worker_text:
+            ERRORS.append(f"service-worker.js: public page is missing from offline app shell ({route})")
+    if 'const CACHE_NAME = "voego-air-shell-v2"' not in worker_text:
+        ERRORS.append("service-worker.js: offline cache version must be updated when the app shell changes")
 except OSError as exc:
     ERRORS.append(f"service-worker.js: cannot read service worker ({exc})")
 
