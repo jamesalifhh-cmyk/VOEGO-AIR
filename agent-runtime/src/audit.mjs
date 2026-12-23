@@ -71,6 +71,13 @@ export function formatAuditSummary(record) {
   const usageText = usage
     ? Object.entries(usage).map(([key, value]) => `${key}: ${value}`).join(" · ")
     : "Não informado";
+  const estimatedCost = record.estimatedCost &&
+    record.estimatedCost.status === "estimated" &&
+    record.estimatedCost.currency === "USD" &&
+    record.estimatedCost.pricingSource === "operator_configuration" &&
+    Number.isFinite(record.estimatedCost.totalUsd) && record.estimatedCost.totalUsd >= 0
+    ? `USD ${record.estimatedCost.totalUsd.toFixed(8)} (estimado)`
+    : "Não configurado";
   const timestamp = (value) => typeof value === "string" &&
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) &&
     Number.isFinite(Date.parse(value)) ? value : "Não informado";
@@ -91,6 +98,7 @@ export function formatAuditSummary(record) {
     `| Modelo | ${safeIdentifier(record.model) || "Não informado"} |`,
     `| Chamadas de modelo | ${modelCalls} |`,
     `| Uso de tokens | ${usageText} |`,
+    `| Custo estimado | ${estimatedCost} |`,
     `| Início | ${timestamp(record.startedAt)} |`,
     `| Fim | ${timestamp(record.finishedAt)} |`,
     `| Duração | ${duration} ms |`,
