@@ -43,6 +43,12 @@ class PageParser(HTMLParser):
         self.skip_link = False
 
     def handle_starttag(self, tag, attrs):
+        attribute_names = [name.lower() for name, _ in attrs]
+        seen_attributes = set()
+        for name in attribute_names:
+            if name in seen_attributes:
+                ERRORS.append(f"{self.path}: duplicate '{name}' attribute on <{tag}>")
+            seen_attributes.add(name)
         attrs = dict(attrs)
         if tag == "html" and attrs.get("lang"):
             self.lang_seen = True
