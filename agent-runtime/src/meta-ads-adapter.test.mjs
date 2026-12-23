@@ -92,6 +92,7 @@ test("propagates cancellation to Meta requests and enforces response size", asyn
     accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07",
   }, { signal: controller.signal });
   assert.ok(signal instanceof AbortSignal);
+  requestCount = 0;
   const oversized = createMetaAdsHandlers({
     ...config,
     fetchImpl: async (_url, options) => {
