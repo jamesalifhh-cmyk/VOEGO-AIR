@@ -5,6 +5,7 @@ import { createGitHubReadClient } from "./github.mjs";
 import { createToolRegistry } from "./tool-registry.mjs";
 import { createConnectorRegistry } from "./connector-catalog.mjs";
 import { createCompositeToolRegistry } from "./composite-tool-registry.mjs";
+import { createOpenStreetMapHandlersFromEnvironment } from "./openstreetmap-adapter.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -15,30 +16,14 @@ const SYSTEM_PROMPT = [
 ].join("\n");
 
 export async function runTask({
-  task,
-  requestedDepartment,
-  allowPaidCall = false,
-  client,
-  toolRegistry,
-  connectorHandlers,
-  supabaseTables,
-  environment = process.env,
+  task, requestedDepartment, allowPaidCall = false, client, toolRegistry,
+  connectorHandlers, supabaseTables, environment = process.env, connectorOptions,
 } = {}) {
-  if (typeof task !== "string" || task.trim() === "") {
-    throw new TypeError("A non-empty task is required.");
-  }
-  if (task.length > 5000) {
-    throw new RangeError("Task descriptions are limited to 5000 characters.");
-  }
-
+  if (typeof task !== "string" || task.trim() === "") throw new TypeError("A non-empty task is required.");
+  if (task.length > 5000) throw new RangeError("Task descriptions are limited to 5000 characters.");
   const routing = routeDepartment(task, requestedDepartment);
   if (!allowPaidCall || environment.VOEGO_AGENT_ALLOW_PAID_CALLS !== "true") {
-    return {
-      status: "approval_required",
-      department: routing.department,
-      routingConfidence: routing.confidence,
-      message: "A chamada paga de IA está desativada. Nenhum dado foi enviado à Anthropic.",
-    };
+    return { status: "approval_required", department: routing.department, routingConfidence: routing.confidence, message: "A chamada paga de IA está desativada. Nenhum dado foi enviado à Anthropic." };
   }
 
   const modelClient = client || createAnthropicClient({ allowPaidCalls: true });
@@ -50,38 +35,30 @@ export async function runTask({
       allowedTools: departmentTools,
     }));
   }
-  if (connectorHandlers !== undefined) {
-    const connectorRegistry = createConnectorRegistry({ handlers: connectorHandlers, supabaseTables });
+
+  const osmHandlers = createOpenStreetMapHandlersFromEnvironment(environment, connectorOptions?.openstreetmap);
+  const externalHandlers = {
+    ...(connectorHandlers ?? {}),
+    ...(osmHandlers ? { openstreetmap: { ...connectorHandlers?.openstreetmap, ...osmHandlers } } : {}),
+  };
+  if (Object.keys(externalHandlers).length > 0) {
+    const connectorRegistry = createConnectorRegistry({ handlers: externalHandlers, supabaseTables });
     registries.push({
       listTools: () => connectorRegistry.listTools(routing.department),
       execute: (name, input) => connectorRegistry.execute(name, input, routing.department),
     });
   }
-  const automaticRegistry = registries.length === 0
-    ? undefined
-    : registries.length === 1
-      ? registries[0]
-      : createCompositeToolRegistry({ registries });
+
+  const automaticRegistry = registries.length === 0 ? undefined : registries.length === 1 ? registries[0] : createCompositeToolRegistry({ registries });
   const activeToolRegistry = toolRegistry || automaticRegistry;
   const system = `${SYSTEM_PROMPT}\n\n${getDepartmentInstruction(routing.department)}`;
   const response = activeToolRegistry
-    ? await runAgentLoop({
-      client: modelClient,
-      toolRegistry: activeToolRegistry,
-      system,
-      task: `Departamento: ${routing.department}\nTarefa: ${task.trim()}`,
-    })
-    : await modelClient.createMessage({
-      system,
-      messages: [{ role: "user", content: `Departamento: ${routing.department}\nTarefa: ${task.trim()}` }],
-    });
+    ? await runAgentLoop({ client: modelClient, toolRegistry: activeToolRegistry, system, task: `Departamento: ${routing.department}\nTarefa: ${task.trim()}` })
+    : await modelClient.createMessage({ system, messages: [{ role: "user", content: `Departamento: ${routing.department}\nTarefa: ${task.trim()}` }] });
 
   return {
-    status: response.status || "completed",
-    department: routing.department,
-    routingConfidence: routing.confidence,
-    model: response.model,
-    usage: response.usage,
+    status: response.status || "completed", department: routing.department,
+    routingConfidence: routing.confidence, model: response.model, usage: response.usage,
     ...(response.steps === undefined ? {} : { steps: response.steps, toolCalls: response.toolCalls }),
     result: response.text,
   };
@@ -93,15 +70,9 @@ function readArgument(flag, args) {
 }
 
 export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACTIONS === "true" } = {}) {
-  if (!githubActions || typeof result !== "object" || result === null || !("result" in result)) {
-    return JSON.stringify(result, null, 2);
-  }
+  if (!githubActions || typeof result !== "object" || result === null || !("result" in result)) return JSON.stringify(result, null, 2);
   const { result: _privateResult, ...safeMetadata } = result;
-  return JSON.stringify({
-    ...safeMetadata,
-    resultRedacted: true,
-    message: "Conteúdo da resposta omitido para evitar exposição em logs do GitHub Actions.",
-  }, null, 2);
+  return JSON.stringify({ ...safeMetadata, resultRedacted: true, message: "Conteúdo da resposta omitido para evitar exposição em logs do GitHub Actions." }, null, 2);
 }
 
 export async function main(args = process.argv.slice(2)) {
@@ -109,17 +80,8 @@ export async function main(args = process.argv.slice(2)) {
   const requestedDepartment = readArgument("--department", args);
   const cliApproval = args.includes("--allow-paid-call");
   const envApproval = process.env.VOEGO_AGENT_ALLOW_PAID_CALLS === "true";
-
-  if (!task) {
-    throw new Error('Informe a tarefa com --task "descrição".');
-  }
-
-  const result = await runTask({
-    task,
-    requestedDepartment,
-    allowPaidCall: cliApproval && envApproval,
-  });
-
+  if (!task) throw new Error('Informe a tarefa com --task "descrição".');
+  const result = await runTask({ task, requestedDepartment, allowPaidCall: cliApproval && envApproval });
   process.stdout.write(`${formatCliOutput(result)}\n`);
   return result;
 }
