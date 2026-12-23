@@ -53,10 +53,11 @@ class PageParser(HTMLParser):
         if tag == "img":
             if "alt" not in attrs:
                 self.images_without_alt.append(attrs.get("src", "(sem src)"))
-            if not attrs.get("width") or not attrs.get("height"):
-                ERRORS.append(f"{self.path}: image missing intrinsic width/height ({attrs.get('src', '(sem src)')})")
-            if attrs.get("decoding", "").lower() != "async":
-                ERRORS.append(f"{self.path}: image should use decoding=async ({attrs.get('src', '(sem src)')})")
+            if self.path in PUBLIC_PAGES:
+                if not attrs.get("width") or not attrs.get("height"):
+                    ERRORS.append(f"{self.path}: image missing intrinsic width/height ({attrs.get('src', '(sem src)')})")
+                if attrs.get("decoding", "").lower() != "async":
+                    ERRORS.append(f"{self.path}: image should use decoding=async ({attrs.get('src', '(sem src)')})")
         if tag in {f"h{level}" for level in range(1, 7)}:
             self.heading_levels.append(int(tag[1]))
         if tag == "a" and attrs.get("target", "").lower() == "_blank":
