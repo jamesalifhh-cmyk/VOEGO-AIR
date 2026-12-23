@@ -64,6 +64,9 @@ test("redacts secret-like result keys and credential patterns embedded in string
     serviceConfig: "service_role_key=service-role-value-123456",
     credentials: "password: \"private value with spaces\"",
     jwt: "eyJabcdefghijk.abcdefghijk.abcdefghijk",
+    openaiProject: "sk-proj-12345678901234567890123456789012",
+    openaiService: "sk-svcacct-12345678901234567890123456789012",
+    openaiLegacy: "sk-12345678901234567890123456789012",
     aws: "AKIA1234567890ABCDEF",
     google: "AIza1234567890abcdefghijklmnopqrstuv",
     slack: "xoxb-12345678901234567890-abcdefghijkl",
@@ -74,7 +77,7 @@ test("redacts secret-like result keys and credential patterns embedded in string
   assert.deepEqual(result.data.nested, [{ token: "[REDACTED]", client_secret: "[REDACTED]", session_token: "[REDACTED]" }]);
   assert.deepEqual(result.data.identity, { id_token: "[REDACTED]", jwt: "[REDACTED]", cookie: "[REDACTED]" });
   assert.equal(result.data.label, "safe");
-  assert.doesNotMatch(JSON.stringify(result.data), /abc\.def\.ghi|sk-ant-1234567890abcdefghijkl|private-token-value|client-secret-value-123456|service-role-value-123456|session-secret-value-123456|eyJabcdefghijk|AKIA1234567890ABCDEF|AIza1234567890abcdefghijklmnopqrstuv|xoxb-12345678901234567890-abcdefghijkl|BEGIN PRIVATE KEY|MIIEvQIBADANBgkqhkiG9w0BAQEFAASC/);
+  assert.doesNotMatch(JSON.stringify(result.data), /abc\.def\.ghi|sk-ant-1234567890abcdefghijkl|private-token-value|client-secret-value-123456|service-role-value-123456|session-secret-value-123456|eyJabcdefghijk|sk-proj-12345678901234567890123456789012|sk-svcacct-12345678901234567890123456789012|sk-12345678901234567890123456789012|AKIA1234567890ABCDEF|AIza1234567890abcdefghijklmnopqrstuv|xoxb-12345678901234567890-abcdefghijkl|BEGIN PRIVATE KEY|MIIEvQIBADANBgkqhkiG9w0BAQEFAASC/);
   assert.equal(result.data.debug, "Authorization: [REDACTED]");
   assert.match(result.data.config, /access_token=\[REDACTED\]/);
   assert.equal(result.data.credentials, "[REDACTED]");
