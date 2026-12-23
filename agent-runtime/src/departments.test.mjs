@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEPARTMENTS, routeDepartment } from "./departments.mjs";
+import { DEPARTMENTS, getDepartmentInstruction, routeDepartment } from "./departments.mjs";
 
 test("registers all eight official departments", () => assert.equal(DEPARTMENTS.length, 8));
 test("routes engineering tasks", () => assert.equal(routeDepartment("Corrigir um bug no site").department, "engineering"));
@@ -14,3 +14,13 @@ test("routes research tasks", () => assert.equal(routeDepartment("Pesquisar conc
 test("uses explicit department selection when provided", () => assert.deepEqual(routeDepartment("Qualquer tarefa", "legal"), { department: "legal", confidence: "explicit" }));
 test("falls back safely when intent is ambiguous", () => assert.deepEqual(routeDepartment("Olá"), { department: "research", confidence: "fallback" }));
 test("rejects invalid department names", () => assert.throws(() => routeDepartment("Teste", "sales"), /not one of the eight official departments/));
+
+test("provides a non-empty operating instruction for every department", () => {
+  for (const department of DEPARTMENTS) {
+    assert.ok(getDepartmentInstruction(department).length > 30);
+  }
+});
+
+test("rejects instructions for unknown departments", () => {
+  assert.throws(() => getDepartmentInstruction("sales"), /not one of the eight official departments/);
+});
