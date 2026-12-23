@@ -101,6 +101,22 @@ test("keeps model response available in local CLI output", () => {
   assert.equal(output.result, "resultado local");
 });
 
+
+test("redacts autonomous workflow plan and per-department outputs from GitHub Actions logs", () => {
+  const output = JSON.parse(formatCliOutput({
+    status: "completed",
+    modelCalls: 3,
+    plan: [{ department: "research", task: "private task text" }],
+    steps: [{ index: 1, department: "research", status: "completed", result: "private model answer", message: "private message" }],
+    result: "private final answer",
+  }, { githubActions: true }));
+  const serialized = JSON.stringify(output);
+  assert.doesNotMatch(serialized, /private task text|private model answer|private message|private final answer/);
+  assert.deepEqual(output.plannedDepartments, ["research"]);
+  assert.deepEqual(output.steps, [{ index: 1, department: "research", status: "completed" }]);
+  assert.equal(output.resultRedacted, true);
+});
+
 test("uses the bounded tool loop only when a registry is explicitly injected", async () => {
   let request;
   const result = await runTask({
