@@ -59,7 +59,7 @@ test("rejects accounts outside the explicit allowlist and invalid report windows
 
 test("rejects invalid account IDs, API versions, token and allowlists", () => {
   assert.throws(() => createMetaAdsHandlers({ ...config, apiVersion: "latest" }), /pinned Meta Graph API version/);
-  assert.throws(() => createMetaAdsHandlers({ ...config, allowedAccountIds: [] }), /allowlisted/);
+  assert.throws(() => createMetaAdsHandlers({ ...config, allowedAccountIds: [] }), /unique Meta ad account IDs/);
   assert.throws(() => createMetaAdsHandlers({ ...config, accessToken: "short" }), /access token/);
 });
 
@@ -76,11 +76,15 @@ test("rejects invalid account metadata and provider errors without exposing deta
 
 test("propagates cancellation to Meta requests and enforces response size", async () => {
   let signal;
+  let requestCount = 0;
   const handlers = createMetaAdsHandlers({
     ...config,
     fetchImpl: async (_url, options) => {
       signal = options.signal;
-      return response({ currency: "BRL", timezone_name: "UTC" });
+      requestCount += 1;
+      return requestCount === 1
+        ? response({ currency: "BRL", timezone_name: "UTC" })
+        : response({ data: [], paging: {} });
     },
   });
   const controller = new AbortController();
@@ -90,7 +94,12 @@ test("propagates cancellation to Meta requests and enforces response size", asyn
   assert.ok(signal instanceof AbortSignal);
   const oversized = createMetaAdsHandlers({
     ...config,
-    fetchImpl: async () => ({ ok: true, text: async () => " ".repeat(300_000) }),
+    fetchImpl: async (_url, options) => {
+      requestCount += 1;
+      return requestCount === 1
+        ? response({ currency: "BRL", timezone_name: "UTC" })
+        : { ok: true, text: async () => " ".repeat(300_000) };
+    },
   });
   await assert.rejects(() => oversized.meta_ads_campaign_insights({
     accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07",
