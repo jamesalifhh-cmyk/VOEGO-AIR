@@ -10,7 +10,13 @@ const config = {
 };
 
 function response(payload, status = 200) {
-  return { ok: status >= 200 && status < 300, status, json: async () => payload };
+  const body = JSON.stringify(payload);
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: new Headers({ "content-length": String(Buffer.byteLength(body, "utf8")) }),
+    text: async () => body,
+  };
 }
 
 test("geocodes place candidates, normalizes coordinates and caches results", async () => {
@@ -66,6 +72,10 @@ test("rejects invalid provider responses and HTTP failures", async () => {
   await assert.rejects(invalid.osm_geocode({ query: "Somewhere" }), /invalid place candidate/);
   const unavailable = createOpenStreetMapHandlers({ ...config, fetchImpl: async () => response({}, 503) });
   await assert.rejects(unavailable.osm_route({ start: { lat: 0, lon: 0 }, end: { lat: 1, lon: 1 }, profile: "car" }), /HTTP 503/);
+  const invalidJson = createOpenStreetMapHandlers({ ...config, fetchImpl: async () => ({ ok: true, text: async () => "not-json" }) });
+  await assert.rejects(invalidJson.osm_geocode({ query: "Nowhere" }), /invalid JSON/);
+  const huge = createOpenStreetMapHandlers({ ...config, fetchImpl: async () => ({ ok: true, headers: new Headers(), text: async () => "x".repeat(65_537) }) });
+  await assert.rejects(huge.osm_geocode({ query: "Nowhere" }), /64 KiB limit/);
 });
 
 test("honors AbortSignal while waiting for the provider rate limit", async () => {
