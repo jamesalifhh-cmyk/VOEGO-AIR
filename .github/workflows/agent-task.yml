@@ -32,6 +32,11 @@ on:
         required: true
         default: false
         type: boolean
+      approve_external_connectors:
+        description: "AUTORIZO consultas aos conectores externos configurados nesta execução"
+        required: true
+        default: false
+        type: boolean
       max_departments:
         description: "Máximo de departamentos no fluxo multiárea"
         required: true
@@ -69,6 +74,7 @@ jobs:
       AGENT_DEPARTMENT: ${{ inputs.department }}
       AGENT_AUTONOMOUS: ${{ inputs.autonomous_workflow }}
       AGENT_APPROVE_PAID_CALL: ${{ inputs.approve_paid_call }}
+      AGENT_APPROVE_EXTERNAL_CONNECTORS: ${{ inputs.approve_external_connectors }}
       AGENT_MAX_DEPARTMENTS: ${{ inputs.max_departments }}
       AGENT_MAX_MODEL_CALLS: ${{ inputs.max_model_calls }}
       VOEGO_AGENT_ALLOW_PAID_CALLS: "false"
@@ -103,18 +109,18 @@ jobs:
         env:
           VOEGO_AGENT_ALLOW_PAID_CALL: ${{ inputs.approve_paid_call && 'true' || 'false' }}
           ANTHROPIC_API_KEY: ${{ inputs.approve_paid_call && secrets.ANTHROPIC_API_KEY || '' }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ inputs.approve_paid_call && secrets.GITHUB_TOKEN || '' }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          VOEGO_OSM_NOMINATIM_URL: ${{ secrets.VOEGO_OSM_NOMINATIM_URL }}
-          VOEGO_OSM_ROUTING_URL: ${{ secrets.VOEGO_OSM_ROUTING_URL }}
-          VOEGO_OSM_USER_AGENT: ${{ secrets.VOEGO_OSM_USER_AGENT }}
-          VOEGO_SUPABASE_URL: ${{ secrets.VOEGO_SUPABASE_URL }}
-          VOEGO_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VOEGO_SUPABASE_PUBLISHABLE_KEY }}
-          VOEGO_SUPABASE_READONLY_JWT: ${{ secrets.VOEGO_SUPABASE_READONLY_JWT }}
-          VOEGO_SUPABASE_READONLY_USER_ID: ${{ secrets.VOEGO_SUPABASE_READONLY_USER_ID }}
-          VOEGO_SUPABASE_TABLES_JSON: ${{ secrets.VOEGO_SUPABASE_TABLES_JSON }}
-          VOEGO_OPENSEO_BRIDGE_URL: ${{ secrets.VOEGO_OPENSEO_BRIDGE_URL }}
-          VOEGO_OPENSEO_BRIDGE_TOKEN: ${{ secrets.VOEGO_OPENSEO_BRIDGE_TOKEN }}
+          VOEGO_OSM_NOMINATIM_URL: ${{ inputs.approve_external_connectors && secrets.VOEGO_OSM_NOMINATIM_URL || '' }}
+          VOEGO_OSM_ROUTING_URL: ${{ inputs.approve_external_connectors && secrets.VOEGO_OSM_ROUTING_URL || '' }}
+          VOEGO_OSM_USER_AGENT: ${{ inputs.approve_external_connectors && secrets.VOEGO_OSM_USER_AGENT || '' }}
+          VOEGO_SUPABASE_URL: ${{ inputs.approve_external_connectors && secrets.VOEGO_SUPABASE_URL || '' }}
+          VOEGO_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.approve_external_connectors && secrets.VOEGO_SUPABASE_PUBLISHABLE_KEY || '' }}
+          VOEGO_SUPABASE_READONLY_JWT: ${{ inputs.approve_external_connectors && secrets.VOEGO_SUPABASE_READONLY_JWT || '' }}
+          VOEGO_SUPABASE_READONLY_USER_ID: ${{ inputs.approve_external_connectors && secrets.VOEGO_SUPABASE_READONLY_USER_ID || '' }}
+          VOEGO_SUPABASE_TABLES_JSON: ${{ inputs.approve_external_connectors && secrets.VOEGO_SUPABASE_TABLES_JSON || '' }}
+          VOEGO_OPENSEO_BRIDGE_URL: ${{ inputs.approve_external_connectors && secrets.VOEGO_OPENSEO_BRIDGE_URL || '' }}
+          VOEGO_OPENSEO_BRIDGE_TOKEN: ${{ inputs.approve_external_connectors && secrets.VOEGO_OPENSEO_BRIDGE_TOKEN || '' }}
         run: |
           set -euo pipefail
           args=(--task "${AGENT_TASK}")
