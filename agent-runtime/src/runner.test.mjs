@@ -308,3 +308,57 @@ test("executes an injected OpenStreetMap connector through the composed Agent to
   assert.deepEqual(result.usage, { input_tokens: 22, output_tokens: 7 });
   assert.equal(result.result, "Localização encontrada.");
 });
+
+
+test("automatically wires the configured OpenStreetMap HTTP adapter into the Agent loop", async () => {
+  let calls = 0;
+  let fetchCalls = 0;
+  const result = await runTask({
+    task: "Encontrar um destino para viagem",
+    requestedDepartment: "travel",
+    allowPaidCall: true,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_OSM_NOMINATIM_URL: "https://geo.example.test/search",
+      VOEGO_OSM_ROUTING_URL: "https://route.example.test",
+      VOEGO_OSM_USER_AGENT: "VOEGO-AIR-Agent/2.0 contact: ops@example.test",
+    },
+    connectorOptions: {
+      openstreetmap: {
+        minRequestIntervalMs: 0,
+        fetchImpl: async () => {
+          fetchCalls += 1;
+          return { ok: true, status: 200, json: async () => [{ lat: "-23.46", lon: "-46.53", display_name: "Guarulhos, São Paulo", type: "city" }] };
+        },
+      },
+    },
+    client: { createMessage: async (request) => {
+      calls += 1;
+      if (calls === 1) {
+        assert.ok(request.tools.some((tool) => tool.name === "osm_geocode"));
+        return { text: "", content: [{ type: "tool_use", id: "osm-auto-1", name: "osm_geocode", input: { query: "Guarulhos" } }], stopReason: "tool_use", model: "mock", usage: { input_tokens: 5, output_tokens: 2 } };
+      }
+      const resultBlock = request.messages.at(-1).content[0];
+      assert.equal(resultBlock.type, "tool_result");
+      assert.match(resultBlock.content, /Guarulhos, São Paulo/);
+      return { text: "Destino localizado.", content: [{ type: "text", text: "Destino localizado." }], stopReason: "end_turn", model: "mock", usage: { input_tokens: 5, output_tokens: 2 } };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.toolCalls, 1);
+  assert.equal(fetchCalls, 1);
+  assert.equal(calls, 2);
+  assert.equal(result.result, "Destino localizado.");
+});
+
+test("rejects partial OpenStreetMap environment configuration before invoking the model", async () => {
+  let modelCalled = false;
+  await assert.rejects(runTask({
+    task: "Pesquisar destinos",
+    requestedDepartment: "travel",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_OSM_NOMINATIM_URL: "https://geo.example.test/search" },
+    client: { createMessage: async () => { modelCalled = true; return { text: "unsafe" }; } },
+  }), /configure .* together/);
+  assert.equal(modelCalled, false);
+});
