@@ -53,6 +53,7 @@ test("Supabase requires explicit table and column allowlists", async () => {
 test("redacts secret-like result keys and credential patterns embedded in strings", async () => {
   const r = createConnectorRegistry({ handlers: makeHandlers({ openstreetmap: { osm_geocode: async () => ({
     api_key: "hidden",
+    nested: [{ token: "nested-secret-token", client_secret: "nested-client-secret" }],
     label: "safe",
     debug: "Authorization: Bearer abc.def.ghi",
     providerMessage: "request failed: sk-ant-1234567890abcdefghijkl",
@@ -66,6 +67,7 @@ test("redacts secret-like result keys and credential patterns embedded in string
   }) } }) });
   const result = await r.execute("osm_geocode", { query: "Lisbon" }, "travel");
   assert.equal(result.data.api_key, "[REDACTED]");
+  assert.deepEqual(result.data.nested, [{ token: "[REDACTED]", client_secret: "[REDACTED]" }]);
   assert.equal(result.data.label, "safe");
   assert.doesNotMatch(JSON.stringify(result.data), /abc\.def\.ghi|sk-ant-1234567890abcdefghijkl|private-token-value|eyJabcdefghijk|AKIA1234567890ABCDEF|AIza1234567890abcdefghijklmnopqrstuv|xoxb-12345678901234567890-abcdefghijkl|BEGIN PRIVATE KEY|MIIEvQIBADANBgkqhkiG9w0BAQEFAASC/);
   assert.equal(result.data.debug, "Authorization: [REDACTED]");
