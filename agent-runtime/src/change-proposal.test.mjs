@@ -124,3 +124,18 @@ test("rejects additional provider tokens and unquoted credential assignments", (
     }), /credential detected/);
   }
 });
+
+
+test("rejects prefixed environment variable names containing secret assignments", () => {
+  for (const assignment of [
+    "OPENAI_API_KEY = \"0123456789abcdefghijklmnop\"",
+    "VOEGO_SUPABASE_SERVICE_ROLE_KEY: 'abcdefghijklmnopQRSTUV'",
+    "MY_CLIENT_SECRET=abcdefghijklmnopQRSTUV",
+  ]) {
+    assert.throws(() => reviewChangeProposal({
+      title: "Environment credential screening",
+      summary: "Reject secrets stored in environment-style assignments.",
+      changes: [{ path: "agent-runtime/src/config.mjs", content: `export const config = { ${assignment} };` }],
+    }), /credential detected/);
+  }
+});
