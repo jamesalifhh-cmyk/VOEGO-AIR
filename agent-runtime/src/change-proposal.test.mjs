@@ -95,8 +95,9 @@ test("enforces the aggregate proposal byte limit and rejects non-module extensio
     title: "Oversized proposal",
     summary: "The combined payload must remain bounded.",
     changes: [
-      { path: "agent-runtime/src/one.mjs", content: "a".repeat(32 * 1024) },
-      { path: "agent-runtime/src/two.mjs", content: "b".repeat(32 * 1024 + 1) },
+      { path: "agent-runtime/src/one.mjs", content: "a".repeat(22 * 1024) },
+      { path: "agent-runtime/src/two.mjs", content: "b".repeat(22 * 1024) },
+      { path: "agent-runtime/src/three.mjs", content: "c".repeat(22 * 1024) },
     ],
   }), /complete proposal is limited to 64 KiB/);
   assert.throws(() => reviewChangeProposal({
