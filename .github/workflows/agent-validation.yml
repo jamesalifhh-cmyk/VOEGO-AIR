@@ -55,8 +55,15 @@ jobs:
 
       - name: Check JavaScript syntax
         run: npm run check
-      - name: Validate manual Agent workflow YAML syntax
-        run: ruby -e 'require "yaml"; YAML.parse_file("../.github/workflows/agent-task.yml")'
+      - name: Validate manual Agent workflow YAML syntax and independent connector approval
+        run: |
+          ruby -e '
+            require "yaml"
+            workflow = YAML.load_file("../.github/workflows/agent-task.yml")
+            execute = workflow.fetch("jobs").fetch("execute").fetch("steps").find { |step| step["name"] == "Execute task" }
+            abort "Missing independent external connector approval gate" unless execute && execute.fetch("env").fetch("VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS").include?("inputs.approve_external_connectors")
+            abort "Paid-call approval must remain independent" unless execute.fetch("env").fetch("VOEGO_AGENT_ALLOW_PAID_CALL").include?("inputs.approve_paid_call")
+          '
 
       - name: Validate task routing without calling an AI provider
         env:
