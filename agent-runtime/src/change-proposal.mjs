@@ -3,6 +3,8 @@ const MAX_FILE_BYTES = 32 * 1024;
 const MAX_TOTAL_BYTES = 64 * 1024;
 const SAFE_PATH = /^agent-runtime\/(?:src|docs)\/[A-Za-z0-9._/-]+\.mjs$/;
 const SECRET_PATTERNS = [
+  /\bsk-(?:proj|svcacct)-[A-Za-z0-9_-]{20,}\b/i,
+  /\bsk-[A-Za-z0-9]{32,}\b/i,
   /sk-ant-[A-Za-z0-9_-]{20,}/i,
   /\bAKIA[0-9A-Z]{16}\b/,
   /\bAIza[0-9A-Za-z_-]{30,}\b/,
