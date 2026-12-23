@@ -70,3 +70,7 @@ test("bounds aggregation batch size and rejects empty input", () => {
   assert.throws(() => aggregateCampaignSnapshots([]), /between 1 and 500/);
   assert.throws(() => aggregateCampaignSnapshots(Array.from({ length: 501 }, () => snapshot())), /between 1 and 500/);
 });
+
+test("rejects duplicate campaign IDs to prevent double counting", () => {
+  assert.throws(() => aggregateCampaignSnapshots([snapshot(), snapshot()]), /Duplicate campaign identifiers/);
+});
