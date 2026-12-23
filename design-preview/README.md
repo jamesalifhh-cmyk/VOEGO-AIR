@@ -20,4 +20,4 @@ This isolated directory contains the redesigned landing page supplied for review
 ## Validation
 Run `python scripts/validate_design_preview.py` from the repository root. The script checks page structure, keyboard navigation, image metadata, internal links and inline JavaScript syntax.
 
-The existing homepage, PWA shell, service worker, SEO routes and deployment configuration remain unchanged while this redesign is reviewed.
+The existing homepage, PWA shell, service worker, SEO routes and deployment configuration remain unchanged while this redesign is reviewed. See [INTEGRATION-PLAN.md](INTEGRATION-PLAN.md) for the protected file list and the approval-gated integration sequence.
