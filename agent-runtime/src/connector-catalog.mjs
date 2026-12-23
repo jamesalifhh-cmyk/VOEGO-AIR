@@ -29,7 +29,7 @@ const SECRET_VALUE_PATTERNS = [
   /\bgh[pousr]_[A-Za-z0-9]{20,}/gi,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/gi,
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
-  /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)\s*[:=]\s*["']?[^\s,"'}]+/gi,
+  /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,"'}]+)/gi,
 ];
 
 function redactSensitiveString(value) {
