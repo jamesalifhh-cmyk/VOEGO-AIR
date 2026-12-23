@@ -64,9 +64,15 @@ export async function runTask({
   const automaticRegistry = registries.length === 0 ? undefined : registries.length === 1 ? registries[0] : createCompositeToolRegistry({ registries });
   const activeToolRegistry = toolRegistry || automaticRegistry;
   const system = `${SYSTEM_PROMPT}\n\n${getDepartmentInstruction(routing.department)}`;
-  const response = activeToolRegistry
-    ? await runAgentLoop({ client: modelClient, toolRegistry: activeToolRegistry, system, task: `Departamento: ${routing.department}\nTarefa: ${task.trim()}`, signal })
-    : await modelClient.createMessage({ system, messages: [{ role: "user", content: `Departamento: ${routing.department}\nTarefa: ${task.trim()}` }], signal });
+  let response;
+  try {
+    response = activeToolRegistry
+      ? await runAgentLoop({ client: modelClient, toolRegistry: activeToolRegistry, system, task: `Departamento: ${routing.department}\nTarefa: ${task.trim()}`, signal })
+      : await modelClient.createMessage({ system, messages: [{ role: "user", content: `Departamento: ${routing.department}\nTarefa: ${task.trim()}` }], signal });
+  } catch (error) {
+    if (signal?.aborted) return { status: "cancelled", department: routing.department, routingConfidence: routing.confidence, message: "Execução cancelada durante a chamada ao modelo." };
+    throw error;
+  }
 
   return {
     status: response.status || "completed", department: routing.department,
