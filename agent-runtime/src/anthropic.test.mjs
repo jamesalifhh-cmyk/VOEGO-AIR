@@ -82,3 +82,18 @@ test("rejects excessive input before contacting Anthropic", async () => {
 test("rejects invalid request timeout bounds", () => {
   assert.throws(() => createAnthropicClient({ timeoutMs: 500 }), /between 1000 and 120000/);
 });
+
+test("includes system prompt characters in the input budget", async () => {
+  const client = createAnthropicClient({
+    apiKey: "test-key",
+    allowPaidCalls: true,
+    fetchImpl: async () => { throw new Error("network must not run"); },
+  });
+  await assert.rejects(
+    client.createMessage({
+      system: "s".repeat(20001),
+      messages: [{ role: "user", content: "hello" }],
+    }),
+    /Combined system and message input is limited to 20000 characters/,
+  );
+});
