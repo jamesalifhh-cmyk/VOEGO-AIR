@@ -977,6 +977,8 @@ test("exposes Meta Ads Insights only after the independent external-connector ap
     VOEGO_META_ACCESS_TOKEN: "mock-meta-access-token-123456789",
     VOEGO_META_GRAPH_API_VERSION: "v27.0",
     VOEGO_META_AD_ACCOUNT_IDS_JSON: JSON.stringify(["act_123456789"]),
+    VOEGO_META_AD_LIBRARY_ACCESS_TOKEN: "mock-ad-library-token-123456789",
+    VOEGO_META_AD_LIBRARY_COUNTRIES_JSON: JSON.stringify(["BR"]),
   };
   let requestWithoutApproval;
   await runTask({
@@ -1004,4 +1006,5 @@ test("exposes Meta Ads Insights only after the independent external-connector ap
     } },
   });
   assert.ok(requestWithApproval.tools.some((tool) => tool.name === "meta_ads_campaign_insights"));
+  assert.ok(requestWithApproval.tools.some((tool) => tool.name === "meta_ad_library_search"));
 });
