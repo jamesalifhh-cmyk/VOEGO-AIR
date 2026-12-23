@@ -25,7 +25,7 @@ function collectDepartments(result) {
 function safeUsage(usage) {
   if (!usage || typeof usage !== "object" || Array.isArray(usage)) return null;
   const entries = Object.entries(usage).filter(([key, value]) =>
-    USAGE_FIELDS.has(key) && typeof value === "number" && Number.isFinite(value) && value >= 0,
+    USAGE_FIELDS.has(key) && Number.isSafeInteger(value) && value >= 0,
   );
   return entries.length ? Object.fromEntries(entries) : null;
 }
