@@ -37,7 +37,13 @@ function boundedResult(value) {
 async function withTimeout(handler, input, timeoutMs, parentSignal) {
   if (parentSignal?.aborted) throw parentSignal.reason ?? new Error("Operation aborted.");
   const controller = new AbortController();
-  const onAbort = () => controller.abort(parentSignal.reason ?? new Error("Operation aborted."));
+  let rejectAbort;
+  const aborted = new Promise((_, reject) => { rejectAbort = reject; });
+  const onAbort = () => {
+    const reason = parentSignal.reason ?? new Error("Operation aborted.");
+    controller.abort(reason);
+    rejectAbort(reason);
+  };
   parentSignal?.addEventListener("abort", onAbort, { once: true });
   let timer;
   let timedOut = false;
@@ -53,6 +59,7 @@ async function withTimeout(handler, input, timeoutMs, parentSignal) {
     return await Promise.race([
       Promise.resolve().then(() => handler(input, { timeoutMs, signal: controller.signal })),
       timeout,
+      aborted,
     ]);
   } catch (error) {
     if (parentSignal?.aborted) throw parentSignal.reason ?? new Error("Operation aborted.");
