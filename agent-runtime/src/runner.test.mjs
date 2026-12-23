@@ -19,7 +19,7 @@ test("calls an injected provider only when explicitly enabled", async () => {
   const result = await runTask({
     task: "Analisar custos e receitas",
     allowPaidCall: true,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async (payload) => {
       request = payload;
       return { text: "Plano financeiro.", model: "test-model", usage: { input_tokens: 10, output_tokens: 5 } };
@@ -71,7 +71,7 @@ test("does not allow a programmatic paid call with only the environment opt-in",
   const result = await runTask({
     task: "Analisar custos",
     allowPaidCall: false,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async () => { called = true; return { text: "unsafe" }; } },
   });
   assert.equal(called, false);
@@ -122,7 +122,7 @@ test("uses the bounded tool loop only when a registry is explicitly injected", a
   const result = await runTask({
     task: "Leia o repositório e analise a configuração",
     allowPaidCall: true,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async (payload) => {
       request = payload;
       return { text: "Análise pronta.", content: [{ type: "text", text: "Análise pronta." }], model: "mock", usage: null, stopReason: "end_turn" };
@@ -143,7 +143,7 @@ test("does not activate tool execution unless a registry is supplied", async () 
   const result = await runTask({
     task: "Analisar o repositório",
     allowPaidCall: true,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async () => ({ text: "Somente análise.", model: "mock", usage: null }) },
   });
   assert.equal(result.result, "Somente análise.");
@@ -156,7 +156,7 @@ test("automatically exposes only read-only GitHub tools when repository credenti
     task: "Corrigir um bug no repositório do site",
     allowPaidCall: true,
     environment: {
-      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       GITHUB_TOKEN: "mock-token",
       GITHUB_REPOSITORY: "owner/repo",
     },
@@ -181,7 +181,7 @@ test("does not create a GitHub tool registry without both repository credentials
     task: "Analise o repositório",
     allowPaidCall: true,
     environment: {
-      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       GITHUB_TOKEN: "mock-token",
     },
     client: { createMessage: async (payload) => {
@@ -198,7 +198,7 @@ test("does not expose repository tools to finance tasks", async () => {
     task: "Analisar custos e receitas",
     allowPaidCall: true,
     environment: {
-      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       GITHUB_TOKEN: "mock-token",
       GITHUB_REPOSITORY: "owner/repo",
     },
@@ -217,7 +217,7 @@ test("does not activate injected external connectors without independent connect
     requestedDepartment: "travel",
     allowPaidCall: true,
     connectorHandlers: { openstreetmap: { osm_geocode: async () => [{ displayName: "should not run" }] } },
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "false" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "false" },
     client: { createMessage: async (payload) => { request = payload; return { text: "Sem conectores.", model: "mock", usage: null }; } },
   });
   assert.equal(request.tools, undefined);
@@ -240,7 +240,7 @@ test("automatically composes department-scoped external connectors with GitHub t
     requestedDepartment: "travel",
     allowPaidCall: true,
     connectorHandlers,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async (payload) => {
       request = payload;
       return { text: "Pesquisa de viagem preparada.", model: "mock", usage: null };
@@ -259,7 +259,7 @@ test("external connectors remain absent unless server-side handlers are explicit
     task: "Pesquisar destinos de viagem",
     requestedDepartment: "travel",
     allowPaidCall: true,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async (payload) => {
       request = payload;
       return { text: "Sem conectores ativos.", model: "mock", usage: null };
@@ -280,7 +280,7 @@ test("connector tools remain scoped to the requested department in the model loo
     requestedDepartment: "marketing",
     allowPaidCall: true,
     connectorHandlers,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async (payload) => {
       request = payload;
       return { text: "Pesquisa pronta.", model: "mock", usage: null };
@@ -305,7 +305,7 @@ test("executes an injected OpenStreetMap connector through the composed Agent to
         },
       },
     },
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async (request) => {
       modelCalls += 1;
       if (modelCalls === 1) {
@@ -347,7 +347,7 @@ test("automatically wires the configured OpenStreetMap HTTP adapter into the Age
     requestedDepartment: "travel",
     allowPaidCall: true,
     environment: {
-      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_OSM_NOMINATIM_URL: "https://geo.example.test/search",
       VOEGO_OSM_ROUTING_URL: "https://route.example.test",
@@ -388,7 +388,7 @@ test("rejects partial OpenStreetMap environment configuration before invoking th
     task: "Pesquisar destinos",
     requestedDepartment: "travel",
     allowPaidCall: true,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_OSM_NOMINATIM_URL: "https://geo.example.test/search" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true", VOEGO_OSM_NOMINATIM_URL: "https://geo.example.test/search" },
     client: { createMessage: async () => { modelCalled = true; return { text: "unsafe" }; } },
   }), /configure .* together/);
   assert.equal(modelCalled, false);
@@ -413,7 +413,7 @@ test("automatically exposes only allowlisted Supabase read tools with dedicated 
     requestedDepartment: "engineering",
     allowPaidCall: true,
     environment: {
-      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_SUPABASE_URL: "https://project-ref.supabase.co",
       VOEGO_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_mock_key",
@@ -443,7 +443,7 @@ test("does not expose Supabase tools when server credentials are incomplete", as
     requestedDepartment: "engineering",
     allowPaidCall: true,
     environment: {
-      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_SUPABASE_URL: "https://project-ref.supabase.co",
     },
@@ -468,7 +468,7 @@ test("executes an allowlisted Supabase Data API read through the Agent tool loop
     requestedDepartment: "engineering",
     allowPaidCall: true,
     environment: {
-      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_SUPABASE_URL: "https://project-ref.supabase.co",
       VOEGO_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_mock_key",
@@ -522,7 +522,7 @@ test("executes OpenSEO keyword research through the Agent tool loop using the co
     requestedDepartment: "marketing",
     allowPaidCall: true,
     environment: {
-      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_OPENSEO_BRIDGE_URL: "https://agent-bridge.example.test",
       VOEGO_OPENSEO_BRIDGE_TOKEN: bridgeToken,
@@ -572,7 +572,7 @@ test("does not expose OpenSEO tools when bridge settings are incomplete", async 
     requestedDepartment: "marketing",
     allowPaidCall: true,
     environment: {
-      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
       VOEGO_OPENSEO_BRIDGE_URL: "https://agent-bridge.example.test",
     },
@@ -591,7 +591,7 @@ test("runs a bounded workflow sequentially across official departments", async (
       { department: "finance", task: "Calcular orçamento" },
     ],
     allowPaidCall: true,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async ({ messages }) => {
       const task = messages[0].content;
       calls.push(task);
@@ -659,7 +659,7 @@ test("plans and executes a validated multi-department workflow sequentially", as
     task: "Avaliar a entrada da VOEGO AIR em um novo mercado",
     maxDepartments: 3,
     allowPaidCall: true,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client,
   });
   assert.equal(requests.length, 3);
@@ -675,7 +675,7 @@ test("does not execute any planned step when the model returns an invalid plan",
   const result = await runAutonomousWorkflow({
     task: "Avaliar expansão",
     allowPaidCall: true,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async () => { calls += 1; return { text: "not-json", model: "mock" }; } },
   });
   assert.equal(result.status, "planning_failed");
@@ -691,7 +691,7 @@ test("enforces one shared model-call budget across planning and department execu
     maxDepartments: 2,
     maxModelCalls: 2,
     allowPaidCall: true,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async (request) => {
       calls += 1;
       if (request.system.includes("planejador de fluxo")) {
@@ -715,7 +715,7 @@ test("rejects an invalid global model-call budget before any provider call", asy
     task: "Planejar",
     maxModelCalls: 1,
     allowPaidCall: true,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async () => { calls += 1; return { text: "{}" }; } },
   }), /between 2 and 33/);
   assert.equal(calls, 0);
@@ -724,7 +724,7 @@ test("rejects an invalid global model-call budget before any provider call", asy
 
 test("CLI selects autonomous multi-department mode only with both approvals", async () => {
   let calls = 0;
-  const environment = { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" };
+  const environment = { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" };
   const result = await runCli([
     "--task", "Avaliar oportunidade de mercado",
     "--autonomous-workflow",
@@ -750,7 +750,7 @@ test("CLI refuses autonomous workflow when the command-line approval flag is abs
     "--task", "Avaliar oportunidade de mercado",
     "--autonomous-workflow",
   ], {
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async () => { calls += 1; return { text: "{}" }; } },
   });
   assert.equal(result.status, "approval_required");
@@ -765,7 +765,7 @@ test("returns cancelled without calling the model when runTask receives an abort
     task: "Corrigir um bug no site",
     requestedDepartment: "engineering",
     allowPaidCall: true,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     signal: controller.signal,
     client: { createMessage: async () => { calls += 1; return { text: "unexpected" }; } },
   });
@@ -779,7 +779,7 @@ test("converts an in-flight provider cancellation into a cancelled task result",
     task: "Corrigir um bug no site",
     requestedDepartment: "engineering",
     allowPaidCall: true,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     signal: controller.signal,
     client: { createMessage: async ({ signal }) => {
       controller.abort(new Error("Caller cancelled."));
@@ -796,7 +796,7 @@ test("passes workflow cancellation signal into each department task", async () =
   const result = await runWorkflow({
     tasks: [{ department: "research", task: "Pesquisar mercado" }],
     allowPaidCall: true,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     signal: controller.signal,
     client: { createMessage: async ({ signal }) => {
       receivedSignal = signal;
@@ -814,7 +814,7 @@ test("forwards CLI cancellation signal into the task runtime", async () => {
   let calls = 0;
   const result = await runCli(["--task", "Corrigir um bug no site", "--allow-paid-call"], {
     environment: {
-      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
     },
     signal: controller.signal,
     client: { createMessage: async () => { calls += 1; return { text: "unexpected" }; } },
