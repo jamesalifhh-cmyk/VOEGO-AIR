@@ -96,3 +96,8 @@ The connector catalog defines read-only capabilities for OpenStreetMap, OpenSEO 
 - [GitHub Actions workflow permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
 - [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use)
 - [Anthropic Claude model overview](https://platform.claude.com/docs/en/models/overview)
+
+
+## Multi-department workflows
+
+The runtime exposes `runWorkflow({ tasks, ...options })` for a validated sequential workflow of up to eight department-specific tasks. Each task must name one of the eight official departments and contain only its task description. The orchestrator executes one department at a time, aggregates usage, honors cancellation between steps, bounds each result and stops immediately on approval-required, failure or limit states. It does not silently decompose a natural-language request or bypass the paid-call approval gate; workflow tasks must be explicitly supplied by the caller.
