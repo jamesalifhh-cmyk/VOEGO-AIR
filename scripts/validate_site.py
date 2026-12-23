@@ -113,6 +113,12 @@ pages = sorted(ROOT.glob("*.html"))
 if not pages:
     ERRORS.append("No HTML pages found.")
 
+# Responsive navigation checks for the main public pages.
+NAV_PAGES = {
+    "index.html", "destinos.html", "viagens.html", "ofertas.html",
+    "digital.html", "guias.html", "sobre.html",
+}
+
 for page in pages:
     parser = PageParser(page.name)
     try:
@@ -136,6 +142,15 @@ for page in pages:
         target = resolve_local(reference)
         if target is not None and not target.exists():
             ERRORS.append(f"{page.name}: broken local reference '{reference}'")
+
+    if page.name in NAV_PAGES:
+        source = page.read_text(encoding="utf-8")
+        if 'id="siteMenu"' not in source or 'aria-controls="siteNav"' not in source:
+            ERRORS.append(f"{page.name}: accessible mobile navigation button is missing")
+        if 'id="siteNav"' not in source or 'aria-expanded="false"' not in source:
+            ERRORS.append(f"{page.name}: mobile navigation state or target is missing")
+        if "siteMenu" not in source or "Escape" not in source:
+            ERRORS.append(f"{page.name}: mobile navigation interaction or Escape handling is missing")
 
     if page.name in PUBLIC_PAGES:
         required_meta = ("description", "og:title", "og:description", "og:url", "twitter:card")
