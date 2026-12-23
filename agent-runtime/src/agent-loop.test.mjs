@@ -129,3 +129,36 @@ test("aggregates model token usage across tool-loop steps", async () => {
   });
   assert.deepEqual(result.usage, { input_tokens: 25, output_tokens: 6 });
 });
+
+test("does not call the model when the agent signal is already aborted", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let modelCalls = 0;
+  const result = await runAgentLoop({
+    client: { createMessage: async () => { modelCalls += 1; return { text: "unexpected" }; } },
+    toolRegistry: createRegistry(),
+    system: "Safe.",
+    task: "Run.",
+    signal: controller.signal,
+  });
+  assert.equal(result.status, "cancelled");
+  assert.equal(modelCalls, 0);
+});
+
+test("passes the cancellation signal to provider requests", async () => {
+  const controller = new AbortController();
+  let receivedSignal;
+  const result = await runAgentLoop({
+    client: { createMessage: async ({ signal }) => {
+      receivedSignal = signal;
+      controller.abort();
+      return { text: "ignored after cancellation", content: [{ type: "text", text: "ignored" }] };
+    } },
+    toolRegistry: createRegistry(),
+    system: "Safe.",
+    task: "Run.",
+    signal: controller.signal,
+  });
+  assert.equal(receivedSignal, controller.signal);
+  assert.equal(result.status, "cancelled");
+});
