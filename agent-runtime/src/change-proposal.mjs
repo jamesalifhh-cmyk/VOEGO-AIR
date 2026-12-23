@@ -15,6 +15,9 @@ function validateText(value, field, maxLength) {
   if (typeof value !== "string" || !value.trim() || value.length > maxLength) {
     throw new TypeError(`${field} must be non-empty text with at most ${maxLength} characters.`);
   }
+  if (SECRET_PATTERNS.some((pattern) => pattern.test(value))) {
+    throw new Error("Potential credential detected in proposal metadata; refusing to return it.");
+  }
   return value.trim();
 }
 
