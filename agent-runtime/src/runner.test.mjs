@@ -418,3 +418,62 @@ test("does not expose Supabase tools when server credentials are incomplete", as
   }), /configure .* together/);
   assert.equal(modelCalled, false);
 });
+
+
+test("executes an allowlisted Supabase Data API read through the Agent tool loop", async () => {
+  let modelCalls = 0;
+  let databaseCalls = 0;
+  const userId = "00000000-0000-4000-8000-000000000001";
+  const payload = Buffer.from(JSON.stringify({
+    sub: userId,
+    role: "authenticated",
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  })).toString("base64url");
+  const token = `eyJhbGciOiJIUzI1NiJ9.${payload}.mock-signature`;
+  const result = await runTask({
+    task: "Consultar destinos cadastrados",
+    requestedDepartment: "engineering",
+    allowPaidCall: true,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_SUPABASE_URL: "https://project-ref.supabase.co",
+      VOEGO_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_mock_key",
+      VOEGO_SUPABASE_READONLY_JWT: token,
+      VOEGO_SUPABASE_READONLY_USER_ID: userId,
+      VOEGO_SUPABASE_TABLES_JSON: JSON.stringify({ destinations: ["id", "name"] }),
+    },
+    connectorOptions: {
+      supabase: {
+        fetchImpl: async (_url, options) => {
+          databaseCalls += 1;
+          assert.equal(options.method, "GET");
+          assert.equal(options.headers.get("Authorization"), `Bearer ${token}`);
+          const body = JSON.stringify([{ id: 7, name: "Guarulhos" }]);
+          return { ok: true, status: 200, headers: new Headers({ "content-length": String(Buffer.byteLength(body)) }), text: async () => body };
+        },
+      },
+    },
+    client: { createMessage: async (request) => {
+      modelCalls += 1;
+      if (modelCalls === 1) {
+        assert.ok(request.tools.some((tool) => tool.name === "supabase_read_table"));
+        return {
+          text: "",
+          content: [{ type: "tool_use", id: "supabase-read-1", name: "supabase_read_table", input: { table: "destinations", columns: ["id", "name"], limit: 5 } }],
+          stopReason: "tool_use",
+          model: "mock",
+          usage: { input_tokens: 8, output_tokens: 3 },
+        };
+      }
+      const toolResult = request.messages.at(-1).content[0];
+      assert.equal(toolResult.type, "tool_result");
+      assert.match(toolResult.content, /Guarulhos/);
+      return { text: "Destino consultado.", content: [{ type: "text", text: "Destino consultado." }], stopReason: "end_turn", model: "mock", usage: { input_tokens: 9, output_tokens: 3 } };
+    } },
+  });
+  assert.equal(databaseCalls, 1);
+  assert.equal(modelCalls, 2);
+  assert.equal(result.status, "completed");
+  assert.equal(result.toolCalls, 1);
+  assert.equal(result.result, "Destino consultado.");
+});
