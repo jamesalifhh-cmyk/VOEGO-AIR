@@ -116,3 +116,6 @@ Every imported campaign snapshot must preserve: provider, account identifier (ps
 Never combine values from different currencies, account timezones or reporting windows without explicit normalization. Keep platform-attributed conversion value distinct from reconciled sales revenue. Record refunds, chargebacks, upsells, downsells, variable costs and gross margin from the sales/finance source rather than inferring them from ad-platform ROAS. Missing metrics remain null; zero must mean a measured zero, not missing data.
 
 No Meta or Google Ads adapter is active in this PR. No credentials were added and no live API request was made.
+
+
+The shared campaign snapshot contract is implemented in `src/marketing-data.mjs`. It requires provider/account/campaign identity, reporting period, IANA timezone, currency, retrieval timestamp, pagination completeness and an explicit metric object. Missing metrics remain null. Aggregation is rejected across different providers, accounts, periods, timezones, currencies or attribution windows, and duplicate campaign IDs are rejected to prevent double counting. An aggregate is marked incomplete when any source page is incomplete or any metric is missing. This module is a normalization boundary only; it does not fetch Meta or Google data.
