@@ -22,6 +22,23 @@ function validateTasks(tasks) {
   });
 }
 
+async function executeWithCancellation(executeTask, task, context, signal) {
+  if (!signal) return executeTask(task, context);
+  if (signal.aborted) throw signal.reason ?? new Error("Operation aborted.");
+  let rejectAbort;
+  const aborted = new Promise((_, reject) => { rejectAbort = reject; });
+  const onAbort = () => rejectAbort(signal.reason ?? new Error("Operation aborted."));
+  signal.addEventListener("abort", onAbort, { once: true });
+  try {
+    return await Promise.race([
+      Promise.resolve().then(() => executeTask(task, context)),
+      aborted,
+    ]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
+}
+
 function safeStep(step, index) {
   let serialized;
   try { serialized = JSON.stringify(step) ?? "null"; } catch { serialized = ""; }
@@ -66,7 +83,7 @@ export async function runDepartmentWorkflow({ tasks, executeTask, signal } = {})
     const task = validatedTasks[index];
     let result;
     try {
-      result = await executeTask(task, { index, signal });
+      result = await executeWithCancellation(executeTask, task, { index, signal }, signal);
     } catch (error) {
       if (signal?.aborted) {
         return { status: "cancelled", completedSteps: index, totalSteps: validatedTasks.length, steps: results, usage: aggregateUsage(results) };
