@@ -8,7 +8,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE_URL = "https://voego-air.vercel.app"
+BASE_URL = "https://jamesalifhh-cmyk.github.io/VOEGO-AIR"
 PUBLIC_PAGES = {
     "index.html", "destinos.html", "viagens.html", "ofertas.html",
     "digital.html", "guias.html", "sobre.html", "privacidade.html", "termos.html",
@@ -99,6 +99,10 @@ def resolve_local(reference):
     if parsed.scheme or parsed.netloc or not parsed.path:
         return None
     path = unquote(parsed.path)
+    if path == "/VOEGO-AIR":
+        path = "/"
+    elif path.startswith("/VOEGO-AIR/"):
+        path = path[len("/VOEGO-AIR"):]
     if path in ROUTES:
         return ROOT / ROUTES[path]
     candidate = ROOT / path.lstrip("/")
@@ -178,7 +182,7 @@ try:
     for node in tree.findall(".//sm:loc", namespace):
         raw_url = (node.text or "").strip()
         url = urlsplit(raw_url)
-        if url.scheme != "https" or url.hostname != "voego-air.vercel.app":
+        if url.scheme != "https" or url.hostname != "jamesalifhh-cmyk.github.io":
             ERRORS.append(f"sitemap.xml: unexpected URL '{raw_url}'")
             continue
         target = resolve_local(url.path)
