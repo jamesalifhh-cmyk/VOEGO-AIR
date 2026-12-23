@@ -13,6 +13,7 @@ import { createDepartmentPlan } from "./workflow-planner.mjs";
 import { createAuditRecord, writeGitHubAuditSummary } from "./audit.mjs";
 import { resolveMarketingSpecialist, getMarketingSpecialistInstruction } from "./marketing-specialists.mjs";
 import { createMetaAdsHandlersFromEnvironment } from "./meta-ads-adapter.mjs";
+import { createMetaAdLibraryHandlersFromEnvironment } from "./meta-ad-library-adapter.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -52,6 +53,7 @@ export async function runTask({
     const supabaseHandlers = createSupabaseHandlersFromEnvironment(environment, connectorOptions?.supabase);
     const openSeoHandlers = createOpenSEOHandlersFromEnvironment(environment, connectorOptions?.openseo);
     const metaAdsHandlers = createMetaAdsHandlersFromEnvironment(environment, connectorOptions?.metaAds);
+    const metaAdLibraryHandlers = createMetaAdLibraryHandlersFromEnvironment(environment, connectorOptions?.metaAdLibrary);
     configuredSupabaseTables ??= environment.VOEGO_SUPABASE_TABLES_JSON
       ? JSON.parse(environment.VOEGO_SUPABASE_TABLES_JSON)
       : undefined;
@@ -60,6 +62,7 @@ export async function runTask({
     if (supabaseHandlers) externalHandlers.supabase = { ...connectorHandlers?.supabase, ...supabaseHandlers };
     if (openSeoHandlers) externalHandlers.openseo = { ...connectorHandlers?.openseo, ...openSeoHandlers };
     if (metaAdsHandlers) externalHandlers.meta_ads = { ...connectorHandlers?.meta_ads, ...metaAdsHandlers };
+    if (metaAdLibraryHandlers) externalHandlers.meta_ad_library = { ...connectorHandlers?.meta_ad_library, ...metaAdLibraryHandlers };
   }
   if (Object.keys(externalHandlers).length > 0) {
     const connectorRegistry = createConnectorRegistry({ handlers: externalHandlers, supabaseTables: configuredSupabaseTables });
