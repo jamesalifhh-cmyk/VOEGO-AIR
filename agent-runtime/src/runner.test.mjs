@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runTask, runWorkflow, runAutonomousWorkflow } from "./runner.mjs";
+import { runTask, runWorkflow, runAutonomousWorkflow, runCli } from "./runner.mjs";
 
 test("routes a task without making a paid model call by default", async () => {
   let called = false;
@@ -683,5 +683,41 @@ test("rejects an invalid global model-call budget before any provider call", asy
     environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
     client: { createMessage: async () => { calls += 1; return { text: "{}" }; } },
   }), /between 2 and 33/);
+  assert.equal(calls, 0);
+});
+
+
+test("CLI selects autonomous multi-department mode only with both approvals", async () => {
+  let calls = 0;
+  const environment = { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" };
+  const result = await runCli([
+    "--task", "Avaliar oportunidade de mercado",
+    "--autonomous-workflow",
+    "--allow-paid-call",
+  ], {
+    environment,
+    client: { createMessage: async (request) => {
+      calls += 1;
+      if (request.system.includes("planejador de fluxo")) {
+        return { text: JSON.stringify({ tasks: [{ department: "research", task: "Pesquisar oportunidade" }] }), model: "mock", usage: { input_tokens: 2, output_tokens: 2 } };
+      }
+      return { text: "Pesquisa concluída.", model: "mock", usage: { input_tokens: 3, output_tokens: 2 } };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.modelCalls, 2);
+  assert.equal(calls, 2);
+});
+
+test("CLI refuses autonomous workflow when the command-line approval flag is absent", async () => {
+  let calls = 0;
+  const result = await runCli([
+    "--task", "Avaliar oportunidade de mercado",
+    "--autonomous-workflow",
+  ], {
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async () => { calls += 1; return { text: "{}" }; } },
+  });
+  assert.equal(result.status, "approval_required");
   assert.equal(calls, 0);
 });
