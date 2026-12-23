@@ -259,3 +259,52 @@ test("connector tools remain scoped to the requested department in the model loo
   });
   assert.deepEqual(request.tools.map((tool) => tool.name), ["openseo_site_overview", "openseo_keyword_research"]);
 });
+
+test("executes an injected OpenStreetMap connector through the composed Agent tool loop", async () => {
+  let modelCalls = 0;
+  let connectorCalls = 0;
+  const result = await runTask({
+    task: "Pesquisar um destino para viagem",
+    requestedDepartment: "travel",
+    allowPaidCall: true,
+    connectorHandlers: {
+      openstreetmap: {
+        osm_geocode: async ({ query }) => {
+          connectorCalls += 1;
+          assert.equal(query, "Guarulhos");
+          return [{ displayName: "Guarulhos, São Paulo", lat: -23.46, lon: -46.53 }];
+        },
+      },
+    },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (request) => {
+      modelCalls += 1;
+      if (modelCalls === 1) {
+        assert.ok(request.tools.some((tool) => tool.name === "osm_geocode"));
+        return {
+          text: "",
+          content: [{ type: "tool_use", id: "osm-call-1", name: "osm_geocode", input: { query: "Guarulhos" } }],
+          stopReason: "tool_use",
+          model: "mock",
+          usage: { input_tokens: 10, output_tokens: 3 },
+        };
+      }
+      const toolResult = request.messages.at(-1).content[0];
+      assert.equal(toolResult.type, "tool_result");
+      assert.match(toolResult.content, /Guarulhos, São Paulo/);
+      return {
+        text: "Localização encontrada.",
+        content: [{ type: "text", text: "Localização encontrada." }],
+        stopReason: "end_turn",
+        model: "mock",
+        usage: { input_tokens: 12, output_tokens: 4 },
+      };
+    } },
+  });
+  assert.equal(connectorCalls, 1);
+  assert.equal(modelCalls, 2);
+  assert.equal(result.status, "completed");
+  assert.equal(result.toolCalls, 1);
+  assert.deepEqual(result.usage, { input_tokens: 22, output_tokens: 7 });
+  assert.equal(result.result, "Localização encontrada.");
+});
