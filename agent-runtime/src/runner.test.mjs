@@ -499,7 +499,7 @@ test("executes OpenSEO keyword research through the Agent tool loop using the co
           bridgeCalls += 1;
           assert.equal(new URL(url).pathname, "/v1/agent-tools/openseo_keyword_research");
           assert.equal(options.method, "POST");
-          assert.equal(options.headers.get("Authorization"), `Bearer ${bridgeToken}`);
+          assert.equal(options.headers.Authorization, `Bearer ${bridgeToken}`);
           assert.deepEqual(JSON.parse(options.body), { topic: "passagens aéreas" });
           const body = JSON.stringify({ data: { keywords: ["passagens aéreas baratas", "voos nacionais"] } });
           return { ok: true, status: 200, headers: new Headers({ "content-length": String(Buffer.byteLength(body)) }), text: async () => body };
