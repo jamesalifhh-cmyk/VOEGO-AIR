@@ -27,7 +27,7 @@ const SECRET_VALUE_PATTERNS = [
   /\bAKIA[0-9A-Z]{16}\b/g,
   /\bAIza[0-9A-Za-z_-]{30,}\b/g,
   /\bxox[baprs]-[A-Za-z0-9-]{20,}\b/gi,
-  /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g,
+  /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g,
   /\bBearer\s+[A-Za-z0-9._~+\/-]+=*/gi,
   /\bsk-ant-[A-Za-z0-9_-]{10,}/gi,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/gi,
