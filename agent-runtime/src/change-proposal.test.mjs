@@ -123,6 +123,9 @@ test("rejects additional provider tokens and unquoted credential assignments", (
     "xoxb-12345678901234567890-abcdefghijkl",
     "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signaturevalue123456",
     "api_key=abcdefghijklmnopQRSTUVWX123456",
+    "sk-proj-12345678901234567890123456789012",
+    "sk-svcacct-12345678901234567890123456789012",
+    "sk-12345678901234567890123456789012",
   ];
   for (const secret of secrets) {
     assert.throws(() => reviewChangeProposal({
