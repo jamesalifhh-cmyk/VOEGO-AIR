@@ -21,7 +21,13 @@ const config = {
 };
 
 function response(payload, status = 200) {
-  return { ok: status >= 200 && status < 300, status, json: async () => payload };
+  const body = JSON.stringify(payload);
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: new Headers({ "content-length": String(Buffer.byteLength(body, "utf8")) }),
+    text: async () => body,
+  };
 }
 
 test("lists only explicitly allowlisted tables", async () => {
@@ -85,10 +91,12 @@ test("refuses tables and columns outside the allowlist", async () => {
 });
 
 test("rejects invalid JSON responses and row counts over the requested limit", async () => {
-  const invalid = createSupabaseHandlers({ ...config, fetchImpl: async () => ({ ok: true, json: async () => { throw new Error("invalid"); } }) });
+  const invalid = createSupabaseHandlers({ ...config, fetchImpl: async () => ({ ok: true, text: async () => "not-json" }) });
   await assert.rejects(invalid.supabase_read_table({ table: "destinations", columns: ["id"], limit: 1 }), /invalid JSON/);
   const oversized = createSupabaseHandlers({ ...config, fetchImpl: async () => response([{ id: 1 }, { id: 2 }]) });
   await assert.rejects(oversized.supabase_read_table({ table: "destinations", columns: ["id"], limit: 1 }), /unexpected row set/);
+  const huge = createSupabaseHandlers({ ...config, fetchImpl: async () => ({ ok: true, headers: new Headers(), text: async () => "x".repeat(65_537) }) });
+  await assert.rejects(huge.supabase_read_table({ table: "destinations", columns: ["id"], limit: 1 }), /64 KiB limit/);
 });
 
 test("environment factory stays disabled unless all server settings and allowlist are present", () => {
