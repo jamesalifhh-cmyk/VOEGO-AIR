@@ -87,7 +87,7 @@ The Anthropic account currently has an API key created but no credit purchase wa
 
 ## 7. External connector boundary
 
-The connector catalog defines read-only capabilities for OpenStreetMap, OpenSEO and Supabase. It is separate from the active GitHub tool registry and is not yet connected to the model loop. Handlers must be injected server-side; no ChatGPT MCP credentials are inherited. Supabase reads require explicit table and column allowlists and never accept arbitrary SQL. Every connector is restricted by department, validates inputs, limits results and applies a timeout. See [CONNECTORS.md](./CONNECTORS.md) for the operational contract.
+The connector catalog defines read-only capabilities for OpenStreetMap, OpenSEO and Supabase and is integrated into the model loop through a composite registry. Handlers must be injected server-side; no ChatGPT MCP credentials are inherited and no connector is activated by default. Supabase reads require explicit table and column allowlists and never accept arbitrary SQL. Every connector is restricted by department, validates inputs, limits results and receives an AbortSignal that is triggered at timeout. Adapters must honor the signal to stop underlying I/O. See [CONNECTORS.md](./CONNECTORS.md) for the operational contract.
 
 ## References
 
