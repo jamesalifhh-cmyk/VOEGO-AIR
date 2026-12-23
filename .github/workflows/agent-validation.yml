@@ -48,6 +48,9 @@ jobs:
             abort "Paid-call approval must remain independent" unless execute.fetch("env").fetch("VOEGO_AGENT_ALLOW_PAID_CALL").include?("inputs.approve_paid_call")
             abort "Task text must not be injected into job-level environment" if workflow.fetch("jobs").fetch("execute").fetch("env", {}).key?("AGENT_TASK")
             abort "Task must be read from the event payload at execution time" unless execute.fetch("run").include?("GITHUB_EVENT_PATH")
+            pricing = execute.fetch("env").fetch("VOEGO_AGENT_MODEL_PRICING_JSON")
+            abort "Model pricing must come from an optional repository variable, not a secret" unless pricing.include?("vars.VOEGO_AGENT_MODEL_PRICING_JSON") && !pricing.include?("secrets.")
+            abort "Model pricing must not be exposed at job scope" if workflow.fetch("jobs").fetch("execute").fetch("env", {}).key?("VOEGO_AGENT_MODEL_PRICING_JSON")
           '
 
       - name: Validate GitHub write adapter safety boundaries
