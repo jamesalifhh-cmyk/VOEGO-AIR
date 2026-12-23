@@ -77,3 +77,8 @@ The bounded tool loop and read-only GitHub tool registry are implemented and cov
 ## External connector boundary
 
 See [CONNECTORS.md](./CONNECTORS.md) for the read-only adapter catalog covering OpenStreetMap, OpenSEO and Supabase. The OpenStreetMap HTTP adapter activates only with explicit Nominatim/OSRM endpoints and a contact-bearing User-Agent. The Supabase Data API adapter activates only with a publishable key, a dedicated authenticated read-only user's JWT and ID, and an explicit JSON table/column allowlist; it performs GET-only reads, bounds responses, and never uses service-role or secret keys. OpenSEO now has a configured HTTPS bridge adapter, but the operator-hosted bridge and its separate OpenSEO credential still need provisioning; this is not a native OpenSEO API integration. All connector tools remain restricted by department, strict schemas, bounded results and abortable timeouts. ChatGPT-connected MCP sessions do not transfer credentials to this separate runtime. CI tests use mock fetch/handlers only; no external API was contacted.
+
+
+## Multi-department execution
+
+The runtime exposes `runWorkflow({ tasks, ...options })` for a validated sequential workflow of up to eight department-specific tasks. Each task must name one of the eight official departments and contain only its task description. The orchestrator executes one department at a time, aggregates usage, honors cancellation between steps, bounds each result and stops immediately on approval-required, failure or limit states. It does not silently decompose a natural-language request or bypass the paid-call approval gate; workflow tasks must be explicitly supplied by the caller. See `src/workflow-orchestrator.mjs` for validation and fail-safe behavior.
