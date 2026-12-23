@@ -1,18 +1,18 @@
 {
-  "id": "/",
+  "id": "./",
   "name": "VOEGO AIR — Assistente de Viagens",
   "short_name": "VOEGO AIR",
   "description": "Inspiração, guias e ferramentas para planejar sua próxima viagem.",
   "lang": "pt-BR",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#f6f3eb",
   "theme_color": "#15382d",
   "icons": [
     {
-      "src": "/assets/voego-app-icon.svg",
+      "src": "assets/voego-app-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
