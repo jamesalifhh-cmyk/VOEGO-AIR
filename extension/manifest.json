@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "VOEGO AIR — Assistente de Viagens",
+  "short_name": "VOEGO AIR",
+  "description": "Explore destinos, salve favoritos e organize sua próxima viagem.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "111",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_title": "Abrir VOEGO AIR",
+    "default_popup": "popup.html"
+  }
+}
