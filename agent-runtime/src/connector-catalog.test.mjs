@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createConnectorRegistry, connectorCatalog } from "./connector-catalog.mjs";
+
+function makeHandlers(overrides = {}) {
+  return {
+    openstreetmap: { osm_geocode: async ({ query }) => [{ displayName: query }], osm_route: async ({ profile }) => ({ profile, distanceMeters: 1200 }) },
+    openseo: { openseo_site_overview: async () => ({ clicks: 12 }), openseo_keyword_research: async ({ topic }) => ({ topic, opportunities: 3 }) },
+    supabase: { supabase_list_allowed_tables: async () => ["safe_table"], supabase_read_table: async ({ table, columns, limit }) => ({ table, columns, limit, rows: [] }) },
+    ...overrides,
+  };
+}
+
+test("catalog contains only bounded read capabilities", () => {
+  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
+  assert.equal(connectorCatalog.some((x) => /write|delete|update|execute_sql/i.test(x.name)), false);
+});
+test("OSM is available to travel/research but not finance", () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers() });
+  assert.ok(r.listTools("travel").some((x) => x.name === "osm_geocode"));
+  assert.ok(r.listTools("research").some((x) => x.name === "osm_route"));
+  assert.equal(r.listTools("finance").length, 0);
+});
+test("OpenSEO is restricted to relevant departments", () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers() });
+  assert.ok(r.listTools("marketing").some((x) => x.name === "openseo_keyword_research"));
+  assert.equal(r.listTools("legal").length, 0);
+});
+test("Supabase tools are restricted to engineering and operations", () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers() });
+  assert.equal(r.listTools("research").some((x) => x.name.startsWith("supabase_")), false);
+  assert.equal(r.listTools("engineering").some((x) => x.name === "supabase_read_table"), true);
+});
+test("executes validated OSM requests", async () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers() });
+  const result = await r.execute("osm_geocode", { query: "Guarulhos" }, "travel");
+  assert.equal(result.data[0].displayName, "Guarulhos");
+  assert.equal(result.connector, "openstreetmap");
+});
+test("rejects unexpected fields, invalid coordinates and cross-department calls", async () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers() });
+  await assert.rejects(r.execute("osm_geocode", { query: "Paris", token: "x" }, "travel"), /unsupported fields/);
+  await assert.rejects(r.execute("osm_route", { start: { lat: 100, lon: 0 }, end: { lat: 0, lon: 0 }, profile: "car" }, "travel"), /valid latitude/);
+  await assert.rejects(r.execute("osm_geocode", { query: "Paris" }, "finance"), /not available/);
+});
+test("Supabase requires explicit table and column allowlists", async () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers(), supabaseTables: { safe_table: ["id", "status"] } });
+  const result = await r.execute("supabase_read_table", { table: "safe_table", columns: ["id"], limit: 10 }, "engineering");
+  assert.equal(result.data.limit, 10);
+  await assert.rejects(r.execute("supabase_read_table", { table: "users", columns: ["email"], limit: 10 }, "engineering"), /not allowlisted/);
+  await assert.rejects(r.execute("supabase_read_table", { table: "safe_table", columns: ["password"], limit: 10 }, "engineering"), /not allowlisted/);
+});
+test("redacts secret-like result keys and bounds output size", async () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers({ openstreetmap: { osm_geocode: async () => ({ api_key: "hidden", label: "safe" }) } }) });
+  const result = await r.execute("osm_geocode", { query: "Lisbon" }, "travel");
+  assert.equal(result.data.api_key, "[REDACTED]");
+  const huge = createConnectorRegistry({ handlers: makeHandlers({ openstreetmap: { osm_geocode: async () => ({ text: "x".repeat(5000) }) } }) });
+  await assert.rejects(huge.execute("osm_geocode", { query: "Lisbon" }, "travel"), /4000-character limit/);
+});
+test("enforces handler timeout and timeout configuration", async () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers({ openstreetmap: { osm_geocode: () => new Promise(() => {}) } }), timeoutMs: 100 });
+  await assert.rejects(r.execute("osm_geocode", { query: "Tokyo" }, "travel"), /timed out/);
+  assert.throws(() => createConnectorRegistry({ timeoutMs: 50 }), /between 100 and 30000/);
+});
+test("exposes no tools until server-side handlers are injected", () => {
+  const r = createConnectorRegistry();
+  assert.equal(r.listTools("engineering").length, 0);
+  assert.equal(r.listTools("travel").length, 0);
+});
+test("rejects unknown departments", () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers() });
+  assert.throws(() => r.listTools("sales"), /Unknown department/);
+});
