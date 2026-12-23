@@ -110,3 +110,5 @@ The runtime also exposes `runAutonomousWorkflow({ task, maxDepartments = 4, ...o
 ## Cancellation and failure recovery
 
 The same optional `AbortSignal` now flows from the workflow orchestrator through each department, model call and GitHub/connector execution. The Anthropic adapter aborts the HTTP request on caller cancellation while preserving its own request timeout. Connector execution races caller cancellation against its bounded timeout and aborts the handler signal. The orchestrator returns a distinct `cancelled` state, does not start subsequent departments, and does not misclassify an aborted in-flight step as an ordinary failure. Injected provider clients and custom connector handlers must honor the signal contract.
+
+The CLI entry point also converts process `SIGINT` and `SIGTERM` into the same cancellation signal and removes its listeners after completion, allowing the provider and connector adapters to abort their in-flight requests before the process exits.
