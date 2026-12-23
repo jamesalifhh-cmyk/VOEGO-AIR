@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createGitHubChangeClient } from "./github-write.mjs";
+
+function response(status, data) {
+  return { ok: status >= 200 && status < 300, status, json: async () => data };
+}
+
+test("write methods require explicit human approval", async () => {
+  const client = createGitHubChangeClient({ token: "test-token", repository: "owner/repo", fetchImpl: async () => response(200, {}) });
+  await assert.rejects(() => client.createTaskBranch({ branch: "agent/task-demo" }), { name: "ApprovalRequiredError" });
+  await assert.rejects(() => client.writeAgentFile({ path: "agent-runtime/a.txt", content: "ok", branch: "agent/task-demo" }), { name: "ApprovalRequiredError" });
+  await assert.rejects(() => client.openDraftPullRequest({ branch: "agent/task-demo", title: "Feature test" }), { name: "ApprovalRequiredError" });
+});
+
+test("branch creation uses only main as base", async () => {
+  const calls = [];
+  const client = createGitHubChangeClient({
+    token: "test-token", repository: "owner/repo",
+    fetchImpl: async (url, init = {}) => {
+      calls.push({ url, init });
+      return init.method === "POST" ? response(201, {}) : response(200, { object: { sha: "base-sha" } });
+    },
+  });
+  const result = await client.createTaskBranch({ branch: "agent/task-safe-change", humanApproved: true });
+  assert.equal(result.baseBranch, "main");
+  assert.equal(calls[1].init.method, "POST");
+  assert.deepEqual(JSON.parse(calls[1].init.body), { ref: "refs/heads/agent/task-safe-change", sha: "base-sha" });
+});
+
+test("file writes reject paths outside agent-runtime and credential patterns", async () => {
+  const client = createGitHubChangeClient({ token: "test-token", repository: "owner/repo", fetchImpl: async () => response(201, { commit: { sha: "commit" } }) });
+  await assert.rejects(() => client.writeAgentFile({ path: ".github/workflows/pwn.yml", content: "safe", branch: "agent/task-demo", message: "Add file", humanApproved: true }), /Only files inside/);
+  await assert.rejects(() => client.writeAgentFile({ path: "agent-runtime/leak.txt", content: "sk-ant-abcdefghijklmnopqrstuvwxyz012345", branch: "agent/task-demo", message: "Add file", humanApproved: true }), /credential detected/);
+});
+
+test("file write creates or updates only on the approved task branch", async () => {
+  const calls = [];
+  const client = createGitHubChangeClient({
+    token: "test-token", repository: "owner/repo",
+    fetchImpl: async (url, init = {}) => {
+      calls.push({ url, init });
+      if (!init.method || init.method === "GET") return response(404, {});
+      return response(201, { commit: { sha: "new-commit" } });
+    },
+  });
+  const result = await client.writeAgentFile({ path: "agent-runtime/notes.md", content: "safe content", branch: "agent/task-docs", message: "Add runtime notes", humanApproved: true });
+  assert.equal(result.commitSha, "new-commit");
+  assert.equal(JSON.parse(calls[1].init.body).branch, "agent/task-docs");
+});
+
+test("pull requests are always draft and target main", async () => {
+  let payload;
+  const client = createGitHubChangeClient({
+    token: "test-token", repository: "owner/repo",
+    fetchImpl: async (_url, init = {}) => {
+      payload = JSON.parse(init.body);
+      return response(201, { number: 42, html_url: "https://github.com/owner/repo/pull/42", draft: true, base: { ref: "main" }, head: { ref: "agent/task-docs" } });
+    },
+  });
+  const result = await client.openDraftPullRequest({ branch: "agent/task-docs", title: "Add safe task workflow", humanApproved: true });
+  assert.equal(result.number, 42);
+  assert.equal(payload.base, "main");
+  assert.equal(payload.draft, true);
+});
