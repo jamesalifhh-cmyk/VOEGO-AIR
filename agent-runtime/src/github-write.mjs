@@ -4,7 +4,8 @@ const MAX_FILE_BYTES = 64 * 1024;
 const ALLOWED_PATH_PREFIX = "agent-runtime/";
 
 function validateRepository(repository) {
-  if (typeof repository !== "string" || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) {
+  if (typeof repository !== "string" || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository) ||
+      repository.split("/").some((part) => part === "." || part === "..")) {
     throw new TypeError("Repository must use the owner/name format.");
   }
   return repository;
@@ -26,10 +27,11 @@ function requireApproval(humanApproved) {
 }
 
 function validatePath(path) {
-  if (typeof path !== "string" || !path.startsWith(ALLOWED_PATH_PREFIX) ||
-      path.includes("\\") || path.split("/").some((part) => part === "." || part === "..") ||
+  if (typeof path !== "string" || path.length > 240 || !path.startsWith(ALLOWED_PATH_PREFIX) ||
+      path.includes("\\") || /[\u0000-\u001f\u007f?#%:]/.test(path) ||
+      path.split("/").some((part) => part === "" || part === "." || part === ".." || !/^[A-Za-z0-9._-]+$/.test(part)) ||
       path.endsWith("/")) {
-    throw new TypeError("Only files inside agent-runtime/ may be changed.");
+    throw new TypeError("Only normalized file paths inside agent-runtime/ may be changed.");
   }
   return path;
 }
