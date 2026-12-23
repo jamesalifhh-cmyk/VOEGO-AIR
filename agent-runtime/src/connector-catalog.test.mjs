@@ -57,6 +57,7 @@ test("redacts secret-like result keys and credential patterns embedded in string
     debug: "Authorization: Bearer abc.def.ghi",
     providerMessage: "request failed: sk-ant-1234567890abcdefghijkl",
     config: "access_token=private-token-value",
+    credentials: "password: \"private value with spaces\"",
     jwt: "eyJabcdefghijk.abcdefghijk.abcdefghijk",
   }) } }) });
   const result = await r.execute("osm_geocode", { query: "Lisbon" }, "travel");
@@ -65,6 +66,7 @@ test("redacts secret-like result keys and credential patterns embedded in string
   assert.doesNotMatch(JSON.stringify(result.data), /abc\.def\.ghi|sk-ant-1234567890abcdefghijkl|private-token-value|eyJabcdefghijk/);
   assert.match(result.data.debug, /Bearer \[REDACTED\]/);
   assert.match(result.data.config, /access_token=\[REDACTED\]/);
+  assert.equal(result.data.credentials, "password=[REDACTED]");
   const huge = createConnectorRegistry({ handlers: makeHandlers({ openstreetmap: { osm_geocode: async () => ({ text: "x".repeat(5000) }) } }) });
   await assert.rejects(huge.execute("osm_geocode", { query: "Lisbon" }, "travel"), /4000-character limit/);
 });
