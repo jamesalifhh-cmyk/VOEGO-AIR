@@ -5,6 +5,7 @@ This isolated directory contains the redesigned landing page supplied for review
 ## Implemented
 - Responsive travel discovery landing page.
 - Mobile navigation with Escape-key support and accessible state.
+- Destination and category cards populate the accessible search form.
 - Destination, category and optional-month search routed to Google Travel.
 - Contact action through the VOEGO AIR contact mailbox.
 - Links to the repository's existing privacy and terms pages.
