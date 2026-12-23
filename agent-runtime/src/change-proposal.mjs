@@ -4,11 +4,15 @@ const MAX_TOTAL_BYTES = 64 * 1024;
 const SAFE_PATH = /^agent-runtime\/(?:src|docs)\/[A-Za-z0-9._/-]+\.mjs$/;
 const SECRET_PATTERNS = [
   /sk-ant-[A-Za-z0-9_-]{20,}/i,
+  /\bAKIA[0-9A-Z]{16}\b/,
+  /\bAIza[0-9A-Za-z_-]{30,}\b/,
+  /\bxox[baprs]-[A-Za-z0-9-]{20,}\b/i,
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/,
+  /\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password)\s*[:=]\s*(?:"[^"]{8,}"|'[^']{8,}'|[A-Za-z0-9_./+=-]{16,})/i,
   /gh[pousr]_[A-Za-z0-9]{20,}/i,
   /github_pat_[A-Za-z0-9_]{20,}/i,
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
   /\bBearer\s+[A-Za-z0-9._~+/-]{20,}/i,
-  /\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password)\s*[:=]\s*["'][^"']{8,}["']/i,
 ];
 
 function validateText(value, field, maxLength) {
