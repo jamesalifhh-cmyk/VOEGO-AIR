@@ -135,3 +135,15 @@ test("renders only validated configured cost estimates in the audit summary", ()
   });
   assert.match(invalid, /Custo estimado \| Não configurado/);
 });
+
+test("keeps execution audit available when operator pricing configuration is invalid", () => {
+  const record = createAuditRecord({
+    result: { status: "completed", model: "model-a", usage: { input_tokens: 100 } },
+    environment: {},
+    pricing: { model: "model-a", rates: { input_tokens: -1 } },
+    startedAt: 1000,
+    finishedAt: 1100,
+  });
+  assert.equal(record.status, "completed");
+  assert.equal("estimatedCost" in record, false);
+});
