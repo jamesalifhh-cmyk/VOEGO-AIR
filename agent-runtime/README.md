@@ -66,6 +66,14 @@ Both commands return `approval_required` and confirm that no data was sent to An
 
 A paid model call requires two independent opt-ins: the CLI flag `--allow-paid-call` and the environment variable `VOEGO_AGENT_ALLOW_PAID_CALLS=true`, plus a valid `ANTHROPIC_API_KEY`. Do not use these switches until the Anthropic account has credits and a controlled test is explicitly approved.
 
+For a model-planned multi-department workflow, the CLI also accepts:
+
+```sh
+node src/runner.mjs --task "Avaliar uma oportunidade de expansão" --autonomous-workflow --allow-paid-call --max-departments 4 --max-model-calls 12
+```
+
+This mode first asks the model for a strict JSON plan, validates it, then executes the department tasks sequentially. The command-line flag and environment opt-in are both mandatory; the default plan limit is four departments (maximum eight), and the shared model-call budget defaults to 12. The validation workflow never invokes this mode or any paid provider.
+
 ## GitHub access layer
 
 `src/github.mjs` provides read-only repository, issue, and pull-request queries. `src/tool-registry.mjs` exposes four bounded read-only GitHub tools to the model. `src/agent-loop.mjs` runs a maximum of four model steps and four tool calls, caps each tool result at 4,000 characters, and returns tool errors without exposing internal details. When `GITHUB_TOKEN` and `GITHUB_REPOSITORY` are present, the runner builds this read-only registry automatically. Least-privilege allowlists expose GitHub tools only to Engineering and Operations (all four) and Research (repository metadata and lists); Finance, Marketing, Customer Support, Travel, and Legal receive no GitHub repository tools. No write capability is included. Token usage is aggregated across model steps for cost visibility. `src/github-write.mjs` remains a separate, disconnected write adapter with three explicit capabilities: create a task branch from `main`, create or update files only under `agent-runtime/`, and open a draft pull request targeting `main`. Every write method requires `humanApproved: true`; task branches must match `agent/task-<slug>`, file content is capped at 64 KiB, and obvious credential patterns are rejected. The adapter is not connected to the current workflow, and the workflow still grants only `contents: read`. A future write-enabled workflow must be separately designed with protected-environment approval and the minimum `contents: write` and `pull-requests: write` permissions.
