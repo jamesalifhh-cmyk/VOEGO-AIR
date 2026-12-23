@@ -12,7 +12,7 @@
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="https://voego-air.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Abrir VOEGO AIR">
-        <span class="brand-mark">V</span>
+        <span class="brand-mark" aria-hidden="true">V</span>
         <span>VOEGO <strong>AIR</strong></span>
       </a>
       <span class="eyebrow">SEU ASSISTENTE DE VIAGENS</span>
@@ -26,14 +26,14 @@
         <label class="search-box">
           <span aria-hidden="true">⌕</span>
           <input id="search" type="search" placeholder="Busque um destino..." autocomplete="off" aria-label="Buscar destinos">
-          <kbd>/</kbd>
+          <kbd aria-hidden="true">/</kbd>
         </label>
       </section>
 
       <nav class="tabs" aria-label="Seções da extensão">
-        <button class="tab active" data-tab="explore" aria-selected="true">Explorar</button>
-        <button class="tab" data-tab="saved" aria-selected="false">Favoritos <span id="favorite-count" class="count">0</span></button>
-        <button class="tab" data-tab="planner" aria-selected="false">Minha viagem</button>
+        <button class="tab active" type="button" data-tab="explore" aria-selected="true">Explorar</button>
+        <button class="tab" type="button" data-tab="saved" aria-selected="false">Favoritos <span id="favorite-count" class="count">0</span></button>
+        <button class="tab" type="button" data-tab="planner" aria-selected="false">Minha viagem</button>
       </nav>
 
       <section id="explore-panel" class="panel">
@@ -43,8 +43,8 @@
         </div>
         <div id="destination-list" class="destination-list" aria-live="polite"></div>
         <div class="site-links">
-          <a href="https://voego-air.vercel.app/guias.html" target="_blank" rel="noopener noreferrer"><span class="link-icon">✳</span><span><strong>Guias de viagem</strong><small>Dicas para viajar melhor</small></span><b>↗</b></a>
-          <a href="https://voego-air.vercel.app/viagens.html" target="_blank" rel="noopener noreferrer"><span class="link-icon">✓</span><span><strong>Checklist de viagem</strong><small>Prepare cada etapa</small></span><b>↗</b></a>
+          <a href="https://voego-air.vercel.app/guias.html" target="_blank" rel="noopener noreferrer"><span class="link-icon" aria-hidden="true">✳</span><span><strong>Guias de viagem</strong><small>Dicas para viajar melhor</small></span><b aria-hidden="true">↗</b></a>
+          <a href="https://voego-air.vercel.app/viagens.html" target="_blank" rel="noopener noreferrer"><span class="link-icon" aria-hidden="true">✓</span><span><strong>Checklist de viagem</strong><small>Prepare cada etapa</small></span><b aria-hidden="true">↗</b></a>
         </div>
       </section>
 
@@ -57,16 +57,19 @@
       <section id="planner-panel" class="panel" hidden>
         <div class="section-heading"><div><p class="eyebrow">SEU PRÓXIMO CAPÍTULO</p><h2>Planeje sua viagem</h2></div></div>
         <form id="trip-form" class="trip-form">
-          <label>Destino<input id="trip-destination" name="destination" maxlength="80" placeholder="Ex.: Lisboa, Portugal"></label>
+          <label>Destino<input id="trip-destination" name="destination" maxlength="80" placeholder="Ex.: Lisboa, Portugal" autocomplete="off"></label>
           <div class="form-row">
             <label>Data de ida<input id="trip-start" name="start" type="date"></label>
             <label>Data de volta<input id="trip-end" name="end" type="date"></label>
           </div>
           <label>O que não pode faltar?<textarea id="trip-notes" name="notes" maxlength="600" rows="3" placeholder="Anote ideias, passeios e lembretes..."></textarea></label>
-          <button class="primary-button" type="submit">Salvar meu planejamento</button>
-          <p id="trip-status" class="status" role="status"></p>
+          <div class="form-actions">
+            <button class="primary-button" type="submit">Salvar meu planejamento</button>
+            <button class="secondary-button" id="clear-trip" type="button">Limpar</button>
+          </div>
+          <p id="trip-status" class="status" role="status" aria-live="polite"></p>
         </form>
-        <p class="privacy-note">Seu planejamento fica salvo neste navegador. Nenhum dado é enviado para nossos servidores.</p>
+        <p class="privacy-note">Seus favoritos e seu planejamento ficam salvos somente neste navegador. Nenhum dado é enviado para nossos servidores.</p>
       </section>
     </main>
 
