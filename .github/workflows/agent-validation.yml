@@ -1,6 +1,9 @@
 name: Agent runtime validation
 
 on:
+  push:
+    branches:
+      - agent/github-actions-runtime
   workflow_dispatch:
     inputs:
       task:
