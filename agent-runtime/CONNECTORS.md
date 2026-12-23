@@ -23,7 +23,7 @@ This module defines a catalog and adapter boundary, not live credentials or acti
 
 ## Integration status
 
-The adapter boundary is intentionally not wired into runner.mjs, GitHub Actions, or the Anthropic model loop in this milestone. The existing GitHub read-only registry remains the only tool registry used by the Agent loop. No network request, API billing, Supabase query, SEO query, or map route was executed by these tests.
+The catalog is integrated into runner.mjs through the composite tool registry. When the operator injects server-side connector handlers, the selected department receives only its allowlisted connector tools alongside any permitted GitHub read tools. Without injected handlers, connector tools remain absent. The current tests use mock handlers only; no live network request, API billing, Supabase query, SEO query, or map route was executed.
 
 ## Local validation
 
