@@ -221,12 +221,13 @@ export async function main(args = process.argv.slice(2), options = {}) {
     let result;
     try {
       result = await runCli(args, { ...options, signal: options.signal ?? controller.signal });
-    } catch (error) {
+    } catch {
       const audit = createAuditRecord({ result: { status: "failed" }, environment, startedAt, finishedAt: Date.now() });
       try { await writeGitHubAuditSummary(audit, { environment }); } catch {
-        stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\n");
+        stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\\n");
       }
-      throw error;
+      stderr.write("Agent interrompido por erro. Detalhes internos foram omitidos para proteger dados sensíveis.\\n");
+      throw new Error("Agent execution failed.");
     }
     const audit = createAuditRecord({ result, environment, startedAt, finishedAt: Date.now() });
     try { await writeGitHubAuditSummary(audit, { environment }); } catch {
@@ -244,8 +245,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
 }
 
 if (import.meta.url === new URL(process.argv[1], "file:").href) {
-  main().catch((error) => {
-    process.stderr.write("Agent interrompido por erro. Detalhes internos foram omitidos para proteger dados sensíveis.\n");
+  main().catch(() => {
     process.exitCode = 1;
   });
 }
