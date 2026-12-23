@@ -87,8 +87,11 @@ export async function runWorkflow({ tasks, signal, ...options } = {}) {
   });
 }
 
-export async function runAutonomousWorkflow({ task, maxDepartments = 4, signal, ...options } = {}) {
+export async function runAutonomousWorkflow({ task, maxDepartments = 4, maxModelCalls = 12, signal, ...options } = {}) {
   const environment = options.environment ?? process.env;
+  if (!Number.isInteger(maxModelCalls) || maxModelCalls < 2 || maxModelCalls > 33) {
+    throw new RangeError("maxModelCalls must be between 2 and 33.");
+  }
   if (!options.allowPaidCall || environment.VOEGO_AGENT_ALLOW_PAID_CALLS !== "true") {
     return {
       status: "approval_required",
@@ -96,13 +99,24 @@ export async function runAutonomousWorkflow({ task, maxDepartments = 4, signal, 
     };
   }
 
-  const client = options.client || createAnthropicClient({ allowPaidCalls: true });
+  const providerClient = options.client || createAnthropicClient({ allowPaidCalls: true });
+  let modelCalls = 0;
+  const budgetedClient = {
+    createMessage: async (request) => {
+      if (modelCalls >= maxModelCalls) {
+        throw Object.assign(new Error("Global model call budget exceeded."), { name: "ModelCallBudgetError" });
+      }
+      modelCalls += 1;
+      return providerClient.createMessage(request);
+    },
+  };
   let plan;
   try {
-    plan = await createDepartmentPlan({ task, client, maxDepartments });
+    plan = await createDepartmentPlan({ task, client: budgetedClient, maxDepartments });
   } catch {
     return {
       status: "planning_failed",
+      modelCalls,
       message: "Não foi possível validar o plano multiárea. Nenhuma etapa do fluxo foi executada.",
     };
   }
@@ -110,7 +124,7 @@ export async function runAutonomousWorkflow({ task, maxDepartments = 4, signal, 
   const execution = await runWorkflow({
     ...options,
     signal,
-    client,
+    client: budgetedClient,
     tasks: plan.tasks,
   });
   const usage = {};
@@ -124,6 +138,7 @@ export async function runAutonomousWorkflow({ task, maxDepartments = 4, signal, 
   }
   return {
     ...execution,
+    modelCalls,
     plan: plan.tasks,
     planning: { model: plan.model, usage: plan.usage },
     usage: Object.keys(usage).length ? usage : null,
