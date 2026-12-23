@@ -7,6 +7,7 @@ import { createConnectorRegistry } from "./connector-catalog.mjs";
 import { createCompositeToolRegistry } from "./composite-tool-registry.mjs";
 import { createOpenStreetMapHandlersFromEnvironment } from "./openstreetmap-adapter.mjs";
 import { createSupabaseHandlersFromEnvironment } from "./supabase-adapter.mjs";
+import { createOpenSEOHandlersFromEnvironment } from "./openseo-adapter.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -39,6 +40,7 @@ export async function runTask({
 
   const osmHandlers = createOpenStreetMapHandlersFromEnvironment(environment, connectorOptions?.openstreetmap);
   const supabaseHandlers = createSupabaseHandlersFromEnvironment(environment, connectorOptions?.supabase);
+  const openSeoHandlers = createOpenSEOHandlersFromEnvironment(environment, connectorOptions?.openseo);
   const configuredSupabaseTables = supabaseTables ?? (environment.VOEGO_SUPABASE_TABLES_JSON
     ? JSON.parse(environment.VOEGO_SUPABASE_TABLES_JSON)
     : undefined);
@@ -46,6 +48,7 @@ export async function runTask({
     ...(connectorHandlers ?? {}),
     ...(osmHandlers ? { openstreetmap: { ...connectorHandlers?.openstreetmap, ...osmHandlers } } : {}),
     ...(supabaseHandlers ? { supabase: { ...connectorHandlers?.supabase, ...supabaseHandlers } } : {}),
+    ...(openSeoHandlers ? { openseo: { ...connectorHandlers?.openseo, ...openSeoHandlers } } : {}),
   };
   if (Object.keys(externalHandlers).length > 0) {
     const connectorRegistry = createConnectorRegistry({ handlers: externalHandlers, supabaseTables: configuredSupabaseTables });
