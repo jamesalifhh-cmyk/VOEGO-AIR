@@ -166,3 +166,6 @@ A campaign blueprint helper can organize the six specialists into a dependency-o
 ### Meta Ads reporting connector
 
 A read-only Meta Ads Insights adapter is now available behind the separate external-connector approval gate. It requires a server-side access token, pinned Graph API version and explicit ad-account allowlist. It exposes campaign-level reporting only to Marketing and Finance, preserves account currency/timezone and reporting provenance, and marks paginated results incomplete. It does not create or modify campaigns. The adapter is disabled unless all configuration is valid and `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS=true`; tests use mocked HTTP responses only.
+
+
+Meta Ad Library search is also implemented as a separate read-only adapter. It uses its own server-side token and country allowlist, is available only to Marketing and Research, and returns bounded public archive evidence. It does not infer spend or performance and does not create or modify ads. Access eligibility must be confirmed for the actual Meta app before live use.
