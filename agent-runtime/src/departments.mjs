@@ -55,6 +55,7 @@ export const DEPARTMENT_GITHUB_TOOLS = Object.freeze({
     "github_list_open_pull_requests",
     "github_list_open_issues",
     "github_get_issue",
+    "github_review_change_proposal",
   ]),
   operations: Object.freeze([
     "github_get_repository",
