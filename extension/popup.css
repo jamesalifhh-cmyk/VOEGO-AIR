@@ -76,3 +76,7 @@ h2 { margin: 0; color: var(--forest); font: 600 19px/1.15 "Playfair Display", Ge
 .footer-dot { padding: 0 4px; color: var(--coral); }
 :focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) { .destination-card, .primary-button { transition: transform .18s ease, background .18s ease; } .destination-card:hover { transform: translateY(-2px); } }
+
+.form-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.secondary-button { min-height: 39px; padding: 0 13px; border: 1px solid #d7dbd1; border-radius: 6px; background: transparent; color: var(--forest); cursor: pointer; font-size: 10px; font-weight: 700; }
+.secondary-button:hover { background: #ecefe5; }
