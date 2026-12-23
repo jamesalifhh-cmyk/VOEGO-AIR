@@ -72,7 +72,7 @@ For a model-planned multi-department workflow, the CLI also accepts:
 node src/runner.mjs --task "Avaliar uma oportunidade de expansão" --autonomous-workflow --allow-paid-call --max-departments 4 --max-model-calls 12
 ```
 
-This mode first asks the model for a strict JSON plan, validates it, then executes the department tasks sequentially. The command-line flag and environment opt-in are both mandatory; the default plan limit is four departments (maximum eight), and the shared model-call budget defaults to 12. The validation workflow never invokes this mode or any paid provider.
+This mode first asks the model for a strict JSON plan, validates it, then executes the department tasks sequentially. The command-line flag and environment opt-in are both mandatory; the default plan limit is four departments (maximum eight), and the shared model-call budget defaults to 12. The validation workflow never invokes this mode or any paid provider. The manual-only workflow `.github/workflows/agent-task.yml` exposes these inputs in GitHub Actions, runs tests and syntax checks first, and defaults `approve_paid_call` to false. Paid mode additionally requires the repository secret `ANTHROPIC_API_KEY`; connector secrets are optional and activate only their configured adapters. This workflow has no schedule and is not available from the repository's default branch until its PR is merged.
 
 ## GitHub access layer
 
