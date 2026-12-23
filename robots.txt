@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /admin.html
 
-Sitemap: https://voego-air.vercel.app/sitemap.xml
+Sitemap: https://jamesalifhh-cmyk.github.io/VOEGO-AIR/sitemap.xml
