@@ -109,3 +109,27 @@ test("rejects invalid task text and oversized result payloads safely", async () 
   assert.equal(result.status, "halted");
   assert.equal(result.steps[0].status, "result_too_large");
 });
+
+
+test("settles an active department immediately when its signal aborts", async () => {
+  const controller = new AbortController();
+  const executed = [];
+  const pending = runDepartmentWorkflow({
+    tasks: [
+      { department: "research", task: "Pesquisar" },
+      { department: "marketing", task: "Planejar campanha" },
+    ],
+    signal: controller.signal,
+    executeTask: async (task) => {
+      executed.push(task.department);
+      return new Promise(() => {});
+    },
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  controller.abort(new Error("Cancel the active department."));
+  const result = await pending;
+  assert.deepEqual(executed, ["research"]);
+  assert.equal(result.status, "cancelled");
+  assert.equal(result.completedSteps, 0);
+  assert.equal(result.steps.length, 0);
+});
