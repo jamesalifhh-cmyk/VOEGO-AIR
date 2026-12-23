@@ -22,6 +22,22 @@ Configure these server-side environment variables only after selecting services 
 
 The adapter adds a bounded geocoding query, caches successful geocoding responses for five minutes, limits requests to one per second by default, validates provider responses, forwards AbortSignal cancellation, and returns only normalized place candidates or route distance/duration. It does not expose raw route geometry. Public Nominatim usage policies and public routing demo capacity must be reviewed before use; do not treat demo endpoints as production infrastructure.
 
+## OpenSEO bridge adapter
+
+`src/openseo-adapter.mjs` connects the Agent to an operator-hosted HTTPS bridge. This is deliberately **not presented as a native OpenSEO API integration**: ChatGPT's connected OpenSEO MCP session and credentials cannot be exported to this separate runtime, and this repository does not assume an undocumented OpenSEO API endpoint.
+
+Configure both server-side values:
+
+- `VOEGO_OPENSEO_BRIDGE_URL`: HTTPS origin of the bridge (no path, query or fragment).
+- `VOEGO_OPENSEO_BRIDGE_TOKEN`: high-entropy bearer token shared only between the Agent runtime and the bridge.
+
+The bridge contract is:
+- `POST /v1/agent-tools/openseo_site_overview` with JSON `{}`.
+- `POST /v1/agent-tools/openseo_keyword_research` with JSON `{"topic":"..."}`.
+- Both operations require `Authorization: Bearer <bridge-token>` and return a JSON object, optionally wrapped as `{"data": ...}`. A bridge error may return `{"status":"error"}`.
+
+The bridge must authenticate the token, map only these two operation names to approved OpenSEO actions, validate all inputs again, enforce its own quotas/timeouts, and return bounded, non-sensitive results. Do not forward arbitrary tool names, URLs, SQL, or user-provided headers. The Agent adapter rejects non-HTTPS origins, redirects, non-JSON responses and bodies over 64 KiB, and propagates AbortSignal cancellation. The bridge itself is a separate deployment responsibility and must use a separately provisioned OpenSEO integration credential; never reuse or attempt to extract the ChatGPT MCP connection token.
+
 ## Supabase adapter
 
 `src/supabase-adapter.mjs` uses the Supabase Data API over HTTPS and exposes only GET requests against explicitly allowlisted tables and columns. It does not use arbitrary SQL, RPC, writes, or schema changes.
@@ -38,7 +54,7 @@ The adapter checks the JWT's `authenticated` role, expected user ID and expiry b
 
 ## Security model
 
-- OpenStreetMap is enabled only when all three explicit environment settings are present; Supabase only when all five settings are present and its table allowlist is valid. OpenSEO still requires injected server-side handlers.
+- OpenStreetMap is enabled only when all three explicit environment settings are present; Supabase only when all five settings are present and its table allowlist is valid; OpenSEO only when both bridge settings are present.
 - Fixed schemas reject extra input properties and bound inputs.
 - Department access is deny-by-default.
 - Results have sensitive object keys redacted and are capped at 4,000 characters.
@@ -48,7 +64,7 @@ The adapter checks the JWT's `authenticated` role, expected user ID and expiry b
 
 ## Integration status
 
-OpenStreetMap and Supabase HTTP adapters are integrated into `runner.mjs` and activate only with complete explicit server-side configuration. Their tools are combined with any injected handlers and exposed only to allowlisted departments. OpenSEO still requires explicit server-side handler injection. CI uses mocked fetch implementations only; no live network request, API billing, Supabase query, SEO query, or map route was executed.
+OpenStreetMap and Supabase HTTP adapters and the OpenSEO HTTPS bridge adapter are integrated into `runner.mjs`; each activates only with complete explicit server-side configuration. Their tools are combined with any injected handlers and exposed only to allowlisted departments. The OpenSEO bridge is an operator-hosted contract, not a native OpenSEO API endpoint; it still needs a separately deployed bridge and credential. CI uses mocked fetch implementations only; no live network request, API billing, Supabase query, SEO query, or map route was executed.
 
 ## Local validation
 
