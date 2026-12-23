@@ -101,3 +101,8 @@ The connector catalog defines read-only capabilities for OpenStreetMap, OpenSEO 
 ## Multi-department workflows
 
 The runtime exposes `runWorkflow({ tasks, ...options })` for a validated sequential workflow of up to eight department-specific tasks. Each task must name one of the eight official departments and contain only its task description. The orchestrator executes one department at a time, aggregates usage, honors cancellation between steps, bounds each result and stops immediately on approval-required, failure or limit states. It does not silently decompose a natural-language request or bypass the paid-call approval gate; workflow tasks must be explicitly supplied by the caller.
+
+
+## Automatic workflow planning
+
+The runtime also exposes `runAutonomousWorkflow({ task, maxDepartments = 4, ...options })`. After the explicit paid-call gate is satisfied, a planner model call proposes an ordered JSON plan, which is strictly validated against the eight official departments, unique department names and task-size limits before any work starts. The workflow then executes the approved plan sequentially through the same department-specific runtime. Invalid plans execute zero steps; execution stops on approval-required, failure, cancellation or limit states. `maxDepartments` can be set from 1 to 8. Planning and execution both consume model usage, which is aggregated in the result. No automatic workflow is started by GitHub Actions.
