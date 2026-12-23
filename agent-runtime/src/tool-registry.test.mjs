@@ -20,6 +20,7 @@ test("exposes only the four registered read-only GitHub tools", () => {
     "github_list_open_pull_requests",
     "github_list_open_issues",
     "github_get_issue",
+    "github_review_change_proposal",
   ]);
   assert.ok(tools.every((tool) => tool.input_schema.additionalProperties === false));
 });
@@ -116,4 +117,27 @@ test("forwards cancellation context to the GitHub read client", async () => {
   });
   await registry.execute("github_get_repository", {}, { signal: controller.signal });
   assert.equal(receivedSignal, controller.signal);
+});
+
+test("reviews engineering change proposals without granting write access", async () => {
+  const registry = createToolRegistry({ githubReadClient: createMockClient(), allowedTools: ["github_review_change_proposal"] });
+  const tools = registry.listTools();
+  assert.deepEqual(tools.map((tool) => tool.name), ["github_review_change_proposal"]);
+  const result = await registry.execute("github_review_change_proposal", {
+    title: "Add cancellation handling",
+    summary: "Propose a bounded implementation and regression test.",
+    changes: [
+      { path: "agent-runtime/src/cancel.mjs", content: "export const cancelled = true;" },
+      { path: "agent-runtime/src/cancel.test.mjs", content: "test placeholder" },
+    ],
+  });
+  assert.equal(result.data.status, "review_required");
+  assert.equal(result.data.writesPerformed, false);
+  assert.equal(result.data.approvalRequiredForWrites, true);
+  assert.equal(JSON.stringify(result).includes("export const cancelled"), false);
+});
+
+test("denies proposal review when the department allowlist does not include it", async () => {
+  const registry = createToolRegistry({ githubReadClient: createMockClient(), allowedTools: ["github_get_repository"] });
+  await assert.rejects(registry.execute("github_review_change_proposal", {}), /Unknown tool/);
 });
