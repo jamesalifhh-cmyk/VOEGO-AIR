@@ -23,7 +23,7 @@ export async function runTask({
   }
 
   const routing = routeDepartment(task, requestedDepartment);
-  if (!allowPaidCall) {
+  if (!allowPaidCall || environment.VOEGO_AGENT_ALLOW_PAID_CALLS !== "true") {
     return {
       status: "approval_required",
       department: routing.department,
