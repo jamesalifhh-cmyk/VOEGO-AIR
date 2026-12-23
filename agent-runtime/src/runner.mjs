@@ -158,6 +158,21 @@ export async function runAutonomousWorkflow({ task, maxDepartments = 4, maxModel
   };
 }
 
+function readPricingConfig(environment) {
+  const raw = environment.VOEGO_AGENT_MODEL_PRICING_JSON;
+  if (typeof raw !== "string" || raw.length > 2_000) return undefined;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
+        Object.keys(parsed).some((key) => !["model", "rates"].includes(key)) ||
+        typeof parsed.model !== "string" || !/^[A-Za-z0-9._-]{1,80}$/.test(parsed.model) ||
+        !parsed.rates || typeof parsed.rates !== "object" || Array.isArray(parsed.rates)) return undefined;
+    return parsed;
+  } catch {
+    return undefined;
+  }
+}
+
 function readArgument(flag, args) {
   const index = args.indexOf(flag);
   return index >= 0 ? args[index + 1] : undefined;
@@ -204,6 +219,17 @@ export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACT
     }
     const auditUsage = safeUsage(result.audit.usage);
     if (auditUsage) audit.usage = auditUsage;
+    const estimatedCost = result.audit.estimatedCost;
+    if (estimatedCost && estimatedCost.status === "estimated" && estimatedCost.currency === "USD" &&
+        Number.isFinite(estimatedCost.totalUsd) && estimatedCost.totalUsd >= 0 &&
+        estimatedCost.pricingSource === "operator_configuration") {
+      audit.estimatedCost = {
+        status: "estimated",
+        currency: "USD",
+        totalUsd: estimatedCost.totalUsd,
+        pricingSource: "operator_configuration",
+      };
+    }
     for (const key of ["startedAt", "finishedAt"]) {
       const value = result.audit[key];
       if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)) audit[key] = value;
@@ -290,7 +316,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
       stderr.write("Agent interrompido por erro. Detalhes internos foram omitidos para proteger dados sensíveis.\n");
       throw new Error("Agent execution failed.");
     }
-    const audit = createAuditRecord({ result, environment, startedAt, finishedAt: Date.now() });
+    const audit = createAuditRecord({ result, environment, pricing: readPricingConfig(environment), startedAt, finishedAt: Date.now() });
     try { await writeGitHubAuditSummary(audit, { environment }); } catch {
       stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\n");
     }
