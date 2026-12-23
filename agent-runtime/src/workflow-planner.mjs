@@ -49,7 +49,7 @@ function safeUsage(value) {
   return Object.keys(usage).length ? usage : null;
 }
 
-export async function createDepartmentPlan({ task, client, maxDepartments = 4 } = {}) {
+export async function createDepartmentPlan({ task, client, maxDepartments = 4, signal } = {}) {
   if (typeof task !== "string" || !task.trim() || task.length > MAX_TASK_CHARACTERS) {
     throw new TypeError("The workflow request must contain 1–5000 characters.");
   }
@@ -57,9 +57,11 @@ export async function createDepartmentPlan({ task, client, maxDepartments = 4 } 
   if (!Number.isInteger(maxDepartments) || maxDepartments < 1 || maxDepartments > MAX_DEPARTMENTS) {
     throw new RangeError("maxDepartments must be between 1 and 8.");
   }
+  if (signal?.aborted) throw signal.reason ?? new Error("Operation aborted.");
   const response = await client.createMessage({
     system: `${PLANNER_SYSTEM}\nLimite de departamentos para este plano: ${maxDepartments}.`,
     messages: [{ role: "user", content: task.trim() }],
+    signal,
   });
   return {
     tasks: parseDepartmentPlan(response?.text, { maxDepartments }),
