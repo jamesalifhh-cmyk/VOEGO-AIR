@@ -156,14 +156,31 @@ export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACT
   return JSON.stringify({ ...safeMetadata, resultRedacted: true, message: "Conteúdo da resposta omitido para evitar exposição em logs do GitHub Actions." }, null, 2);
 }
 
-export async function main(args = process.argv.slice(2)) {
+export async function runCli(args = process.argv.slice(2), { environment = process.env, client } = {}) {
   const task = readArgument("--task", args);
   const requestedDepartment = readArgument("--department", args);
   const cliApproval = args.includes("--allow-paid-call");
-  const envApproval = process.env.VOEGO_AGENT_ALLOW_PAID_CALLS === "true";
+  const envApproval = environment.VOEGO_AGENT_ALLOW_PAID_CALLS === "true";
   if (!task) throw new Error('Informe a tarefa com --task "descrição".');
-  const result = await runTask({ task, requestedDepartment, allowPaidCall: cliApproval && envApproval });
-  process.stdout.write(`${formatCliOutput(result)}\n`);
+  const allowPaidCall = cliApproval && envApproval;
+  if (args.includes("--autonomous-workflow")) {
+    const maxDepartmentsValue = readArgument("--max-departments", args);
+    const maxModelCallsValue = readArgument("--max-model-calls", args);
+    return runAutonomousWorkflow({
+      task,
+      allowPaidCall,
+      environment,
+      client,
+      ...(maxDepartmentsValue === undefined ? {} : { maxDepartments: Number(maxDepartmentsValue) }),
+      ...(maxModelCallsValue === undefined ? {} : { maxModelCalls: Number(maxModelCallsValue) }),
+    });
+  }
+  return runTask({ task, requestedDepartment, allowPaidCall, environment, client });
+}
+
+export async function main(args = process.argv.slice(2), options = {}) {
+  const result = await runCli(args, options);
+  process.stdout.write(`${formatCliOutput(result)}\\n`);
   return result;
 }
 
