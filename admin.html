@@ -108,6 +108,7 @@ const configs={
 };
 let activeTable='destinations',editingId=null,authCheckPromise=null;
 function slugify(v){return v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+function isHttpsUrl(value){try{const url=new URL(value);return url.protocol==='https:'&&!!url.hostname;}catch{return false;}}
 function message(node,text,type=''){node.textContent=text;node.className='message '+type}
 function showState(state){$('#loginPanel').classList.toggle('hidden',state!=='login');$('#recoveryPanel').classList.toggle('hidden',state!=='recovery');$('#deniedPanel').classList.toggle('hidden',state!=='denied');$('#mfaEnrollPanel').classList.toggle('hidden',state!=='mfa-enroll');$('#mfaChallengePanel').classList.toggle('hidden',state!=='mfa-challenge');$('#adminPanel').classList.toggle('hidden',state!=='admin');$('#logoutBtn').classList.toggle('hidden',state==='login')}
 let activeMfaFactorId=null,activeMfaChallengeId=null,mfaEnrollmentStarted=false;
@@ -213,8 +214,9 @@ function formData(){
  if(data.slug)data.slug=slugify(data.slug);
  if(!data.slug)throw new Error('Informe um título válido para gerar o slug.');
  if(activeTable==='articles')data.reading_minutes=Number(data.reading_minutes||4);
- if(activeTable==='offers'&&data.outbound_url&&!/^https:\/\//i.test(data.outbound_url))throw new Error('O link externo precisa começar com https://');
- for(const key of ['cover_image','image_url'])if(data[key]&&!/^https:\/\//i.test(data[key]))throw new Error('A URL da imagem precisa começar com https://');
+ if(activeTable==='offers'&&data.status==='published'&&!data.outbound_url)throw new Error('Informe o link do parceiro antes de publicar a oferta.');
+ if(activeTable==='offers'&&data.outbound_url&&!isHttpsUrl(data.outbound_url))throw new Error('Informe um link externo HTTPS válido.');
+ for(const key of ['cover_image','image_url'])if(data[key]&&!isHttpsUrl(data[key]))throw new Error('Informe uma URL de imagem HTTPS válida.');
  return data;
 }
 async function loadList(){
