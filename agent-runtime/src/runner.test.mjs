@@ -212,15 +212,24 @@ test("does not expose repository tools to finance tasks", async () => {
 
 test("does not activate injected external connectors without independent connector approval", async () => {
   let request;
+  let handlerCalls = 0;
   await runTask({
     task: "Pesquisar destinos de viagem",
     requestedDepartment: "travel",
     allowPaidCall: true,
-    connectorHandlers: { openstreetmap: { osm_geocode: async () => [{ displayName: "should not run" }] } },
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "false" },
+    connectorHandlers: {
+      openstreetmap: {
+        osm_geocode: async () => {
+          handlerCalls += 1;
+          return [{ displayName: "should not run" }];
+        },
+      },
+    },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "false" },
     client: { createMessage: async (payload) => { request = payload; return { text: "Sem conectores.", model: "mock", usage: null }; } },
   });
   assert.equal(request.tools, undefined);
+  assert.equal(handlerCalls, 0);
 });
 
 test("automatically composes department-scoped external connectors with GitHub tools", async () => {
@@ -240,7 +249,7 @@ test("automatically composes department-scoped external connectors with GitHub t
     requestedDepartment: "travel",
     allowPaidCall: true,
     connectorHandlers,
-    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
     client: { createMessage: async (payload) => {
       request = payload;
       return { text: "Pesquisa de viagem preparada.", model: "mock", usage: null };
