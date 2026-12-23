@@ -93,3 +93,29 @@ test("pull requests are always draft and target main", async () => {
   assert.equal(payload.base, "main");
   assert.equal(payload.draft, true);
 });
+
+test("GitHub requests carry a bounded timeout signal and propagate cancellation", async () => {
+  const controller = new AbortController();
+  let receivedSignal;
+  const client = createGitHubChangeClient({
+    token: "test-token",
+    repository: "owner/repo",
+    timeoutMs: 2_000,
+    fetchImpl: async (_url, init = {}) => {
+      receivedSignal = init.signal;
+      if (init.signal.aborted) throw new DOMException("Aborted", "AbortError");
+      return response(200, { object: { sha: "base-sha" } });
+    },
+  });
+  controller.abort();
+  await assert.rejects(
+    () => client.createTaskBranch({ branch: "agent/task-cancelled", humanApproved: true, signal: controller.signal }),
+    { name: "AbortError" },
+  );
+  assert.equal(receivedSignal.aborted, true);
+});
+
+test("GitHub request timeout configuration is strictly bounded", () => {
+  assert.throws(() => createGitHubChangeClient({ token: "x", repository: "owner/repo", timeoutMs: 999, fetchImpl: async () => response(200, {}) }), /between 1000 and 30000/);
+  assert.throws(() => createGitHubChangeClient({ token: "x", repository: "owner/repo", timeoutMs: 30_001, fetchImpl: async () => response(200, {}) }), /between 1000 and 30000/);
+});
