@@ -62,9 +62,9 @@ test("redacts secret-like result keys and credential patterns embedded in string
   const result = await r.execute("osm_geocode", { query: "Lisbon" }, "travel");
   assert.equal(result.data.api_key, "[REDACTED]");
   assert.equal(result.data.label, "safe");
-  assert.doesNotMatch(JSON.stringify(result.data), /abc\\.def\\.ghi|sk-ant-1234567890abcdefghijkl|private-token-value|eyJabcdefghijk/);
-  assert.match(result.data.debug, /Bearer \\[REDACTED\\]/);
-  assert.match(result.data.config, /access_token=\\[REDACTED\\]/);
+  assert.doesNotMatch(JSON.stringify(result.data), /abc\.def\.ghi|sk-ant-1234567890abcdefghijkl|private-token-value|eyJabcdefghijk/);
+  assert.match(result.data.debug, /Bearer \[REDACTED\]/);
+  assert.match(result.data.config, /access_token=\[REDACTED\]/);
   const huge = createConnectorRegistry({ handlers: makeHandlers({ openstreetmap: { osm_geocode: async () => ({ text: "x".repeat(5000) }) } }) });
   await assert.rejects(huge.execute("osm_geocode", { query: "Lisbon" }, "travel"), /4000-character limit/);
 });
