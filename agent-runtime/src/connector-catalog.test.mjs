@@ -62,12 +62,12 @@ test("redacts secret-like result keys and credential patterns embedded in string
     aws: "AKIA1234567890ABCDEF",
     google: "AIza1234567890abcdefghijklmnopqrstuv",
     slack: "xoxb-12345678901234567890-abcdefghijkl",
-    privateKey: "-----BEGIN PRIVATE KEY-----",
+    privateKey: "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----",
   }) } }) });
   const result = await r.execute("osm_geocode", { query: "Lisbon" }, "travel");
   assert.equal(result.data.api_key, "[REDACTED]");
   assert.equal(result.data.label, "safe");
-  assert.doesNotMatch(JSON.stringify(result.data), /abc\.def\.ghi|sk-ant-1234567890abcdefghijkl|private-token-value|eyJabcdefghijk|AKIA1234567890ABCDEF|AIza1234567890abcdefghijklmnopqrstuv|xoxb-12345678901234567890-abcdefghijkl|BEGIN PRIVATE KEY/);
+  assert.doesNotMatch(JSON.stringify(result.data), /abc\.def\.ghi|sk-ant-1234567890abcdefghijkl|private-token-value|eyJabcdefghijk|AKIA1234567890ABCDEF|AIza1234567890abcdefghijklmnopqrstuv|xoxb-12345678901234567890-abcdefghijkl|BEGIN PRIVATE KEY|MIIEvQIBADANBgkqhkiG9w0BAQEFAASC/);
   assert.equal(result.data.debug, "Authorization: [REDACTED]");
   assert.match(result.data.config, /access_token=\[REDACTED\]/);
   assert.equal(result.data.credentials, "password=[REDACTED]");
