@@ -5,9 +5,11 @@ on:
     branches:
       - agent/github-actions-runtime
       - agent/continuous-execution
+      - agent/continuous-code-execution
   pull_request:
     branches:
       - main
+      - agent/continuous-execution
   workflow_dispatch: {}
 
 permissions:
@@ -82,6 +84,18 @@ jobs:
             abort "GitHub requests must retain bounded timeouts" unless source.include?("timeoutMs = 10_000") && source.include?("AbortSignal.timeout(timeoutMs)")
             abort "GitHub requests must propagate caller cancellation" unless source.include?("AbortSignal.any([signal, timeoutSignal])")
             abort "Pull requests must remain drafts targeting main" unless source.include?(%q{base: "main"}) && source.include?("draft: true")
+          '
+
+      - name: Validate engineering executor approval and draft-only behavior
+        run: |
+          ruby -e '
+            source = File.read("src/engineering-executor.mjs")
+            abort "Engineering writes must require explicit approval" unless source.include?("humanApproved !== true")
+            abort "Branch must be created from main" unless source.include?(%q{baseBranch: "main"})
+            abort "Every file write must pass the explicit approval gate" unless source.include?(%q{humanApproved: true})
+            abort "Pull request must remain a draft" unless source.include?("openDraftPullRequest")
+            abort "Cancellation must prevent subsequent file writes" unless source.include?("signal?.aborted")
+            abort "Proposal must be validated before writes" unless source.index("reviewChangeProposal(proposal)") < source.index("createTaskBranch")
           '
 
       - name: Validate task routing without calling an AI provider
