@@ -168,3 +168,13 @@ test("creative brief batch enforces 30-40 range and required campaign context", 
     objective: "Objetivo", offer: "Oferta", targetAudience: "Público", targetCount: 40,
   }).briefs.length, 40);
 });
+
+
+test("creative producer and copywriter instructions define complete reviewable deliverables", () => {
+  const producer = getMarketingSpecialistInstruction("creative_producer");
+  const copywriter = getMarketingSpecialistInstruction("copywriter");
+  assert.match(producer, /30 a 40 briefings distintos/);
+  assert.match(producer, /Briefing não é arquivo de imagem\/vídeo/);
+  assert.match(copywriter, /variações originais/);
+  assert.match(copywriter, /não invente depoimentos/);
+});
