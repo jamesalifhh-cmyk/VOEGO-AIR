@@ -15,7 +15,7 @@ test("routes travel disruption through support and travel risk specialists", () 
     ["customer_support", "disruption_support"],
     ["travel", "travel_risk_analyst"],
   ]);
-  assert.equal(plan.requiresHumanTriage, false);
+  assert.equal(plan.requiresHumanTriage, true);
 });
 
 test("routes booking requests through support before travel analysis", () => {
@@ -82,4 +82,18 @@ test("CLI service case planning works without paid model approval", async () => 
   assert.equal(result.status, "plan_ready");
   assert.equal(result.caseType, "travel_disruption");
   assert.equal(result.steps.length, 2);
+});
+
+test("emergency language escalates to human triage even without a matching rule", () => {
+  const plan = createServiceCasePlan({ request: "Estou em perigo imediato e preciso de socorro." });
+  assert.equal(plan.urgency, "high");
+  assert.equal(plan.requiresHumanTriage, true);
+  assert.equal(plan.caseType, "general_or_ambiguous");
+});
+
+test("overlapping request categories are not guessed", () => {
+  const plan = createServiceCasePlan({ request: "Quero cancelar e pedir reembolso." });
+  assert.equal(plan.caseType, "general_or_ambiguous");
+  assert.equal(plan.requiresHumanTriage, true);
+  assert.deepEqual(plan.steps.map((step) => step.specialistId), ["support_triage"]);
 });
