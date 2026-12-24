@@ -112,3 +112,28 @@ export function aggregateCampaignSnapshots(snapshots) {
     retrievedAt: normalized.reduce((latest, item) => Date.parse(item.retrievedAt) > Date.parse(latest) ? item.retrievedAt : latest, first.retrievedAt),
   });
 }
+
+
+export function aggregateCampaignSnapshotsByScope(snapshots) {
+  if (!Array.isArray(snapshots) || snapshots.length < 1 || snapshots.length > 500) {
+    throw new RangeError("Provide between 1 and 500 campaign snapshots.");
+  }
+  const groups = new Map();
+  for (const value of snapshots) {
+    const item = normalizeCampaignSnapshot(value);
+    const key = JSON.stringify([
+      item.provider,
+      item.accountId,
+      item.periodStart,
+      item.periodEnd,
+      item.accountTimezone,
+      item.currency,
+      item.attributionWindow,
+      item.sourceApiVersion,
+    ]);
+    const group = groups.get(key) ?? [];
+    group.push(item);
+    groups.set(key, group);
+  }
+  return Object.freeze([...groups.values()].map((group) => aggregateCampaignSnapshots(group)));
+}
