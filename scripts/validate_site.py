@@ -206,6 +206,8 @@ if 'role="search"' not in homepage_search or 'aria-label="Pesquisar viagens e se
     ERRORS.append("index.html: search form must expose an accessible search landmark and name")
 
 # Homepage availability and privacy-consent regression checks.
+if "maintenance-notice" in homepage_search or "ESTAMOS MELHORANDO A EXPERIÊNCIA" in homepage_search:
+    ERRORS.append("index.html: obsolete maintenance notice must not be shown on the public homepage")
 if "voego-maintenance" in homepage_search:
     ERRORS.append("index.html: full-screen maintenance overlay must not block public content")
 if '<script async src="https://www.googletagmanager.com/gtag/js?id=' in homepage_search:
