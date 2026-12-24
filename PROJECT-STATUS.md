@@ -203,6 +203,16 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - **Publicação:** integrar e aprovar o fluxo GitHub Pages (#25) e autorizar o primeiro deploy. O workflow já bloqueia deploy fora de `main`.
 - **Integração final:** revisar/mesclar PRs dependentes na ordem correta e executar homologação ponta a ponta antes de marcar qualquer fase como concluída.
 
+## Auditoria de PRs legadas e integridade da branch principal — 24/12/2026
+
+- A branch `main` permaneceu no SHA `1ed6dc85877f9157ab3e99604fb205c1d55b8473` durante esta sessão; nenhuma PR foi mesclada e nenhum deploy foi executado.
+- PR #1 (preparação de lançamento) e PR #5 (aviso de manutenção) estão abertas, não draft e com conflito de merge (`mergeable_state=dirty`). Exigem reconciliação manual do diff antes de qualquer integração.
+- PR #6 (workflow Pages antigo) está aberta e mergeable, mas é uma proposta anterior. PR #25 é a implementação mais recente, com allowlist de publicação e job bloqueado fora de `main`; não integrar as duas versões sem comparação.
+- PR #7 (provider Claude) está aberta e mergeable, mas depende da PR #3; a fundação atual do Agent usa a cadeia #9 → #33 → #36 → #39.
+- As PRs #8, #25, #39, #40, #41 e #42 seguem abertas, draft e não mescladas. CI aprovado não equivale a integração nem a produção.
+- PR #41 (README) recebeu correção de precisão; head `48fc25b` passou no workflow #51509709199.
+- PR #42 (checklist) foi atualizado com evidências recentes; head `d6fe30d` aguarda workflow #51510018722.
+
 ## Critério de progresso
 
 Não publicar percentual global baseado apenas em arquivos criados ou testes isolados. Atualizar cada fase conforme merge, validação integrada, acesso real aos fornecedores e homologação operacional forem comprovados.
