@@ -18,7 +18,7 @@ REQUIRED_DIRECTORIES = ("assets",)
 
 def build_site(output_dir: Path) -> Path:
     output = output_dir.resolve()
-    if output == ROOT or ROOT in output.parents and output == ROOT:
+    if output == ROOT or output in ROOT.parents:
         raise ValueError("The Pages output directory cannot replace the repository root.")
     if output.exists():
         shutil.rmtree(output)
