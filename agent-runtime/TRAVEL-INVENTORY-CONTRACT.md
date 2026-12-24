@@ -17,7 +17,7 @@ Este módulo define o formato interno para normalizar resultados de fornecedores
 - `POST /search/create` inicia a pesquisa e `POST /search/poll/{sessionToken}` coleta resultados progressivos.
 - Autenticação por `x-api-key`, exclusivamente no servidor, via variável `SKYSCANNER_API_KEY`.
 - Origem/destino IATA, datas, passageiros, crianças, classe, mercado, idioma e moeda são validados antes da chamada.
-- Até oito consultas de polling, com intervalo configurável e suporte a AbortSignal.
+- Até oito consultas de polling, com intervalo configurável, timeout HTTP de 30 segundos por padrão (limite configurável de 1–120 segundos) e cancelamento por AbortSignal.
 - Respostas são convertidas ao contrato de inventário; links de reserva precisam ser HTTPS.
 - O adaptador não reserva, não cobra e não confirma disponibilidade final. Os indicadores `liveAvailabilityVerified` e `pricesVerified` continuam `false`.
 - O token da sessão é opaco e não é escrito em logs; erros externos não propagam o corpo de resposta nem a chave.
