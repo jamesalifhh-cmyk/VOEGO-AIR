@@ -12,8 +12,9 @@ test("prepares a flight search without claiming availability or creating a booki
     returnDate: "2027-03-22", adults: 2,
   });
   assert.equal(result.status, "search_link_prepared");
-  assert.match(result.searchUrl, /^https:\/\/www\\.google\\.com\/travel\/flights\\?/);
-  assert.match(result.query, /São Paulo \\(GRU\\) to Lisboa/);
+  assert.equal(new URL(result.searchUrl).hostname, "www.google.com");
+  assert.equal(new URL(result.searchUrl).pathname, "/travel/flights");
+  assert.ok(result.query.includes("São Paulo (GRU) to Lisboa"));
   assert.equal(result.liveAvailabilityVerified, false);
   assert.equal(result.pricesVerified, false);
   assert.equal(result.bookingCreated, false);
@@ -27,16 +28,16 @@ test("prepares accommodation and vehicle searches with validated date ranges", (
   const car = createTravelSearchRequest({
     type: "cars", destination: "Rio de Janeiro", checkIn: "2027-04-01", checkOut: "2027-04-05",
   });
-  assert.match(stay.searchUrl, /^https:\/\/www\\.google\\.com\/travel\/hotels\\?/);
-  assert.match(car.searchUrl, /^https:\/\/www\\.google\\.com\/search\\?/);
-  assert.match(stay.query, /1 room/);
-  assert.match(car.query, /pick-up 2027-04-01/);
+  assert.equal(new URL(stay.searchUrl).pathname, "/travel/hotels");
+  assert.equal(new URL(car.searchUrl).pathname, "/search");
+  assert.ok(stay.query.includes("1 room"));
+  assert.ok(car.query.includes("pick-up 2027-04-01"));
 });
 
 test("prepares experience search without requiring travel dates", () => {
   const result = createTravelSearchRequest({ type: "experiences", destination: "Foz do Iguaçu" });
-  assert.match(result.query, /Things to do/);
-  assert.match(result.searchUrl, /^https:\/\/www\\.google\\.com\/search\\?/);
+  assert.ok(result.query.includes("Things to do"));
+  assert.equal(new URL(result.searchUrl).pathname, "/search");
 });
 
 test("rejects invalid types, unknown fields and missing route endpoints", () => {
