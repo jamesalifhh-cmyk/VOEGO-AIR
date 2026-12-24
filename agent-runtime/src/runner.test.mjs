@@ -969,6 +969,7 @@ test("executes a validated Engineering proposal only when both repository-write 
   let modelCalls = 0;
   const result = await runTask({
     task: "Implementar uma melhoria no runtime do Agent",
+    requestedDepartment: "engineering",
     allowPaidCall: true,
     allowRepositoryWrites: true,
     environment: {
@@ -1008,6 +1009,7 @@ test("does not write a reviewed proposal unless repository-write approval is exp
   };
   const result = await runTask({
     task: "Implementar uma melhoria no runtime do Agent",
+    requestedDepartment: "engineering",
     allowPaidCall: true,
     allowRepositoryWrites: false,
     environment: {
