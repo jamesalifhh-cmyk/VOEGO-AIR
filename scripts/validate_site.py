@@ -210,6 +210,8 @@ if "maintenance-notice" in homepage_search or "ESTAMOS MELHORANDO A EXPERIÊNCIA
     ERRORS.append("index.html: obsolete maintenance notice must not be shown on the public homepage")
 if "voego-maintenance" in homepage_search:
     ERRORS.append("index.html: full-screen maintenance overlay must not block public content")
+if "maintenance-stamp" in homepage_search or "MANUTENÇÃO" in homepage_search:
+    ERRORS.append("index.html: obsolete maintenance stamp must not appear on the public homepage")
 if '<script async src="https://www.googletagmanager.com/gtag/js?id=' in homepage_search:
     ERRORS.append("index.html: Google Analytics must not load before explicit consent")
 for required in (
