@@ -37,7 +37,10 @@ function parseJson(text, label) {
 function numberOrNull(value) {
   if (value === undefined || value === null || value === "") return null;
   const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    throw new TypeError("Google Ads returned an invalid numeric metric.");
+  }
+  return parsed;
 }
 
 export function createGoogleAdsHandlers({
