@@ -300,7 +300,7 @@ test("journal reader validates bounded JSONL envelopes and recovery identifies u
   const report = formatExecutionRecoveryReport(recovery);
   assert.match(report, /Automatic replay: disabled/);
   assert.match(report, /recovery-run-2\.1/);
-  assert.doesNotMatch(report, /Task text|model output/);
+  assert.doesNotMatch(report, /PRIVATE TASK|PRIVATE OUTPUT|secret-token/i);
 });
 
 test("journal reader rejects malformed JSON, unsupported events and oversized content", async () => {
