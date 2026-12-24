@@ -15,6 +15,7 @@ import { calculateMarketingMetrics, createCreativeBriefBatch, createMarketingCam
 import { createMetaAdsHandlersFromEnvironment } from "./meta-ads-adapter.mjs";
 import { createMetaAdLibraryHandlersFromEnvironment } from "./meta-ad-library-adapter.mjs";
 import { createGoogleAdsHandlersFromEnvironment } from "./google-ads-adapter.mjs";
+import { buildMarketingPerformanceReportFromReports } from "./marketing-data.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -51,6 +52,7 @@ export async function runTask({
   if (routing.department === "marketing") {
     externalHandlers.marketing_local = {
       marketing_calculate_metrics: (input) => calculateMarketingMetrics(input),
+      marketing_build_performance_report: (input) => buildMarketingPerformanceReportFromReports(input.reports),
       marketing_create_campaign_blueprint: (input) => createMarketingCampaignBlueprint(input),
       marketing_create_creative_brief_batch: (input) => {
         const batch = createCreativeBriefBatch(input);
@@ -84,6 +86,7 @@ export async function runTask({
   } else if (routing.department === "finance") {
     externalHandlers.marketing_local = {
       marketing_calculate_metrics: (input) => calculateMarketingMetrics(input),
+      marketing_build_performance_report: (input) => buildMarketingPerformanceReportFromReports(input.reports),
     };
   }
   let configuredSupabaseTables = supabaseTables;
