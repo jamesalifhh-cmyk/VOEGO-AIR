@@ -324,9 +324,9 @@ test("rejects malformed report scopes, duplicate campaigns and oversized report 
     paginationComplete: true,
     campaigns: [{ campaignId: "same", campaignName: "One", metrics: { spend: 1 } }],
   };
-  assert.throws(() => buildMarketingPerformanceReportFromReports([]), /between 1 and 8/);
+  assert.throws(() => buildMarketingPerformanceReportFromReports([]), /between 1 and 4/);
   assert.throws(() => buildMarketingPerformanceReportFromReports([{ ...report, unexpected: true }]), /unsupported fields/);
   assert.throws(() => buildMarketingPerformanceReportFromReports([{ ...report, campaigns: [report.campaigns[0], report.campaigns[0]] }]), /Duplicate campaign identifiers/);
   assert.throws(() => buildMarketingPerformanceReportFromReports([{ ...report, campaigns: [] }]), /between 1 and 40/);
-  assert.throws(() => buildMarketingPerformanceReportFromReports([report, ...Array.from({ length: 8 }, () => report)]), /between 1 and 8/);
+  assert.throws(() => buildMarketingPerformanceReportFromReports([report, ...Array.from({ length: 4 }, () => report)]), /between 1 and 8/);
 });
