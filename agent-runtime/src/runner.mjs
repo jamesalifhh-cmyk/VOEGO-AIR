@@ -94,13 +94,13 @@ export async function runTask({
     externalHandlers.travel_local = {
       travel_prepare_search: (input) => createTravelSearchRequest(input),
       skyscanner_connector_status: () => {
-        const credentialConfigured = typeof environment.SKYSCANNER_API_KEY === "string" && environment.SKYSCANNER_API_KEY.trim().length > 0;
+        const keyConfigured = typeof environment.SKYSCANNER_API_KEY === "string" && environment.SKYSCANNER_API_KEY.trim().length > 0;
         const connectorApprovalEnabled = environment.VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS === "true";
         return {
           provider: "Skyscanner",
-          status: credentialConfigured && connectorApprovalEnabled ? "ready_for_operator_test"
+          status: keyConfigured && connectorApprovalEnabled ? "ready_for_operator_test"
             : !connectorApprovalEnabled ? "connector_approval_required" : "credential_required",
-          credentialConfigured,
+          keyConfigured,
           connectorApprovalEnabled,
           providerAccessVerified: false,
           liveSearchExecuted: false,
