@@ -200,3 +200,8 @@ Replace the filename with the exact JSONL filename from the artifact. The report
 ### VOEGO AIR creative brief batch
 
 The Marketing specialist module includes \`createCreativeBriefBatch\`, which creates 30–40 structured, reviewable briefs (36 by default) across six messaging angles and six Meta/Google formats. Each brief contains a hypothesis, hook template, execution direction, proof requirement, test/control variables and CTA. It produces planning metadata only: no image/video file, ad, campaign or publication is created. The creative producer's instructions also require evidence and rights review before production.
+
+
+### Built-in Marketing tools
+
+The Marketing department receives three deterministic local tools even when external connectors are not approved: \`marketing_create_campaign_blueprint\`, \`marketing_create_creative_brief_batch\` and \`marketing_calculate_metrics\`. Creative briefs are returned in pages of up to four to stay within the tool-result size cap. Finance can use the metrics calculator. These tools do not need advertising credentials and cannot publish campaigns or change budgets. Meta and Google account reporting remain separately gated by external-connector approval.
