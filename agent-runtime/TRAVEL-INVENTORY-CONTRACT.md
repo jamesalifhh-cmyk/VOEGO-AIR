@@ -21,6 +21,7 @@ Este módulo define o formato interno para normalizar resultados de fornecedores
 - Cada busca gera um `searchRef` opaco; o token original do fornecedor e a relação entre itinerários ficam em memória no servidor por até uma hora. A atualização aceita somente um ID de itinerário pertencente àquela sessão.
 - A atualização usa `POST /itineraryrefresh/create/{sessionToken}` e `GET /itineraryrefresh/poll/{refreshSessionToken}`. O resultado informa preços e links retornados pelo fornecedor, sem prometer disponibilidade contínua ou checkout final.
 - Respostas são convertidas ao contrato de inventário; links de reserva precisam ser HTTPS.
+- Para voos, o contrato preserva cada trecho, aeroportos, horários locais, duração, escalas, companhias e segmentos/números de voo, com validação estrita e limites de tamanho. Os horários permanecem no horário local de cada aeroporto; não são convertidos para UTC nem têm duração recalculada.
 - O adaptador não reserva, não cobra e não confirma disponibilidade final. Os indicadores `liveAvailabilityVerified` e `pricesVerified` continuam `false`.
 - O token da sessão é opaco, permanece no servidor e não é escrito em logs; a referência de busca exposta ao agente não revela esse token. Erros externos não propagam o corpo de resposta nem a chave.
 - Testes usam fetch simulado e não fazem chamadas externas.
