@@ -4,6 +4,9 @@ const PAYMENT_EVENT_TYPES = new Set([
   "PARTIALLY_REFUNDED", "REFUNDED",
 ]);
 const MAX_TRACKED_PROVIDER_EVENTS = 64;
+const PROVIDER_REFERENCE_REQUIRED = new Set([
+  "SESSION_CREATED", "AUTHORIZED", "CAPTURED", "VOIDED", "PARTIALLY_REFUNDED", "REFUNDED",
+]);
 
 const TRANSITIONS = Object.freeze({
   draft: Object.freeze({ SESSION_CREATED: "awaiting_provider" }),
@@ -86,7 +89,7 @@ export function createPaymentIntent(input) {
     providerConfigured: false,
     executionEnabled: false,
     humanApprovalRequired: true,
-    processedProviderEventIds: [],
+    processedProviderEventIds: Object.freeze([]),
   });
 }
 
@@ -117,7 +120,7 @@ export function applyPaymentEvent(intent, event, context = {}) {
   assertRecord(context, "Payment event context");
   assertExactKeys(context, ["providerEventVerified"], "Payment event context");
   assertExactKeys(event, [
-    "type", "expectedVersion", "providerEventId", "amountMinor", "reasonCode",
+    "type", "expectedVersion", "providerEventId", "providerReference", "amountMinor", "reasonCode",
   ], "Payment provider event");
 
   if (intent.kind !== "payment_intent" || !Object.hasOwn(TRANSITIONS, intent.state)) {
@@ -125,6 +128,15 @@ export function applyPaymentEvent(intent, event, context = {}) {
   }
   if (!Number.isSafeInteger(intent.version) || intent.version < 0) {
     throw new TypeError("Payment intent version is invalid.");
+  }
+  if (!Array.isArray(intent.processedProviderEventIds) ||
+      intent.processedProviderEventIds.some((id) => typeof id !== "string")) {
+    throw new TypeError("Payment provider event history is invalid.");
+  }
+  if (!Number.isSafeInteger(intent.capturedMinor) || intent.capturedMinor < 0 ||
+      !Number.isSafeInteger(intent.refundedMinor) || intent.refundedMinor < 0 ||
+      intent.refundedMinor > intent.capturedMinor || intent.capturedMinor > intent.amountMinor) {
+    throw new TypeError("Payment amount history is invalid.");
   }
   if (!Number.isSafeInteger(event.expectedVersion) || event.expectedVersion < 0) {
     throw new TypeError("expectedVersion must be a non-negative integer.");
@@ -134,7 +146,7 @@ export function applyPaymentEvent(intent, event, context = {}) {
   }
   if (!PAYMENT_EVENT_TYPES.has(event.type)) throw new RangeError("Unsupported payment event.");
   const eventId = providerEventId(event.providerEventId);
-  if (intent.processedProviderEventIds?.includes(eventId)) {
+  if (intent.processedProviderEventIds.includes(eventId)) {
     return Object.freeze({ ...intent, duplicateProviderEvent: true });
   }
   if (event.expectedVersion !== intent.version) {
@@ -145,6 +157,15 @@ export function applyPaymentEvent(intent, event, context = {}) {
 
   const nextState = TRANSITIONS[intent.state][event.type];
   if (!nextState) throw new Error("Payment event is not valid for the current state.");
+
+  const referenceRequired = PROVIDER_REFERENCE_REQUIRED.has(event.type);
+  const providerReference = optionalString(event.providerReference, "providerReference", 200);
+  if (referenceRequired && !providerReference) {
+    throw new TypeError("A provider reference is required for successful payment lifecycle events.");
+  }
+  if (!referenceRequired && providerReference) {
+    throw new TypeError("This payment event must not contain a provider reference.");
+  }
 
   const amountRequired = ["CAPTURED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(event.type);
   if (amountRequired && event.amountMinor === undefined) {
@@ -194,10 +215,11 @@ export function applyPaymentEvent(intent, event, context = {}) {
     version: intent.version + 1,
     capturedMinor,
     refundedMinor,
-    processedProviderEventIds: processedProviderEventIds.slice(-MAX_TRACKED_PROVIDER_EVENTS),
+    processedProviderEventIds: Object.freeze(processedProviderEventIds.slice(-MAX_TRACKED_PROVIDER_EVENTS)),
     lastEvent: Object.freeze({
       type: event.type,
       providerEventId: eventId,
+      ...(providerReference ? { providerReference } : {}),
       ...(reasonCode ? { reasonCode } : {}),
     }),
   });
