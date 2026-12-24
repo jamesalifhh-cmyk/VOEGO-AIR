@@ -41,8 +41,6 @@
 @media(max-width:560px){.wrap{width:min(100% - 28px,1160px)}.hero{padding:75px 0}.section{padding:55px 0}.grid,.category-grid,.footer-grid{grid-template-columns:1fr}.section-head{display:block}.section-head p{margin-top:10px}.banner{display:block;padding:27px}.banner .btn{margin-top:18px}.brand{font-size:21px}}
 @media(max-width:760px){#voegoSearchForm{grid-template-columns:1fr 1fr!important}#voegoSearchForm label:first-child{grid-column:1/-1}}@media(max-width:520px){#voegoSearchForm{grid-template-columns:1fr!important}#voegoSearchForm label:first-child{grid-column:auto}}
 </style>
-<!-- Google Analytics - VOEGO AIR -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-0C6ZGX9WYR"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -79,21 +77,23 @@
 }
 </style>
 
-<style id="voego-maintenance-style">
-html,body{min-height:100%;margin:0}body{overflow:hidden!important}.voego-maintenance{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:28px;background:radial-gradient(circle at 50% 20%,#17465c 0,#0b2230 48%,#07151f 100%);color:#fff;text-align:center;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.voego-maintenance__content{width:min(100%,620px)}.voego-maintenance__brand{display:inline-flex;align-items:center;gap:12px;margin-bottom:42px;font-size:20px;font-weight:800;letter-spacing:.16em}.voego-maintenance__mark{display:grid;place-items:center;width:42px;height:42px;border:1px solid #8eb8c9;border-radius:13px;color:#bfe7f4;font-size:22px}.voego-maintenance__eyebrow{margin:0 0 14px;color:#9ac7d8;font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}.voego-maintenance h2{margin:0 0 18px;font-size:clamp(38px,8vw,66px);line-height:1.05;letter-spacing:-.045em}.voego-maintenance__message{max-width:480px;margin:0 auto;color:#d0e0e7;font-size:17px;line-height:1.7}.voego-maintenance__line{width:72px;height:3px;margin:34px auto 0;border-radius:9px;background:#8fd0e6}
+<style id="voego-privacy-consent-style">
+.maintenance-notice{display:flex;align-items:center;gap:14px;margin:18px auto;padding:14px 18px;border:1px solid #efc18f;border-left:5px solid #e58a32;border-radius:12px;background:#fff7ed;color:#713d12}
+.maintenance-notice strong{display:block;color:#9a4d08;font-size:12px;letter-spacing:.08em}
+.maintenance-notice p{margin:3px 0 0;font-size:13px;line-height:1.5;color:#704c2d}
+.privacy-consent{position:fixed;z-index:1000;left:16px;right:16px;bottom:16px;max-width:820px;margin:auto;padding:18px;background:#fff;border:1px solid #dce4e7;border-radius:12px;box-shadow:0 16px 40px rgba(16,43,58,.2);color:#172a33}
+.privacy-consent[hidden]{display:none}
+.privacy-consent p{margin:7px 0 14px;color:#53666f;font-size:13px}
+.privacy-consent a{color:#9a4d08;text-decoration:underline}
+.privacy-consent__actions{display:flex;gap:10px;flex-wrap:wrap}
+.privacy-consent__actions button{min-height:42px;padding:10px 15px;border:1px solid #e58a32;border-radius:7px;background:#e58a32;color:#fff;font-weight:800;cursor:pointer}
+.privacy-consent__actions button.secondary{background:#fff;border-color:#bdcbd1;color:#173e50}
+.privacy-consent__actions button:focus-visible{outline:3px solid #173e50;outline-offset:3px}
+@media(max-width:560px){.privacy-consent{left:10px;right:10px;bottom:10px;padding:15px}}
 </style>
-
 </head>
 <body>
-<div class="voego-maintenance" role="dialog" aria-modal="true" aria-labelledby="voego-maintenance-title">
-  <div class="voego-maintenance__content">
-    <div class="voego-maintenance__brand"><span class="voego-maintenance__mark" aria-hidden="true">✈</span><span>VOEGO AIR</span></div>
-    <p class="voego-maintenance__eyebrow">Estamos preparando novidades</p>
-    <h2 id="voego-maintenance-title">Em manutenção</h2>
-    <p class="voego-maintenance__message">Estamos realizando melhorias para oferecer uma experiência ainda melhor. Em breve, estaremos de volta.</p>
-    <div class="voego-maintenance__line" aria-hidden="true"></div>
-  </div>
-</div>
+
 <a class="skip-link" href="#main-content">Pular para o conteúdo principal</a>
 <div class="top">INSPIRAÇÃO, PLANEJAMENTO E BOAS OPORTUNIDADES PARA SUA PRÓXIMA VIAGEM</div>
 <header class="header">
@@ -106,6 +106,11 @@ html,body{min-height:100%;margin:0}body{overflow:hidden!important}.voego-mainten
     <a class="btn" href="ofertas.html">Explorar ofertas</a>
   </div>
 </header>
+
+<div class="wrap maintenance-notice" role="status" aria-live="polite">
+  <span aria-hidden="true">⚠</span>
+  <div><strong>ESTAMOS MELHORANDO A EXPERIÊNCIA</strong><p>Algumas áreas ainda estão em preparação. As funcionalidades disponíveis continuam acessíveis.</p></div>
+</div>
 
 <main id="main-content">
 <section class="hero" id="inicio">
@@ -140,6 +145,15 @@ html,body{min-height:100%;margin:0}body{overflow:hidden!important}.voego-mainten
  </div>
 </section>
 </main>
+
+<section class="privacy-consent" id="privacyConsent" role="dialog" aria-labelledby="privacyConsentTitle" aria-describedby="privacyConsentDescription" hidden>
+  <strong id="privacyConsentTitle">Preferências de privacidade</strong>
+  <p id="privacyConsentDescription">Usamos cookies de análise opcionais para entender como o site é utilizado. O Google Analytics só será carregado se você aceitar. Consulte nossa <a href="privacidade.html">Política de Privacidade</a>.</p>
+  <div class="privacy-consent__actions">
+    <button type="button" id="acceptAnalytics">Aceitar análise</button>
+    <button type="button" class="secondary" id="rejectAnalytics">Recusar análise</button>
+  </div>
+</section>
 
 <footer class="footer" id="contato">
  <div class="wrap">
@@ -428,6 +442,44 @@ button.addEventListener('click',()=>{const open=!nav.classList.contains('open');
 nav.querySelectorAll('a').forEach(link=>link.addEventListener('click',close));
 document.addEventListener('keydown',event=>{if(event.key==='Escape')close();});
 window.addEventListener('resize',()=>{if(window.innerWidth>850)close();});
+})();
+</script>
+<script id="voego-privacy-consent">
+(() => {
+  'use strict';
+  const measurementId = 'G-0C6ZGX9WYR';
+  const banner = document.getElementById('privacyConsent');
+  const accept = document.getElementById('acceptAnalytics');
+  const reject = document.getElementById('rejectAnalytics');
+  if (!banner || !accept || !reject) return;
+
+  const loadAnalytics = () => {
+    if (window.__voegoAnalyticsLoaded) return;
+    window.__voegoAnalyticsLoaded = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function(){ window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', measurementId, { anonymize_ip: true });
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
+    document.head.appendChild(script);
+  };
+
+  let preference = null;
+  try { preference = localStorage.getItem('voego_analytics_consent'); } catch (_) {}
+  if (preference === 'accepted') loadAnalytics();
+  else if (preference !== 'rejected') banner.hidden = false;
+
+  accept.addEventListener('click', () => {
+    try { localStorage.setItem('voego_analytics_consent', 'accepted'); } catch (_) {}
+    banner.hidden = true;
+    loadAnalytics();
+  });
+  reject.addEventListener('click', () => {
+    try { localStorage.setItem('voego_analytics_consent', 'rejected'); } catch (_) {}
+    banner.hidden = true;
+  });
 })();
 </script>
 </body>
