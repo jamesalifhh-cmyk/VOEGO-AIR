@@ -280,3 +280,10 @@ O runtime agora oferece seis perfis especializados em cada um dos oito departame
 | Pesquisa | Pesquisador de Mercado; Analista de Concorrência; Analista de Dados; Verificador de Fontes; Analista de Tendências; Sintetizador de Pesquisa |
 
 Todos os perfis aceitam seleção explícita por CLI, além do roteamento por palavras-chave e fallback seguro. Os oito departamentos possuem teste de integração que confirma a injeção do perfil correto no contexto do modelo.
+
+
+### Registro central de especialistas
+
+O arquivo `src/specialist-registry.mjs` centraliza o catálogo dos 48 especialistas e conecta as oito áreas aos respectivos resolvedores e instruções existentes. A API exporta `listAllSpecialists()`, `listDepartmentSpecialists(department)`, `getDepartmentSpecialist(department, specialistId)`, `getDepartmentSpecialistInstruction(department, specialistId)` e `resolveDepartmentSpecialist(department, task, requestedSpecialist)`.
+
+O runtime usa esse registro central para selecionar o especialista de cada tarefa. A seleção explícita é validada dentro do departamento solicitado; IDs desconhecidos ou pertencentes a outra área são rejeitados antes da chamada ao provedor. Os metadados retornados são cópias imutáveis, e a especialização não amplia permissões de ferramentas, conectores ou ações. Os testes verificam os oito departamentos, seis perfis por departamento, 48 IDs únicos, instruções disponíveis, resolução automática e bloqueio de seleção cruzada.
