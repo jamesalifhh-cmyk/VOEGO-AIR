@@ -2,6 +2,7 @@ const GRAPH_HOST = "https://graph.facebook.com";
 const MAX_RESPONSE_BYTES = 256_000;
 const ALLOWED_AD_TYPES = new Set(["ALL", "EMPLOYMENT_ADS", "FINANCIAL_PRODUCTS_AND_SERVICES_ADS", "HOUSING_ADS", "POLITICAL_AND_ISSUE_ADS"]);
 const ALLOWED_MEDIA_TYPES = new Set(["ALL", "IMAGE", "MEME", "VIDEO", "NONE"]);
+const MAX_ADS_PER_PAGE = 4;
 
 function parseResponse(text) {
   if (typeof text !== "string" || new TextEncoder().encode(text).byteLength > MAX_RESPONSE_BYTES) throw new RangeError("Meta Ad Library response exceeded the size limit.");
@@ -34,10 +35,12 @@ export function createMetaAdLibraryHandlers({
       if (typeof input.country !== "string" || !countryAllowlist.has(input.country)) throw new Error("The requested country is not allowlisted.");
       const adType = input.adType ?? "ALL";
       const mediaType = input.mediaType ?? "ALL";
-      const limit = input.limit ?? 25;
+      const limit = input.limit ?? MAX_ADS_PER_PAGE;
       if (!ALLOWED_AD_TYPES.has(adType)) throw new TypeError("Unsupported Ad Library adType.");
       if (!ALLOWED_MEDIA_TYPES.has(mediaType)) throw new TypeError("Unsupported Ad Library mediaType.");
-      if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new RangeError("limit must be between 1 and 50.");
+      if (!Number.isInteger(limit) || limit < 1 || limit > MAX_ADS_PER_PAGE) throw new RangeError("limit must be between 1 and 4.");
+      const afterCursor = input.afterCursor;
+      if (afterCursor !== undefined && (typeof afterCursor !== "string" || !/^[A-Za-z0-9_+/=-]{1,2048}$/.test(afterCursor))) throw new TypeError("afterCursor must be a valid bounded Meta pagination cursor.");
       if (context.signal?.aborted) throw context.signal.reason ?? new Error("Operation aborted.");
       const url = new URL(`${GRAPH_HOST}/${apiVersion}/ads_archive`);
       url.searchParams.set("search_terms", input.searchTerms.trim());
@@ -46,6 +49,7 @@ export function createMetaAdLibraryHandlers({
       url.searchParams.set("ad_active_status", "ALL");
       url.searchParams.set("media_type", mediaType);
       url.searchParams.set("limit", String(limit));
+      if (afterCursor !== undefined) url.searchParams.set("after", afterCursor);
       url.searchParams.set("fields", "id,page_name,ad_creative_bodies,ad_creative_link_titles,ad_creative_link_descriptions,ad_snapshot_url,ad_delivery_start_time,ad_delivery_stop_time,publisher_platforms");
       const timeoutSignal = AbortSignal.timeout(timeoutMs);
       const signal = context.signal ? AbortSignal.any([context.signal, timeoutSignal]) : timeoutSignal;
@@ -66,11 +70,11 @@ export function createMetaAdLibraryHandlers({
       const payload = parseResponse(await response.text());
       const ads = payload.data.slice(0, limit).map((ad) => ({
         id: typeof ad.id === "string" ? ad.id : null,
-        pageName: typeof ad.page_name === "string" ? ad.page_name : null,
-        creativeBodies: Array.isArray(ad.ad_creative_bodies) ? ad.ad_creative_bodies.filter((v) => typeof v === "string").slice(0, 3) : [],
-        creativeTitles: Array.isArray(ad.ad_creative_link_titles) ? ad.ad_creative_link_titles.filter((v) => typeof v === "string").slice(0, 3) : [],
-        creativeDescriptions: Array.isArray(ad.ad_creative_link_descriptions) ? ad.ad_creative_link_descriptions.filter((v) => typeof v === "string").slice(0, 3) : [],
-        snapshotUrl: typeof ad.ad_snapshot_url === "string" ? ad.ad_snapshot_url : null,
+        pageName: typeof ad.page_name === "string" ? ad.page_name.slice(0, 120) : null,
+        creativeBodies: Array.isArray(ad.ad_creative_bodies) ? ad.ad_creative_bodies.filter((v) => typeof v === "string").slice(0, 1).map((v) => v.slice(0, 120)) : [],
+        creativeTitles: Array.isArray(ad.ad_creative_link_titles) ? ad.ad_creative_link_titles.filter((v) => typeof v === "string").slice(0, 1).map((v) => v.slice(0, 120)) : [],
+        creativeDescriptions: Array.isArray(ad.ad_creative_link_descriptions) ? ad.ad_creative_link_descriptions.filter((v) => typeof v === "string").slice(0, 1).map((v) => v.slice(0, 120)) : [],
+        snapshotUrl: typeof ad.ad_snapshot_url === "string" ? ad.ad_snapshot_url.slice(0, 240) : null,
         deliveryStart: typeof ad.ad_delivery_start_time === "string" ? ad.ad_delivery_start_time : null,
         deliveryStop: typeof ad.ad_delivery_stop_time === "string" ? ad.ad_delivery_stop_time : null,
         publisherPlatforms: Array.isArray(ad.publisher_platforms) ? ad.publisher_platforms.filter((v) => typeof v === "string").slice(0, 8) : [],
@@ -86,6 +90,7 @@ export function createMetaAdLibraryHandlers({
         ads,
         returned: ads.length,
         hasMore: Boolean(payload.paging?.next),
+        ...(typeof payload.paging?.cursors?.after === "string" ? { nextCursor: payload.paging.cursors.after } : {}),
         evidenceNote: "Arquivo público de anúncios; presença, duração e conteúdo não comprovam gasto, conversões ou rentabilidade.",
       };
     },
