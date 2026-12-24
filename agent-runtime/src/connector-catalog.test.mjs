@@ -12,7 +12,7 @@ function makeHandlers(overrides = {}) {
 }
 
 test("catalog contains only bounded read capabilities", () => {
-  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
+  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
   assert.equal(connectorCatalog.some((x) => /write|delete|update|execute_sql/i.test(x.name)), false);
 });
 test("OSM is available to travel/research but not finance", () => {
@@ -204,4 +204,25 @@ test("Meta Ad Library search is limited to Marketing and Research", async () => 
   await assert.rejects(registry.execute("meta_ad_library_search", {
     searchTerms: "viagem", country: "BR", adType: "ALL", mediaType: "VIDEO", limit: 10, token: "x",
   }, "research"), /unsupported fields/);
+});
+
+
+test("Google Ads reporting is restricted to Marketing and Finance and rejects write fields", async () => {
+  const registry = createConnectorRegistry({
+    handlers: {
+      google_ads: {
+        google_ads_campaign_insights: async ({ customerId }) => ({ customerId, campaigns: [] }),
+      },
+    },
+  });
+  assert.ok(registry.listTools("marketing").some((tool) => tool.name === "google_ads_campaign_insights"));
+  assert.ok(registry.listTools("finance").some((tool) => tool.name === "google_ads_campaign_insights"));
+  assert.equal(registry.listTools("engineering").some((tool) => tool.name === "google_ads_campaign_insights"), false);
+  const result = await registry.execute("google_ads_campaign_insights", {
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 100,
+  }, "marketing");
+  assert.equal(result.connector, "google_ads");
+  await assert.rejects(registry.execute("google_ads_campaign_insights", {
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 100, budget: 500,
+  }, "marketing"), /unsupported fields/);
 });
