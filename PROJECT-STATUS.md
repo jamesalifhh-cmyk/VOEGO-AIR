@@ -22,13 +22,13 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Responsividade e acessibilidade validadas nos dispositivos-alvo.
 - [ ] Navegação e fluxos reais conectados aos serviços.
 
-**Estado:** em andamento; PR #8 permanece em rascunho e não mesclada.
+**Estado:** em andamento; PR #8 permanece em rascunho e não mesclada. A prévia recebeu correções de categorias e datas; workflow #45 validou a implementação isolada, sem integrar a homepage oficial.
 
 ### 3. Motor Super Agent
 - [ ] Runtime completo integrado e executável no ambiente oficial.
 - [ ] Planejamento, roteamento, ferramentas, memória operacional e execução multi-etapas homologados.
 - [x] Cliente Anthropic nativo integrado na branch principal por PR #21.
-- [ ] Seleção e colaboração entre provedores de IA homologadas; o adaptador OpenAI em PR #23 ainda é dependente e não mesclado.
+- [ ] Seleção e colaboração entre provedores de IA homologadas; o adaptador OpenAI em PR #23 ainda é dependente e não mesclado. O head atualizado passou no workflow #728 com 444 testes, incluindo continuidade do estado de raciocínio no ciclo Responses/tool calling.
 
 **Estado:** parcial. Integração do cliente Anthropic foi mesclada; o runtime completo e a integração multi-provedor ainda não estão concluídos.
 
@@ -52,7 +52,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Atualização de tarifas e apresentação de itinerários homologadas.
 - [ ] Pesquisa de hospedagem, veículos e experiências integrada.
 
-**Estado:** parcial. A cadeia Skyscanner implementa busca, autosuggest, refresh de tarifa, detalhes dos voos e ordenação; PRs #26–#30 permanecem em rascunho e não mescladas.
+**Estado:** parcial. A cadeia Skyscanner implementa busca, autosuggest, refresh de tarifa, detalhes dos voos e ordenação; PRs #26–#30 permanecem em rascunho e não mescladas. PR #29 foi reforçada contra referências malformadas e limites excessivos; workflow #732 passou com 457 testes. A validação das últimas melhorias de ordenação em PR #30 está pendente.
 
 ### 7. Integrações com fornecedores e inventário
 - [ ] Acesso comercial Skyscanner aprovado e credencial válida confirmada.
@@ -98,13 +98,21 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 
 **Estado:** não iniciado; não há declaração de lançamento 100% concluído.
 
+## Evidências recentes — outras frentes
+
+| PR | Entrega | Evidência / estado |
+|---|---|---|
+| #8 | Prévia VOEGO AIR 2.0 | Workflow #45 aprovado; draft, isolada e não mesclada |
+| #23 | Adaptador OpenAI Responses e seleção de provider | Workflow #728 aprovado; 444 testes, incluindo continuidade de raciocínio; draft e dependente |
+| #29 | Detalhes de itinerários e hardening de referências externas | Workflow #732 aprovado; 457 testes; draft e não mesclada |
+
 ## Evidências recentes — integração Skyscanner
 
 | PR | Entrega | Estado |
 |---|---|---|
 | #28 | Refresh de tarifas por itinerário | Rascunho; CI aprovado; não mesclada |
 | #29 | Detalhes de trechos e horários locais | Rascunho; CI aprovado; não mesclada |
-| #30 | Ordenação por preço, escalas e duração | Rascunho; CI aprovado; não mesclada |
+| #30 | Ordenação por preço, escalas e duração | Rascunho; melhorias recentes aguardando CI; não mesclada |
 | #31 | Verificação local de prontidão e guia de acesso | Rascunho; CI aprovado; não mesclada |
 | #32 | Workflow manual com dupla aprovação para teste real | Rascunho; CI aprovado; não mesclada |
 
