@@ -12,7 +12,7 @@ function makeHandlers(overrides = {}) {
 }
 
 test("catalog contains only bounded read capabilities", () => {
-  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
+  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
   assert.equal(connectorCatalog.some((x) => /write|delete|update|execute_sql/i.test(x.name)), false);
 });
 test("OSM is available to travel/research but not finance", () => {
@@ -251,7 +251,7 @@ test("local Marketing tools create safe plans, paginate creative briefs and calc
     objective: "Reservas qualificadas", offer: "Planejamento de viagens", targetAudience: "Viajantes",
     targetCount: 36, offset: 4, pageSize: 4,
   }, "marketing");
-  assert.equal(page.briefs.length, 4);
+  assert.equal(page.data.briefs.length, 4);
   await assert.rejects(registry.execute("marketing_create_creative_brief_batch", {
     objective: "Teste", offer: "Oferta", targetAudience: "Público", targetCount: 29, offset: 0, pageSize: 4,
   }, "marketing"), /between 30 and 40/);
