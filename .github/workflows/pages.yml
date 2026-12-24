@@ -17,6 +17,7 @@ concurrency:
 jobs:
   deploy:
     name: Build and deploy public website
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
