@@ -230,7 +230,7 @@ test("does not activate injected external connectors without independent connect
     environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "false" },
     client: { createMessage: async (payload) => { request = payload; return { text: "Sem conectores.", model: "mock", usage: null }; } },
   });
-  assert.deepEqual(request.tools.map((tool) => tool.name), ["travel_prepare_search"]);
+  assert.deepEqual(request.tools.map((tool) => tool.name), ["skyscanner_connector_status", "travel_prepare_search"]);
   assert.equal(handlerCalls, 0);
 });
 
@@ -276,7 +276,7 @@ test("external providers remain absent without server-side handlers while local 
       return { text: "Sem conectores ativos.", model: "mock", usage: null };
     } },
   });
-  assert.deepEqual(request.tools.map((tool) => tool.name), ["travel_prepare_search"]);
+  assert.deepEqual(request.tools.map((tool) => tool.name), ["skyscanner_connector_status", "travel_prepare_search"]);
 });
 
 test("connector tools remain scoped to the requested department in the model loop", async () => {
@@ -1437,7 +1437,7 @@ test("does not expose Skyscanner flight search without explicit connector approv
       return { text: "Busca externa desativada.", model: "mock", usage: null };
     } },
   });
-  assert.deepEqual(request.tools.map((tool) => tool.name), ["travel_prepare_search"]);
+  assert.deepEqual(request.tools.map((tool) => tool.name), ["skyscanner_connector_status", "travel_prepare_search"]);
 });
 
 test("exposes Skyscanner autosuggest to Travel only after connector approval", async () => {
