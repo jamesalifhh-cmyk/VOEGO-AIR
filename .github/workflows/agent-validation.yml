@@ -16,6 +16,8 @@ on:
       - feat/skyscanner-flights-adapter
       - feat/skyscanner-autosuggest
       - feat/skyscanner-refresh-prices
+      - feat/skyscanner-refresh-prices
+      - feat/skyscanner-flight-details
   pull_request:
     branches:
       - main
