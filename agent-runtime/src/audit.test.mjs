@@ -322,3 +322,25 @@ test("recovery report escapes untrusted identifiers by rejecting unsafe identifi
   assert.doesNotMatch(rendered, /\| injected \|/);
   assert.match(rendered, /invalid-id/);
 });
+
+
+test("history inspection accepts a safe filename and rejects path traversal", async () => {
+  const record = createAuditRecord({
+    result: { status: "running", department: "operations" },
+    environment: { GITHUB_RUN_ID: "inspect-run", GITHUB_RUN_ATTEMPT: "1" },
+    startedAt: 1000, finishedAt: 1000,
+  });
+  let requestedPath;
+  const result = await inspectExecutionHistory("inspect-run.1.jsonl", {
+    directory: ".agent-history",
+    read: async (path) => {
+      requestedPath = path;
+      return JSON.stringify({ event: "started", recordedAt: "2026-12-23T10:00:00.000Z", record }) + "\n";
+    },
+  });
+  assert.equal(requestedPath, ".agent-history/inspect-run.1.jsonl");
+  assert.equal(result.recovery.interruptedExecutions, 1);
+  assert.match(result.markdown, /inspect-run\.1/);
+  await assert.rejects(inspectExecutionHistory("../outside.jsonl"), /JSONL filename/);
+  await assert.rejects(inspectExecutionHistory("nested/history.jsonl"), /JSONL filename/);
+});
