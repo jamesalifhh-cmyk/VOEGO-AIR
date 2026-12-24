@@ -114,6 +114,8 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 
 Os arquivos de teste foram adicionados como especificações executáveis, mas permanecem sem execução conforme o escopo desta etapa. A existência de contratos não muda o estado de homologação de produção.
 
+A documentação de seleção de fornecedor e PSP está em `agent-runtime/RESERVATION-PSP-ONBOARDING.md`: define requisitos de sandbox, idempotência durável, webhook, conciliação, privacidade, SLA e aprovação antes de qualquer operação comercial. Nenhum fornecedor foi selecionado.
+
 ## Evidências recentes — outras frentes
 
 | PR | Entrega | Evidência / estado |
@@ -140,7 +142,7 @@ Os arquivos de teste foram adicionados como especificações executáveis, mas p
 - Tabelas públicas verificadas: `destinations` (4 registros), `articles` (3), `offers` (0), `newsletter_subscribers` (0) e `site_settings` (3). RLS está habilitado em todas.
 - Políticas verificadas: visitantes leem apenas destinos/artigos/ofertas publicados; configurações públicas limitadas às chaves `brand`, `contact` e `seo`; administradores precisam de `app_metadata.role=admin` e `aal2` para escrita; newsletter permite inserção com consentimento e não concede leitura pública.
 - Grants conferidos: `anon` não possui leitura de assinantes; `authenticated` não recebeu privilégios de escrita na newsletter; privilégios de escrita de conteúdo exigem autenticação e passam pelas políticas RLS.
-- Migrações registradas no projeto remoto: 9. O repositório principal ainda não contém `supabase/` nem histórico versionado correspondente. Não foi feita alteração de esquema ou de dados.
+- Migrações registradas no projeto remoto: 9. O repositório agora contém `supabase/SCHEMA-REFERENCE.md`, uma fotografia somente leitura do schema, políticas, grants, constraints, índices e triggers. Os corpos SQL das nove migrations continuam ausentes; não há ainda histórico SQL replayável/versionado e não foi feita alteração de esquema ou de dados.
 - Edge Functions: nenhuma implantada.
 - Advisors: nenhum alerta de performance ou saúde; um alerta de segurança permanece — proteção contra senhas vazadas desativada. A correção depende de configuração de Auth no painel, não disponível pelas ferramentas conectadas nesta sessão.
 - Documentação consultada: changelog oficial até 23/12/2026 e guia atual de RLS. Não foi identificada mudança recente que invalide as políticas auditadas.
@@ -215,7 +217,7 @@ Os arquivos de teste foram adicionados como especificações executáveis, mas p
 - **Agenda recorrente:** permanece desligada por padrão; ativar exige autorização expressa e pode gerar custo de API.
 - **Voos:** acesso comercial e chave Skyscanner válidos, além de parâmetros reais de teste e autorização das duas gates do workflow #32.
 - **Reservas e pagamentos:** contratos de domínio neutros foram preparados na PR #48; isso não significa reserva nem pagamento operacional. Faltam fornecedor aprovado, sandbox, credenciais server-side, persistência transacional, webhooks autenticados, idempotência durável, reconciliação e homologação. Nenhuma reserva, cobrança, captura ou restituição foi executada.
-- **Segurança Supabase:** habilitar Leaked Password Protection em Authentication → Settings; a configuração não foi alterada automaticamente.
+- **Segurança Supabase:** o Advisor mantém o alerta Leaked Password Protection Disabled. A organização está no plano Free e a documentação atual do Supabase informa que o recurso requer Pro ou superior. Resolver exige decisão de plano/custo e habilitação no Auth Dashboard; nada foi alterado.
 - **Publicação/host legado:** o repositório de engenharia executou os workflows de qualidade e GitHub Pages com sucesso no commit 347ec09, mas o fluxo novo e oficial da organização está no repositório separado VOEGO-air/voegoair.github.io. A PR #25 do repositório legado continua draft; não mesclar versões concorrentes sem comparação.
 - **Integração final:** revisar/mesclar PRs dependentes na ordem correta e executar homologação ponta a ponta antes de marcar qualquer fase como concluída.
 
