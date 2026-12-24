@@ -97,7 +97,9 @@ export async function runTask({
     configuredSupabaseTables ??= environment.VOEGO_SUPABASE_TABLES_JSON
       ? JSON.parse(environment.VOEGO_SUPABASE_TABLES_JSON)
       : undefined;
-    Object.assign(externalHandlers, connectorHandlers ?? {});
+    for (const [connector, handlers] of Object.entries(connectorHandlers ?? {})) {
+      if (connector !== "marketing_local") externalHandlers[connector] = handlers;
+    }
     if (osmHandlers) externalHandlers.openstreetmap = { ...connectorHandlers?.openstreetmap, ...osmHandlers };
     if (supabaseHandlers) externalHandlers.supabase = { ...connectorHandlers?.supabase, ...supabaseHandlers };
     if (openSeoHandlers) externalHandlers.openseo = { ...connectorHandlers?.openseo, ...openSeoHandlers };
