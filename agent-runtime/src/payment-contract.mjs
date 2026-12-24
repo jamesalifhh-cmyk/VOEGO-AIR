@@ -50,10 +50,10 @@ function optionalString(value, label, maxLength) {
 function assertNoSensitiveIdentifier(value, label) {
   if (value === undefined || value === null) return;
   const patterns = [
-    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i,
-    /\\b\\d{3}[.\\s]?\\d{3}[.\\s]?\\d{3}[-.\\s]?\\d{2}\\b/,
-    /\\b\\d{2}\\.\\d{3}\\.\\d{3}\\/\\d{4}-\\d{2}\\b/,
-    /\\b(?:\\d[ -]?){13,19}\\b/,
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i,
+    /\b\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2}\b/,
+    /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/,
+    /\b(?:\d[ -]?){13,19}\b/,
   ];
   if (patterns.some((pattern) => pattern.test(value))) {
     throw new RangeError(label + " must not contain e-mail, CPF/CNPJ or payment-card data.");
