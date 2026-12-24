@@ -7,12 +7,16 @@ function makeHandlers(overrides = {}) {
     openstreetmap: { osm_geocode: async ({ query }) => [{ displayName: query }], osm_route: async ({ profile }) => ({ profile, distanceMeters: 1200 }) },
     openseo: { openseo_site_overview: async () => ({ clicks: 12 }), openseo_keyword_research: async ({ topic }) => ({ topic, opportunities: 3 }) },
     supabase: { supabase_list_allowed_tables: async () => ["safe_table"], supabase_read_table: async ({ table, columns, limit }) => ({ table, columns, limit, rows: [] }) },
+    marketing_local: { marketing_reconcile_revenue: async (input) => {
+      const { buildRevenueReconciliation } = await import("./marketing-reconciliation.mjs");
+      return buildRevenueReconciliation(input);
+    } },
     ...overrides,
   };
 }
 
 test("catalog contains only bounded read capabilities", () => {
-  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_evaluate_campaign_optimization", "marketing_build_performance_report", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
+  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_evaluate_campaign_optimization", "marketing_build_performance_report", "marketing_reconcile_revenue", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
   assert.equal(connectorCatalog.some((x) => /write|delete|update|execute_sql/i.test(x.name)), false);
 });
 test("OSM is available to travel/research but not finance", () => {
@@ -349,4 +353,22 @@ test("campaign optimization analysis is restricted to Marketing and Finance and 
   await assert.rejects(registry.execute("marketing_evaluate_campaign_optimization", {
     snapshot: {}, policy: { minimumConversions: 5, minimumPeriodDays: 7, targetCpa: 25, targetRoas: 6 }, mutate: true,
   }, "marketing"), /unsupported fields/);
+});
+
+test("revenue reconciliation is available only to Marketing and Finance and executes locally", async () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers() });
+  assert.ok(r.listTools("marketing").some((tool) => tool.name === "marketing_reconcile_revenue"));
+  assert.ok(r.listTools("finance").some((tool) => tool.name === "marketing_reconcile_revenue"));
+  assert.equal(r.listTools("engineering").some((tool) => tool.name === "marketing_reconcile_revenue"), false);
+  const result = await r.execute("marketing_reconcile_revenue", {
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-07",
+    orders: [{ orderId: "order-1", occurredAt: "2026-12-02", currency: "BRL", status: "paid", grossRevenue: 100, upsellRevenue: 0, downsellRevenue: 0, refunds: 0, variableCosts: 20 }],
+    platformScopes: [{ provider: "meta_ads", accountId: "act_123", currency: "BRL", spend: 10, conversions: 1, attributedConversionValue: 100 }],
+  }, "finance");
+  assert.equal(result.data.currencies[0].netRevenue, 100);
+  assert.equal(result.data.platformAttributionCombined, false);
+  await assert.rejects(r.execute("marketing_reconcile_revenue", {
+    periodStart: "2026-12-01", periodEnd: "2026-12-07", orders: [], platformScopes: [],
+  }, "engineering"), /not available/);
 });
