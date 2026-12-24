@@ -232,3 +232,8 @@ The output reports gross sales, net revenue and contribution before advertising.
 ### Finance specialist profiles
 
 The Finance department now has six focused specialist profiles: financial controller, revenue analyst, cost analyst, FP&A planner, cash-flow planner and financial risk analyst. The runtime selects a profile from the task wording, accepts an explicit specialist identifier with `--finance-specialist`, and falls back to the controller when the task is ambiguous. Each profile inherits the department-wide safety rules: realized values, estimates and forecasts must remain distinct; currency, account and period scopes must not be mixed; missing values are not invented; and the Agent cannot execute payments, transfers, investments, tax filings or accounting entries. Specialist selection changes analysis instructions only and does not grant additional tool permissions.
+
+
+### Operations specialist profiles
+
+The Operations department now has six focused profiles: operations manager, process analyst, automation architect, service-quality analyst, incident and continuity coordinator, and project coordinator. The runtime selects a profile from task wording, accepts an explicit identifier through `--operations-specialist`, and falls back to the operations manager for ambiguous tasks. Specialist instructions require clear process ownership, inputs, outputs, controls, exceptions and acceptance criteria. Automation proposals must account for least privilege, idempotency, retries, observability, failure handling, rollback and human approval. Profile selection does not grant permission to execute workflows, modify systems, send messages, approve expenses or delete data.
