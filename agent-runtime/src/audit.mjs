@@ -2,6 +2,9 @@ import { randomUUID } from "node:crypto";
 import { appendFile } from "node:fs/promises";
 import { estimateModelCost } from "./cost-estimator.mjs";
 import { DEPARTMENTS } from "./departments.mjs";
+import { listAllSpecialists } from "./specialist-registry.mjs";
+
+const ALLOWED_SPECIALIST_KEYS = new Set(listAllSpecialists().map(({ department, id }) => `${department}:${id}`));
 
 const USAGE_FIELDS = new Set([
   "input_tokens",
@@ -41,6 +44,7 @@ function safeSpecialists(specialists) {
     const specialistId = entry.specialistId;
     if (!DEPARTMENTS.includes(department) || typeof specialistId !== "string" || !/^[a-z][a-z0-9_]{1,63}$/.test(specialistId)) continue;
     const key = `${department}:${specialistId}`;
+    if (!ALLOWED_SPECIALIST_KEYS.has(key)) continue;
     if (seen.has(key)) continue;
     seen.add(key);
     safe.push({ department, specialistId });

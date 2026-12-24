@@ -205,3 +205,12 @@ To report on a paginated account, collect all campaign pages first, combine the 
 ### Campaign optimization review (local, no mutations)
 
 \`marketing_evaluate_campaign_optimization\` is available to Marketing and Finance without external connector approval. It requires one normalized campaign snapshot and an explicit policy with minimum conversion count, minimum reporting-window days, and at least one CPA, ROAS or no-conversion spend threshold. It returns \`scale_candidate\`, \`hold\`, \`pause_review\`, \`insufficient_data\` or \`review_required\`. A scale candidate requires both CPA and ROAS targets plus the configured conversion sample and complete reporting window. The tool never pauses, edits, publishes or changes a budget; every output sets mutation authorization to false and requires human review before any operational action.
+
+
+## Travel search preparation — local and provider-neutral
+
+`src/travel-search.mjs` provides a local `travel_prepare_search` tool to the Travel department. It prepares bounded Google Travel/Search links for flights, accommodation, experiences and car rental. The tool performs no network request and requires no external connector approval; it only validates the request and builds a URL for the traveler to open.
+
+The input contract validates origin/destination text, real calendar dates, date order, passenger counts and room counts. It rejects unknown fields and control characters. The result explicitly reports `liveAvailabilityVerified: false`, `pricesVerified: false`, `bookingCreated: false` and `paymentTaken: false`. The traveler must confirm current fares, availability, baggage, cancellation rules and supplier terms directly with the provider.
+
+This is a search handoff, not an inventory integration. It does not scrape supplier websites, claim real-time bookability, create reservations, store traveler identity documents, collect card details or process payments. Direct supplier APIs, affiliate tracking and booking/payment workflows remain separate future integrations that require provider contracts, server-side credentials, privacy review, idempotency, reconciliation and explicit human approval. The tool is exposed only to the Travel department.

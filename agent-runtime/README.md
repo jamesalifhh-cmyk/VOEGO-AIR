@@ -297,3 +297,27 @@ node src/runner.mjs --list-specialists --department engineering
 ```
 
 A primeira forma lista os 48 perfis; a segunda limita a listagem ao departamento informado.
+
+
+## Prontidão operacional
+
+Antes de ativar qualquer integração real, siga o [checklist de prontidão operacional](./OPERATIONS-READINESS.md). Ele documenta as aprovações independentes, as credenciais e allowlists necessárias, os controles por conector, os critérios de aceite e o procedimento de desativação. O documento não ativa integrações nem substitui a autorização humana.
+
+
+## Service case routing: Customer Support + Travel
+
+The deterministic service-case planner in `src/service-case-routing.mjs` prepares bounded handoff plans for common VOEGO AIR service requests. It routes travel disruptions through Customer Support and Travel, booking questions through support before transport analysis, refunds through support and Finance, and itinerary planning to Travel. Ambiguous requests remain with the support triage specialist; critical urgency always requires human triage.
+
+Run a local plan without an AI provider or paid API call:
+
+```sh
+node src/runner.mjs --task "Meu voo foi cancelado e perdi a conexão." --plan-service-case
+node src/runner.mjs --task "Preciso de ajuda com reembolso" --plan-service-case --urgency high
+```
+
+This feature only returns a proposed department/specialist sequence. It does not store the source request in its plan, send customer messages, query reservation systems, confirm availability, make bookings, change or cancel reservations, issue refunds, or make payments. Every step requires approval before any external action. The rules are conservative keyword routing, not a substitute for human triage or verified provider records.
+
+
+### Preparação de pesquisa de viagens
+
+O Agent de Viagens dispõe da ferramenta local `travel_prepare_search` para montar links de pesquisa de passagens, hospedagem, experiências e aluguel de veículos. Ela valida datas e ocupação, não realiza chamadas a fornecedores e não depende da aprovação de conectores externos. O link abre uma pesquisa no Google Travel/Search; preço e disponibilidade permanecem não verificados. A ferramenta não cria reservas nem processa pagamentos. A integração direta com inventário de fornecedores continua separada e depende de contratos, credenciais próprias, validação jurídica/privacidade e aprovação humana. Consulte [CONNECTORS.md](./CONNECTORS.md).

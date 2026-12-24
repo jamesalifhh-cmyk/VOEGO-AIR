@@ -7,6 +7,7 @@ function makeHandlers(overrides = {}) {
     openstreetmap: { osm_geocode: async ({ query }) => [{ displayName: query }], osm_route: async ({ profile }) => ({ profile, distanceMeters: 1200 }) },
     openseo: { openseo_site_overview: async () => ({ clicks: 12 }), openseo_keyword_research: async ({ topic }) => ({ topic, opportunities: 3 }) },
     supabase: { supabase_list_allowed_tables: async () => ["safe_table"], supabase_read_table: async ({ table, columns, limit }) => ({ table, columns, limit, rows: [] }) },
+    travel_local: { travel_prepare_search: async (input) => ({ status: "search_link_prepared", type: input.type, bookingCreated: false, paymentTaken: false }) },
     marketing_local: { marketing_reconcile_revenue: async (input) => {
       const { buildRevenueReconciliation } = await import("./marketing-reconciliation.mjs");
       return buildRevenueReconciliation(input);
@@ -16,9 +17,21 @@ function makeHandlers(overrides = {}) {
 }
 
 test("catalog contains only bounded read capabilities", () => {
-  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_evaluate_campaign_optimization", "marketing_build_performance_report", "marketing_reconcile_revenue", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
+  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "travel_prepare_search", "marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_evaluate_campaign_optimization", "marketing_build_performance_report", "marketing_reconcile_revenue", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
   assert.equal(connectorCatalog.some((x) => /write|delete|update|execute_sql/i.test(x.name)), false);
 });
+test("travel search preparation is local, Travel-only and never books or pays", async () => {
+  const registry = createConnectorRegistry({ handlers: makeHandlers() });
+  assert.ok(registry.listTools("travel").some((tool) => tool.name === "travel_prepare_search"));
+  assert.equal(registry.listTools("finance").some((tool) => tool.name === "travel_prepare_search"), false);
+  const result = await registry.execute("travel_prepare_search", { type: "flights", origin: "GRU", destination: "LIS", departureDate: "2027-05-10" }, "travel");
+  assert.equal(result.connector, "travel_local");
+  assert.equal(result.data.status, "search_link_prepared");
+  assert.equal(result.data.bookingCreated, false);
+  assert.equal(result.data.paymentTaken, false);
+  await assert.rejects(registry.execute("travel_prepare_search", { type: "flights", origin: "GRU", destination: "LIS", departureDate: "2027-05-10", payment: true }, "travel"), /unsupported fields/);
+});
+
 test("OSM is available to travel/research but not finance", () => {
   const r = createConnectorRegistry({ handlers: makeHandlers() });
   assert.ok(r.listTools("travel").some((x) => x.name === "osm_geocode"));

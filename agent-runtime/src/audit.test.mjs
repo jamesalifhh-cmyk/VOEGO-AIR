@@ -363,6 +363,7 @@ test("audit summary validates specialist identifiers and never renders untrusted
     departments: ["engineering"],
     specialists: [
       { department: "engineering", specialistId: "frontend_engineer" },
+      { department: "engineering", specialistId: "copywriter" },
       { department: "legal", specialistId: "bad|injected" },
       { department: "unknown", specialistId: "source_verifier" },
       { department: "engineering", specialistId: "frontend_engineer" },
@@ -372,5 +373,5 @@ test("audit summary validates specialist identifiers and never renders untrusted
     durationMs: 1000,
   });
   assert.match(summary, /\\| Especialistas \\| engineering:frontend_engineer \\|/);
-  assert.doesNotMatch(summary, /bad\|injected|unknown:source_verifier/);
+  assert.doesNotMatch(summary, /bad\|injected|unknown:source_verifier|engineering:copywriter/);
 });

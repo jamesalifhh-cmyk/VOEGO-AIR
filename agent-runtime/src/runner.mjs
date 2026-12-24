@@ -18,6 +18,8 @@ import { createMetaAdLibraryHandlersFromEnvironment } from "./meta-ad-library-ad
 import { createGoogleAdsHandlersFromEnvironment } from "./google-ads-adapter.mjs";
 import { buildMarketingPerformanceReportFromReports, evaluateCampaignOptimization } from "./marketing-data.mjs";
 import { buildRevenueReconciliation } from "./marketing-reconciliation.mjs";
+import { createServiceCasePlan } from "./service-case-routing.mjs";
+import { createTravelSearchRequest } from "./travel-search.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -87,6 +89,10 @@ export async function runTask({
         };
       },
     };
+  } else if (routing.department === "travel") {
+    externalHandlers.travel_local = {
+      travel_prepare_search: (input) => createTravelSearchRequest(input),
+    };
   } else if (routing.department === "finance") {
     externalHandlers.marketing_local = {
       marketing_calculate_metrics: (input) => calculateMarketingMetrics(input),
@@ -107,7 +113,7 @@ export async function runTask({
       ? JSON.parse(environment.VOEGO_SUPABASE_TABLES_JSON)
       : undefined;
     for (const [connector, handlers] of Object.entries(connectorHandlers ?? {})) {
-      if (connector !== "marketing_local") externalHandlers[connector] = handlers;
+      if (connector !== "marketing_local" && connector !== "travel_local") externalHandlers[connector] = handlers;
     }
     if (osmHandlers) externalHandlers.openstreetmap = { ...connectorHandlers?.openstreetmap, ...osmHandlers };
     if (supabaseHandlers) externalHandlers.supabase = { ...connectorHandlers?.supabase, ...supabaseHandlers };
@@ -362,6 +368,10 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
     return { status: "specialists_listed", count: specialists.length, specialists };
   }
   const task = readArgument("--task", args);
+  if (args.includes("--plan-service-case")) {
+    const urgency = readArgument("--urgency", args);
+    return createServiceCasePlan({ request: task, ...(urgency === undefined ? {} : { urgency }) });
+  }
   const marketingSpecialist = readArgument("--marketing-specialist", args);
   const financeSpecialist = readArgument("--finance-specialist", args);
   const operationsSpecialist = readArgument("--operations-specialist", args);

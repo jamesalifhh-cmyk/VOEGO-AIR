@@ -12,11 +12,14 @@ on:
       - agent/research-specialists-foundation
       - agent/engineering-specialists-foundation
       - agent/specialist-registry
+      - agent/operational-readiness
   pull_request:
     branches:
       - main
       - agent/github-actions-runtime
       - agent/engineering-specialists-foundation
+      - agent/specialist-registry
+      - agent/operational-readiness
   workflow_dispatch: {}
 
 permissions:
