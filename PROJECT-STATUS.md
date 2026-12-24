@@ -1,0 +1,218 @@
+# VOEGO AIR — checklist mestre do projeto
+
+Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada como concluída quando a implementação estiver integrada na branch principal e a validação correspondente estiver comprovada. PR em rascunho, CI isolado ou teste com mocks não equivalem a homologação de produção.
+
+## Legenda
+
+- [x] Concluído e integrado na branch principal, com validação comprovada.
+- [ ] Em andamento, pendente, bloqueado ou aguardando integração.
+- **Parcial** indica que há código e testes em branches/PRs, mas a fase ainda não está concluída.
+
+## Fases
+
+### 1. Fundação e arquitetura
+- [ ] Arquitetura final integrada e aprovada na branch principal.
+- [ ] Contratos entre site, Agent, serviços e dados homologados.
+- [ ] Ambientes de desenvolvimento, homologação e produção comprovados.
+
+**Estado:** parcial. Há runtime e contratos em branches. O projeto Supabase está ativo (`ACTIVE_HEALTHY`) e possui esquema CMS com cinco tabelas públicas protegidas por RLS; porém, as nove migrações aplicadas no banco ainda não estão versionadas no repositório e os ambientes não foram comprovados.
+
+### 2. Redesign VOEGO AIR 2.0
+- [ ] Redesign integrado na branch principal.
+- [ ] Responsividade e acessibilidade validadas nos dispositivos-alvo.
+- [ ] Navegação e fluxos reais conectados aos serviços.
+
+**Estado:** em andamento; PR #8 permanece em rascunho e não mesclada. A prévia agora consulta o CMS Supabase em modo somente leitura para carregar até cinco destinos publicados, com chave publishable, RLS, renderização via DOM seguro, imagens HTTPS e fallback estático. O validador automatizado foi ampliado para verificar esses limites. Workflows #51508799410 (prévia) e #51508799423 (qualidade do site) passaram no head atualizado; nenhuma publicação foi realizada.
+
+### 3. Motor Super Agent
+- [ ] Runtime completo integrado e executável no ambiente oficial.
+- [ ] Planejamento, roteamento, ferramentas, memória operacional e execução multi-etapas homologados.
+- [x] Cliente Anthropic nativo integrado na branch principal por PR #21.
+- [ ] Seleção e colaboração entre provedores de IA homologadas; o adaptador OpenAI em PR #23 ainda é dependente e não mesclado. O head atualizado passou no workflow #728 com 444 testes, incluindo continuidade do estado de raciocínio no ciclo Responses/tool calling.
+
+**Estado:** parcial. Integração do cliente Anthropic foi mesclada; o runtime completo e a integração multi-provedor ainda não estão concluídos.
+
+### 4. Oito departamentos e 48 especialistas
+- [ ] Catálogo completo integrado na branch principal.
+- [ ] Roteamento, permissões departamentais e execução de especialistas homologados.
+- [ ] Testes integrados de ponta a ponta após merge.
+
+**Estado:** parcial; implementação e testes existem em PRs de fundação, mas ainda aguardam integração.
+
+### 5. Segurança, permissões e auditoria
+- [ ] Modelo de permissões e aprovações integrado e homologado.
+- [ ] Auditoria e trilhas operacionais validadas no ambiente real.
+- [ ] Gestão e rotação de credenciais testadas sem exposição de segredos.
+
+**Estado:** parcial. A auditoria read-only confirmou RLS nas cinco tabelas públicas, políticas de leitura pública limitadas a conteúdo publicado/configurações públicas, escrita administrativa restrita a `app_metadata.role=admin` com `aal2` e newsletter somente com consentimento. O Advisor de segurança apontou um alerta: proteção contra senhas vazadas desativada. Não foi alterada configuração de autenticação.
+
+### 6. Pesquisa de viagens
+- [ ] Pesquisa de voos conectada à experiência do site e integrada na branch principal.
+- [ ] Autosuggest de cidades/aeroportos homologado com acesso real.
+- [ ] Atualização de tarifas e apresentação de itinerários homologadas.
+- [ ] Pesquisa de hospedagem, veículos e experiências integrada.
+
+**Estado:** parcial. A cadeia Skyscanner implementa busca, autosuggest, refresh de tarifa, detalhes dos voos e ordenação; PRs #26–#30 permanecem em rascunho e não mescladas. As correções de documentação da cadeia foram validadas nos workflows #762 (PR #26), #763 (PR #27) e #765 (PR #28), todos aprovados. PR #29 foi reforçada contra referências malformadas e limites excessivos; workflows #732 e #740 passaram com 457 testes. PR #30 recebeu desempate lexical independente de localidade e testes de duração/métricas ausentes; workflows #734 e #741 passaram com 457 testes. PR #31 passou no workflow #757 com 459 testes; a verificação de prontidão agora informa presença da chave sem acionar a regra de redação de segredos e prova que não há chamada de rede.
+
+### 7. Integrações com fornecedores e inventário
+- [ ] Acesso comercial Skyscanner aprovado e credencial válida confirmada.
+- [ ] Teste real de busca e atualização de tarifa concluído.
+- [ ] Contratos de fornecedores adicionais e fallback homologados.
+- [ ] Monitoramento de preço, disponibilidade, limites e erros em produção.
+
+**Estado:** parcial/bloqueado por acesso externo. Adaptador e workflow de teste estão preparados; nenhuma chamada real à Skyscanner foi executada. PRs #26–#32 permanecem em rascunho.
+
+### 8. Reservas, alterações e cancelamentos
+- [ ] Fornecedor de reservas aprovado e integrado.
+- [ ] Criação, consulta, alteração e cancelamento homologados.
+- [ ] Idempotência, reconciliação e tratamento de falhas testados.
+
+**Estado:** não iniciado. O adaptador atual apenas pesquisa, atualiza preços e encaminha ao fornecedor; não cria reservas.
+
+### 9. Pagamentos e reembolsos
+- [ ] Provedor de pagamentos aprovado e integrado.
+- [ ] Autorização, captura, estorno e reembolso homologados.
+- [ ] Reconciliação financeira, antifraude e trilha de auditoria validadas.
+
+**Estado:** não iniciado. Nenhum pagamento é processado.
+
+### 10. Suporte, marketing e operações
+- [ ] Fluxos reais de suporte integrados e homologados.
+- [ ] Marketing conectado às plataformas autorizadas, com publicação controlada.
+- [ ] Operações, filas, incidentes e escalonamento validados.
+
+**Estado:** parcial. O CMS e o painel administrativo já existem no site principal e no Supabase; integração com plataformas de marketing, suporte real e operações ainda não foi homologada.
+
+### 11. Integração e homologação
+- [ ] Cadeia de PRs dependentes integrada na ordem correta.
+- [ ] Testes integrados entre site, Agent, fornecedores e dados aprovados.
+- [ ] Homologação funcional, segurança, privacidade e resiliência concluídas.
+- [ ] Testes reais externos autorizados e documentados.
+
+**Estado:** pendente. CI de branches comprova testes automatizados, não homologação ponta a ponta nem disponibilidade real dos fornecedores.
+
+### 12. Lançamento, monitoramento e expansão
+- [ ] Aprovação de lançamento e publicação em produção.
+- [ ] Monitoramento, alertas, métricas, backups e resposta a incidentes ativos.
+- [ ] Plano de suporte, continuidade e expansão aprovado.
+
+**Estado:** não iniciado; não há declaração de lançamento 100% concluído.
+
+## Evidências recentes — outras frentes
+
+| PR | Entrega | Evidência / estado |
+|---|---|---|
+| #8 | Prévia VOEGO AIR 2.0 | Workflow #45 aprovado; draft, isolada e não mesclada |
+| #23 | Adaptador OpenAI Responses e seleção de provider | Workflow #728 aprovado; 444 testes, incluindo continuidade de raciocínio; draft e dependente |
+| #29 | Detalhes de itinerários e hardening de referências externas | Workflows #732 e #740 aprovados; 457 testes; draft e não mesclada |
+
+## Evidências recentes — integração Skyscanner
+
+| PR | Entrega | Estado |
+|---|---|---|
+| #26 | Adaptador de busca de voos | Workflow #762 aprovado; 442 testes; draft e não mesclada |
+| #27 | Autosuggest e busca por cidade/aeroporto | Workflow #763 aprovado; 449 testes; draft e não mesclada |
+| #28 | Refresh de tarifas por itinerário | Workflow #765 aprovado; 453 testes; draft e não mesclada |
+| #29 | Detalhes de trechos e horários locais | Workflows #732 e #740 aprovados; 457 testes; draft e não mesclada |
+| #30 | Ordenação por preço, escalas e duração | Workflows #734 e #741 aprovados; 457 testes; draft e não mesclada |
+| #31 | Verificação local de prontidão e guia de acesso | Workflow #757 aprovado; 459 testes; draft e não mesclada |
+| #32 | Workflow manual com dupla aprovação para teste real | Workflow #758 aprovado; 459 testes; draft e não mesclada |
+
+## Auditoria read-only do Supabase — 24/12/2026
+
+- Projeto `iktcdnqwpkurwnmodfqc`: status `ACTIVE_HEALTHY`, PostgreSQL 17.12, região `sa-east-1`.
+- Tabelas públicas verificadas: `destinations` (4 registros), `articles` (3), `offers` (0), `newsletter_subscribers` (0) e `site_settings` (3). RLS está habilitado em todas.
+- Políticas verificadas: visitantes leem apenas destinos/artigos/ofertas publicados; configurações públicas limitadas às chaves `brand`, `contact` e `seo`; administradores precisam de `app_metadata.role=admin` e `aal2` para escrita; newsletter permite inserção com consentimento e não concede leitura pública.
+- Grants conferidos: `anon` não possui leitura de assinantes; `authenticated` não recebeu privilégios de escrita na newsletter; privilégios de escrita de conteúdo exigem autenticação e passam pelas políticas RLS.
+- Migrações registradas no projeto remoto: 9. O repositório principal ainda não contém `supabase/` nem histórico versionado correspondente. Não foi feita alteração de esquema ou de dados.
+- Edge Functions: nenhuma implantada.
+- Advisors: nenhum alerta de performance ou saúde; um alerta de segurança permanece — proteção contra senhas vazadas desativada. A correção depende de configuração de Auth no painel, não disponível pelas ferramentas conectadas nesta sessão.
+- Documentação consultada: changelog oficial até 23/12/2026 e guia atual de RLS. Não foi identificada mudança recente que invalide as políticas auditadas.
+
+## Atualização do Agent — 24/12/2026
+
+- Cadeia de engenharia `#9 → #33 → #36 → #39` conferida diretamente no GitHub: todas abertas, draft, não mescladas e marcadas como mergeable.
+- PR #39 reporta CI aprovado com 215 testes; o executor permanece protegido por aprovações explícitas e ainda não foi executado para escrever no repositório.
+- A cadeia de 48 especialistas (#10–#20), o adaptador OpenAI (#23/#24), a prévia do redesign (#8), a publicação Pages (#25) e a integração Skyscanner (#26–#32) permanecem em PRs dependentes e não mescladas.
+- A homepage da branch `main` ainda exibe o aviso de manutenção em tela cheia. A prévia VOEGO AIR 2.0 é isolada e não substitui a homepage oficial.
+- O arquivo ZIP de redesign recebido contém apenas `index.html` e `README.txt`; o README declara que newsletter, contato, afiliados, privacidade e termos ainda exigem configuração/validação antes de publicação.
+
+## Atualização da prévia VOEGO AIR 2.0 — 24/12/2026
+
+- PR #8 segue aberta, draft, mergeable e não mesclada.
+- Commits recentes: integração CMS `3ada19d`; validação `d56df39`; documentação `24c4c07`.
+- Head validado: `b48f31121f56d248915323a952671351ad66af51`.
+- Workflow #51508799410 (validação da prévia) e #51508799423 (qualidade geral do site) concluídos com sucesso.
+- Uma execução anterior do validador geral falhou por exigir exatamente um `h1` enquanto a homepage de manutenção tem dois; a execução mais recente no head atualizado passou. Não foi necessário alterar a homepage principal.
+- O catálogo Supabase é opcional e resiliente: em falha de conexão/consulta, os cards estáticos permanecem. Nenhuma gravação ou acesso a dados privados foi adicionado.
+
+## Snapshot tipado do Supabase e catálogo CMS — 24/12/2026
+
+- Tipos TypeScript gerados diretamente do schema remoto `public` e adicionados em `supabase/database.types.ts` na branch de redesign.
+- `supabase/README.md` registra a identificação do projeto, tabelas públicas, histórico remoto das nove migrações e a ressalva de que os corpos SQL originais não foram recuperados; nenhum SQL foi inventado.
+- O validador da prévia verifica a presença das cinco tabelas tipadas e a proveniência do histórico.
+- Catálogo remoto: quatro destinos publicados (Lisboa, Paris, Rio de Janeiro e Tóquio), todos com resumo e imagem HTTPS; nenhum registro foi alterado.
+- A consulta CMS da prévia retorna apenas conteúdo publicado, até cinco itens, usando chave publishable e RLS.
+- Head mais recente da PR #8: `b4ed8081297075b0f9af902ac4bcda9e5a560638`. Workflows #51509025227 (prévia) e #51509025138 (qualidade geral) concluídos com sucesso. PR continua draft e não mesclada.
+
+## Hardening do painel e publicação — 24/12/2026
+
+- PR #40 (`fix/admin-recovery-redirect`) corrige o redirecionamento de recuperação de senha para a origem e o caminho da implantação atual, sem fixar o domínio Vercel.
+- `ADMIN_SETUP.md` agora documenta a allowlist do Supabase Auth para GitHub Pages, o requisito TOTP/AAL2 e o alerta de proteção contra senhas vazadas.
+- `scripts/validate_site.py` verifica a origem/caminho do redirect, o bloqueio por função administrativa + AAL2 e o uso exclusivo da chave publishable no navegador.
+- CI PR #40: workflow #51509190917 passou; PR continua draft, aberta e não mesclada.
+- PR #25 foi reforçada para que o job de publicação só execute em `refs/heads/main`, inclusive em dispatch manual; teste automatizado e documentação foram atualizados. Workflow #51509273674 passou; PR permanece draft, aberta e não mesclada.
+- Nenhuma senha, configuração de autenticação, segredo, publicação ou merge foi alterado/executado.
+
+## Documentação de arquitetura e onboarding — 24/12/2026
+
+- PR #41 adiciona `README.md` na raiz com arquitetura atual, estrutura, comandos locais, limites de segurança e distinção entre branches de desenvolvimento e produção.
+- PR #41 está aberta, draft e ainda aguarda CI #51509388018; não mesclada.
+- PRs #25, #40 e #41 permanecem draft e não mescladas. PR #25 e #40 estão mergeable; CI #51509273674 e #51509190917 passaram, respectivamente.
+- Nenhuma dessas mudanças foi publicada em produção.
+
+## Hardening adicional do Agent — 24/12/2026
+
+- PR #39 agora falha fechado quando o modelo envia mais de uma proposta de engenharia na mesma tarefa: a proposta anterior é descartada e nenhuma branch, gravação ou PR é criada.
+- Teste de regressão comprova ausência de operações de escrita para múltiplas propostas.
+- Workflow #51509533381 passou: 216 testes, 0 falhas, sintaxe JavaScript, gates de aprovação, permissões e isolamento de secrets aprovados.
+- PR #39 continua draft, aberta e não mesclada; a cadeia #9 → #33 → #36 → #39 continua sem integração na branch principal.
+- PR #42 adiciona o checklist mestre de 12 fases à raiz; CI #51509454203 aprovado. PR segue draft e não mesclada.
+
+## Revalidação final da prévia CMS — 24/12/2026
+
+- PR #8 head `a82c0ce69b5fa61ba3052f58c0a9ead498f54027` validado por workflow #51509780168 (push) e #51509789028 (pull request), ambos aprovados.
+- Workflow #51509789159 também passou nas verificações gerais do site.
+- O teste adicional comprova que até a criação do cliente Supabase ocorre dentro do bloco de fallback; se a inicialização do SDK falhar, o catálogo estático permanece disponível sem rejeição não tratada.
+- PR #8 continua draft, aberta e não mesclada. Nenhuma alteração foi publicada.
+
+## Hardening de cancelamento do executor — 24/12/2026
+
+- O executor de engenharia agora verifica cancelamento também depois da última gravação e imediatamente antes de abrir a PR.
+- Novo teste simula cancelamento durante a última gravação e comprova que nenhuma PR é aberta, mesmo quando uma gravação parcial já ocorreu.
+- Workflow #51509922999 aprovado: 217 testes, 0 falhas; sintaxe, executor, isolamento de secrets e gates aprovados.
+- PR #39 permanece draft, aberta e não mesclada.
+
+## Bloqueios que ainda exigem configuração, acesso ou autorização
+
+- **Integração do Agent:** a cadeia #9 → #33 → #36 → #39 precisa de revisão e autorização de merge. A chave `ANTHROPIC_API_KEY` ainda precisa ser configurada como secret antes de executar o workflow pago; as aprovações por execução continuam obrigatórias.
+- **Agenda recorrente:** permanece desligada por padrão; ativar exige autorização expressa e pode gerar custo de API.
+- **Voos:** acesso comercial e chave Skyscanner válidos, além de parâmetros reais de teste e autorização das duas gates do workflow #32.
+- **Reservas e pagamentos:** falta escolher e aprovar fornecedores, credenciais de sandbox/produção, contratos, webhooks e processos de reconciliação. Nenhuma operação financeira foi implementada ou executada.
+- **Segurança Supabase:** habilitar Leaked Password Protection em Authentication → Settings; a configuração não foi alterada automaticamente.
+- **Publicação:** integrar e aprovar o fluxo GitHub Pages (#25) e autorizar o primeiro deploy. O workflow já bloqueia deploy fora de `main`.
+- **Integração final:** revisar/mesclar PRs dependentes na ordem correta e executar homologação ponta a ponta antes de marcar qualquer fase como concluída.
+
+## Auditoria de PRs legadas e integridade da branch principal — 24/12/2026
+
+- A branch `main` permaneceu no SHA `1ed6dc85877f9157ab3e99604fb205c1d55b8473` durante esta sessão; nenhuma PR foi mesclada e nenhum deploy foi executado.
+- PR #1 (preparação de lançamento) e PR #5 (aviso de manutenção) estão abertas, não draft e com conflito de merge (`mergeable_state=dirty`). Exigem reconciliação manual do diff antes de qualquer integração.
+- PR #6 (workflow Pages antigo) está aberta e mergeable, mas é uma proposta anterior. PR #25 é a implementação mais recente, com allowlist de publicação e job bloqueado fora de `main`; não integrar as duas versões sem comparação.
+- PR #7 (provider Claude) está aberta e mergeable, mas depende da PR #3; a fundação atual do Agent usa a cadeia #9 → #33 → #36 → #39.
+- As PRs #8, #25, #39, #40, #41 e #42 seguem abertas, draft e não mescladas. CI aprovado não equivale a integração nem a produção.
+- PR #41 (README) recebeu correção de precisão; head `48fc25b` passou no workflow #51509709199.
+- PR #42 (checklist) foi atualizado com evidências recentes; head `d6fe30d` aguarda workflow #51510018722.
+
+## Critério de progresso
+
+Não publicar percentual global baseado apenas em arquivos criados ou testes isolados. Atualizar cada fase conforme merge, validação integrada, acesso real aos fornecedores e homologação operacional forem comprovados.
