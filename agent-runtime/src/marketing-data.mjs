@@ -307,7 +307,7 @@ export function buildMarketingPerformanceReportFromReports(reports) {
     const allowedReportKeys = new Set([
       "provider", "accountId", "currency", "accountTimezone", "periodStart",
       "periodEnd", "retrievedAt", "attributionWindow", "sourceApiVersion",
-      "paginationComplete", "campaigns",
+      "paginationComplete", "campaigns", "hasMore", "nextCursor", "nextAfterCampaignId", "returned",
     ]);
     if (Object.keys(report).some((key) => !allowedReportKeys.has(key))) {
       throw new TypeError("Campaign report contains unsupported fields.");
@@ -318,6 +318,10 @@ export function buildMarketingPerformanceReportFromReports(reports) {
     ]) {
       if (!Object.hasOwn(report, field)) throw new TypeError("Campaign report is missing " + field + ".");
     }
+    if (report.hasMore !== undefined && typeof report.hasMore !== "boolean") throw new TypeError("hasMore must be a boolean.");
+    if (report.returned !== undefined && (!Number.isInteger(report.returned) || report.returned < 0 || report.returned > 40)) throw new TypeError("returned must be an integer between 0 and 40.");
+    if (report.nextCursor !== undefined && (typeof report.nextCursor !== "string" || report.nextCursor.length > 2048)) throw new TypeError("nextCursor must be a bounded string.");
+    if (report.nextAfterCampaignId !== undefined && (typeof report.nextAfterCampaignId !== "string" || !/^\\d{1,20}$/.test(report.nextAfterCampaignId))) throw new TypeError("nextAfterCampaignId must be a numeric campaign cursor.");
     if (!Array.isArray(report.campaigns) || report.campaigns.length < 1 || report.campaigns.length > 40) {
       throw new RangeError("Each campaign report must contain between 1 and 40 campaigns.");
     }
@@ -325,13 +329,14 @@ export function buildMarketingPerformanceReportFromReports(reports) {
       if (!campaign || typeof campaign !== "object" || Array.isArray(campaign)) {
         throw new TypeError("Each campaign row must be an object.");
       }
-      const allowedCampaignKeys = new Set(["campaignId", "campaignName", "metrics"]);
+      const allowedCampaignKeys = new Set(["campaignId", "campaignName", "metrics", "paginationComplete"]);
       if (Object.keys(campaign).some((key) => !allowedCampaignKeys.has(key))) {
         throw new TypeError("Campaign row contains unsupported fields.");
       }
       for (const field of ["campaignId", "campaignName", "metrics"]) {
         if (!Object.hasOwn(campaign, field)) throw new TypeError("Campaign row is missing " + field + ".");
       }
+      if (campaign.paginationComplete !== undefined && typeof campaign.paginationComplete !== "boolean") throw new TypeError("Campaign paginationComplete must be a boolean.");
       snapshots.push(normalizeCampaignSnapshot({
         provider: report.provider,
         accountId: report.accountId,
@@ -340,7 +345,7 @@ export function buildMarketingPerformanceReportFromReports(reports) {
         periodStart: report.periodStart,
         periodEnd: report.periodEnd,
         retrievedAt: report.retrievedAt,
-        paginationComplete: report.paginationComplete,
+        paginationComplete: report.paginationComplete && report.hasMore !== true,
         campaignId: campaign.campaignId,
         campaignName: campaign.campaignName,
         metrics: campaign.metrics,
