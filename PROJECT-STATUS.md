@@ -186,6 +186,23 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - O teste adicional comprova que até a criação do cliente Supabase ocorre dentro do bloco de fallback; se a inicialização do SDK falhar, o catálogo estático permanece disponível sem rejeição não tratada.
 - PR #8 continua draft, aberta e não mesclada. Nenhuma alteração foi publicada.
 
+## Hardening de cancelamento do executor — 24/12/2026
+
+- O executor de engenharia agora verifica cancelamento também depois da última gravação e imediatamente antes de abrir a PR.
+- Novo teste simula cancelamento durante a última gravação e comprova que nenhuma PR é aberta, mesmo quando uma gravação parcial já ocorreu.
+- Workflow #51509922999 aprovado: 217 testes, 0 falhas; sintaxe, executor, isolamento de secrets e gates aprovados.
+- PR #39 permanece draft, aberta e não mesclada.
+
+## Bloqueios que ainda exigem configuração, acesso ou autorização
+
+- **Integração do Agent:** a cadeia #9 → #33 → #36 → #39 precisa de revisão e autorização de merge. A chave `ANTHROPIC_API_KEY` ainda precisa ser configurada como secret antes de executar o workflow pago; as aprovações por execução continuam obrigatórias.
+- **Agenda recorrente:** permanece desligada por padrão; ativar exige autorização expressa e pode gerar custo de API.
+- **Voos:** acesso comercial e chave Skyscanner válidos, além de parâmetros reais de teste e autorização das duas gates do workflow #32.
+- **Reservas e pagamentos:** falta escolher e aprovar fornecedores, credenciais de sandbox/produção, contratos, webhooks e processos de reconciliação. Nenhuma operação financeira foi implementada ou executada.
+- **Segurança Supabase:** habilitar Leaked Password Protection em Authentication → Settings; a configuração não foi alterada automaticamente.
+- **Publicação:** integrar e aprovar o fluxo GitHub Pages (#25) e autorizar o primeiro deploy. O workflow já bloqueia deploy fora de `main`.
+- **Integração final:** revisar/mesclar PRs dependentes na ordem correta e executar homologação ponta a ponta antes de marcar qualquer fase como concluída.
+
 ## Critério de progresso
 
 Não publicar percentual global baseado apenas em arquivos criados ou testes isolados. Atualizar cada fase conforme merge, validação integrada, acesso real aos fornecedores e homologação operacional forem comprovados.
