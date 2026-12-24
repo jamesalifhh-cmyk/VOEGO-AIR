@@ -12,7 +12,7 @@ import { runDepartmentWorkflow } from "./workflow-orchestrator.mjs";
 import { createDepartmentPlan } from "./workflow-planner.mjs";
 import { createAuditRecord, inspectExecutionHistory, writeGitHubAuditSummary, writeExecutionJournal } from "./audit.mjs";
 import { calculateMarketingMetrics, createCreativeBriefBatch, createMarketingCampaignBlueprint } from "./marketing-specialists.mjs";
-import { resolveDepartmentSpecialist } from "./specialist-registry.mjs";
+import { listAllSpecialists, listDepartmentSpecialists, resolveDepartmentSpecialist } from "./specialist-registry.mjs";
 import { createMetaAdsHandlersFromEnvironment } from "./meta-ads-adapter.mjs";
 import { createMetaAdLibraryHandlersFromEnvironment } from "./meta-ad-library-adapter.mjs";
 import { createGoogleAdsHandlersFromEnvironment } from "./google-ads-adapter.mjs";
@@ -354,8 +354,14 @@ export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACT
 }
 
 export async function runCli(args = process.argv.slice(2), { environment = process.env, client, signal } = {}) {
-  const task = readArgument("--task", args);
   const requestedDepartment = readArgument("--department", args);
+  if (args.includes("--list-specialists")) {
+    const specialists = requestedDepartment === undefined
+      ? listAllSpecialists()
+      : listDepartmentSpecialists(requestedDepartment);
+    return { status: "specialists_listed", count: specialists.length, specialists };
+  }
+  const task = readArgument("--task", args);
   const marketingSpecialist = readArgument("--marketing-specialist", args);
   const financeSpecialist = readArgument("--finance-specialist", args);
   const operationsSpecialist = readArgument("--operations-specialist", args);
