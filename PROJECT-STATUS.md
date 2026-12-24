@@ -195,7 +195,7 @@ A documentação de seleção de fornecedor e PSP está em `agent-runtime/RESERV
 - Teste de regressão comprova ausência de operações de escrita para múltiplas propostas.
 - Workflow #51509533381 passou: 216 testes, 0 falhas, sintaxe JavaScript, gates de aprovação, permissões e isolamento de secrets aprovados.
 - PR #39 continua draft, aberta e não mesclada; a cadeia #9 → #33 → #36 → #39 continua sem integração na branch principal.
-- PR #42 adiciona o checklist mestre de 12 fases à raiz; CI #51509454203 aprovado. PR segue draft e não mesclada.
+- PR #42 adiciona o checklist mestre de 12 fases à raiz; o head atual também foi validado com sucesso no workflow #51650236974. PR segue draft e não mesclada.
 
 ## Revalidação final da prévia CMS — 24/12/2026
 
@@ -277,10 +277,10 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 
 ## Estado atual dos PRs essenciais — 24/12/2026
 
-- Cadeia do Agent #9 → #33 → #36 → #39: continua aberta, draft e não mesclada; dependências e gates devem ser preservados. Testes unitários já passaram em execuções anteriores, mas os checks externos Workers tiveram falhas e os previews Supabase foram ignorados em algumas execuções. Isso não equivale a integração do runtime.
+- Cadeia do Agent #9 → #33 → #36 → #39: continua aberta, draft e não mesclada; dependências e gates devem ser preservados. Testes automatizados em workflows anteriores passaram nos heads registrados, mas isso não equivale à homologação integrada. Os checks auxiliares Vercel de #9/#33/#36/#39 e da prévia #8 retornaram falha `upgradeToPro=build-rate-limit`, indicando limite de build da conta/plano Vercel; os previews Supabase foram ignorados em algumas execuções. Vercel não é a hospedagem canônica e não foi feito upgrade.
 - PR #8 (redesign VOEGO AIR 2.0): continua aberta, draft e isolada em /design-preview/; validação da prévia e validação geral do site passaram. A integração na homepage continua condicionada a revisão humana.
-- PR #42 (este checklist): continua draft, sem merge. O SHA `8cfa472e8ab86bcbffda753edc111e86382ab012` passou no workflow #51648531590; alterações documentais posteriores foram acrescentadas e não foram incluídas nessa execução.
-- PR #45: correção do selo de manutenção no repositório de engenharia; o workflow Validate static website passou no run 51643222695. O check externo Workers Builds falhou (159630891097); a causa ainda não foi diagnosticada e esse check não substitui a validação estática.
+- PR #42 (este checklist): continua draft, sem merge. O head atual `eb63ebcb5c61f6974d0c0227ee2587f30757751e` passou no workflow #51650236974 (`Site quality checks`); isso valida a documentação e as referências estáticas, não a integração do produto.
+- PR #45: correção do selo de manutenção no repositório de engenharia; o workflow Validate static website passou no run 51643222695. O check Vercel do projeto auxiliar `voego-air-agent` falha antes da compilação porque o Root Directory configurado (`agent-runtime`) não existe nessa branch de site; Netlify e preview Vercel do site passaram. Não é falha do validador nem do GitHub Pages.
 - PR #46: proteção do validador contra âncoras internas inexistentes e links mailto sem destinatário; workflow Validate static website aprovado no run 51643551446. PR segue draft, sem merge.
 - PR #47: canonical, Open Graph, Schema.org, sitemap e robots do host legado alinhados ao domínio oficial; workflow Validate static website aprovado no run 51643954717. PR segue draft, sem merge.
 - PR #43 está integrada. Não deve mais ser descrita como aberta/draft.
