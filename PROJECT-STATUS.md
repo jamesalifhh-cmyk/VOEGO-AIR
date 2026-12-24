@@ -110,7 +110,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 | PR | Fase | Implementação preparada | Estado real |
 |---|---:|---|---|
 | [#48 — contratos de comércio](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/48) | 8 e 9 | Máquina de estados para reservas e intenções de pagamento, controles de versão/idempotência em memória, allowlists de dados e bloqueio fechado de operações externas. | Draft aberto, empilhado sobre PR #39. Sem fornecedor/PSP, sem API real, sem banco transacional e sem execução dos testes desta etapa. |
-| [#49 — contratos de suporte e operações](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/49) | 10 | Rascunhos de atendimento, marketing com disclosure afiliado e planos operacionais com rollback obrigatório. | Draft aberto, empilhado sobre PR #48. Sem plataformas conectadas, mensagens enviadas, publicações ou execução de infraestrutura. |
+| [#49 — contratos de suporte e operações](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/49) | 10 | Rascunhos de atendimento, marketing com disclosure afiliado e planos operacionais com rollback obrigatório; runbook proposto de incidentes, conciliação, privacidade e escalonamento. | Draft aberto, empilhado sobre PR #48. Sem plataformas conectadas, mensagens enviadas, publicações ou execução de infraestrutura. |
 
 Os arquivos de teste foram adicionados como especificações executáveis, mas permanecem sem execução conforme o escopo desta etapa. A existência de contratos não muda o estado de homologação de produção.
 
