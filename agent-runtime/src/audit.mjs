@@ -191,6 +191,104 @@ export async function writeExecutionJournal(record, {
   return filePath;
 }
 
+export async function readExecutionJournal(filePath, {
+  read = async (path) => {
+    const { readFile } = await import("node:fs/promises");
+    return readFile(path, "utf8");
+  },
+} = {}) {
+  if (typeof filePath !== "string" || filePath.trim() === "" || filePath.length > 1024) {
+    throw new TypeError("A bounded journal file path is required.");
+  }
+  if (typeof read !== "function") throw new TypeError("Journal reader must be a function.");
+  const contents = await read(filePath);
+  if (typeof contents !== "string" || new TextEncoder().encode(contents).byteLength > 10_000_000) {
+    throw new RangeError("Execution journal must be text no larger than 10 MB.");
+  }
+  const lines = contents.split(/\r?\n/).filter((line) => line.trim() !== "");
+  if (lines.length > 10_000) throw new RangeError("Execution journal contains more than 10000 events.");
+  return lines.map((line) => {
+    let entry;
+    try { entry = JSON.parse(line); } catch {
+      throw new TypeError("Execution journal contains malformed JSON.");
+    }
+    if (!entry || typeof entry !== "object" || Array.isArray(entry) ||
+        !JOURNAL_EVENTS.has(entry.event) ||
+        typeof entry.recordedAt !== "string" || !Number.isFinite(Date.parse(entry.recordedAt))) {
+      throw new TypeError("Execution journal contains an invalid event envelope.");
+    }
+    return {
+      event: entry.event,
+      recordedAt: new Date(entry.recordedAt).toISOString(),
+      record: safeJournalRecord(entry.record),
+    };
+  });
+}
+
+export function classifyExecutionRecovery(records) {
+  if (!Array.isArray(records) || records.length > 10_000) {
+    throw new RangeError("Recovery history must be an array containing at most 10000 records.");
+  }
+  const latestByExecution = new Map();
+  for (const entry of records) {
+    const wrapped = entry && typeof entry === "object" && !Array.isArray(entry) && entry.record
+      ? entry
+      : { event: "finished", record: entry };
+    if (!JOURNAL_EVENTS.has(wrapped.event)) throw new TypeError("Recovery history contains an unsupported journal event.");
+    const record = safeJournalRecord(wrapped.record);
+    latestByExecution.set(record.executionId, { event: wrapped.event, record });
+  }
+  const interrupted = [...latestByExecution.values()]
+    .filter((entry) => entry.event === "started")
+    .map(({ record }) => Object.freeze({
+      executionId: record.executionId,
+      status: "interrupted_needs_review",
+      startedAt: record.startedAt ?? null,
+      departments: record.departments,
+      recoveryAction: "human_review_before_manual_rerun",
+    }))
+    .sort((left, right) => (left.startedAt ?? "").localeCompare(right.startedAt ?? ""));
+  return Object.freeze({
+    totalExecutions: latestByExecution.size,
+    completedExecutions: latestByExecution.size - interrupted.length,
+    interruptedExecutions: interrupted.length,
+    interrupted: Object.freeze(interrupted),
+    automaticReplay: false,
+  });
+}
+
+export function formatExecutionRecoveryReport(report) {
+  if (!report || typeof report !== "object" || !Array.isArray(report.interrupted) ||
+      !Number.isInteger(report.totalExecutions) || !Number.isInteger(report.interruptedExecutions) ||
+      report.interrupted.length > 10_000) {
+    throw new TypeError("A valid execution recovery report is required.");
+  }
+  const rows = report.interrupted.map((entry) => {
+    const id = safeIdentifier(entry.executionId) ?? "invalid-id";
+    const startedAt = typeof entry.startedAt === "string" && Number.isFinite(Date.parse(entry.startedAt))
+      ? new Date(entry.startedAt).toISOString()
+      : "timestamp unavailable";
+    const departments = Array.isArray(entry.departments)
+      ? entry.departments.filter((value) => typeof value === "string" && /^[a-z_]{2,40}$/.test(value)).join(", ")
+      : "";
+    return "| " + id + " | " + startedAt + " | " + (departments || "unknown") + " | Review before manual rerun |";
+  });
+  return [
+    "# Agent execution recovery report",
+    "",
+    "- Total executions: " + report.totalExecutions,
+    "- Interrupted executions: " + report.interruptedExecutions,
+    "- Automatic replay: disabled",
+    "",
+    "| Execution | Started at (UTC) | Departments | Required action |",
+    "|---|---|---|---|",
+    ...(rows.length ? rows : ["| None | — | — | No manual recovery needed |"]),
+    "",
+    "Task text, model output, tool payloads and credentials are not included.",
+    "",
+  ].join("\n");
+}
+
 export function aggregateAuditRecords(records) {
   if (!Array.isArray(records) || records.length > 10_000) {
     throw new RangeError("Audit history must be an array containing at most 10000 records.");
