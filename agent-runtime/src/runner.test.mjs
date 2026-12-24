@@ -208,7 +208,8 @@ test("does not expose repository tools to finance tasks", async () => {
       return { text: "Análise financeira.", model: "mock", usage: null };
     } },
   });
-  assert.equal(request.tools, undefined);
+  assert.ok(request.tools.some((tool) => tool.name === "marketing_calculate_metrics"));
+  assert.equal(request.tools.some((tool) => tool.name.startsWith("github_")), false);
 });
 
 test("does not activate injected external connectors without independent connector approval", async () => {
@@ -296,7 +297,7 @@ test("connector tools remain scoped to the requested department in the model loo
       return { text: "Pesquisa pronta.", model: "mock", usage: null };
     } },
   });
-  assert.deepEqual(request.tools.map((tool) => tool.name), ["openseo_site_overview", "openseo_keyword_research"]);
+  assert.deepEqual(request.tools.map((tool) => tool.name), ["marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_evaluate_campaign_optimization", "marketing_build_performance_report", "marketing_reconcile_revenue", "openseo_site_overview", "openseo_keyword_research"]);
 });
 
 test("executes an injected OpenStreetMap connector through the composed Agent tool loop", async () => {
@@ -948,4 +949,202 @@ test("main omits cost estimates when pricing configuration is malformed or misma
     assert.equal("estimatedCost" in result.audit, false);
     assert.equal(result.status, "completed");
   }
+});
+
+
+test("routes Marketing work to a specialist and injects its operating guardrails", async () => {
+  let request;
+  const result = await runTask({
+    task: "Criar headline, gancho e CTA para a campanha",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Copy preparada.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.marketingSpecialist, "copywriter");
+  assert.equal(result.marketingSpecialistName, "Copywriter");
+  assert.match(request.system, /Especialista de Marketing: Copywriter/);
+  assert.match(request.system, /Não publique/);
+});
+
+
+test("exposes Meta Ads Insights only after the independent external-connector approval", async () => {
+  const environment = {
+    VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+    VOEGO_META_ACCESS_TOKEN: "mock-meta-access-token-123456789",
+    VOEGO_META_GRAPH_API_VERSION: "v27.0",
+    VOEGO_META_AD_ACCOUNT_IDS_JSON: JSON.stringify(["act_123456789"]),
+    VOEGO_META_AD_LIBRARY_ACCESS_TOKEN: "mock-ad-library-token-123456789",
+    VOEGO_META_AD_LIBRARY_COUNTRIES_JSON: JSON.stringify(["BR"]),
+  };
+  let requestWithoutApproval;
+  await runTask({
+    task: "Analisar campanhas de anúncios",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    environment,
+    client: { createMessage: async (payload) => {
+      requestWithoutApproval = payload;
+      return { text: "Análise pronta.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(requestWithoutApproval.tools.some((tool) => tool.name === "meta_ads_campaign_insights"), false);
+  assert.ok(requestWithoutApproval.tools.some((tool) => tool.name === "marketing_create_campaign_blueprint"));
+
+  let requestWithApproval;
+  await runTask({
+    task: "Analisar campanhas de anúncios",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    environment: { ...environment, VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
+    connectorOptions: { metaAds: { fetchImpl: async () => ({ ok: true, text: async () => JSON.stringify({ currency: "BRL", timezone_name: "UTC" }) }) } },
+    client: { createMessage: async (payload) => {
+      requestWithApproval = payload;
+      return { text: "Análise pronta.", model: "mock", usage: null };
+    } },
+  });
+  assert.ok(requestWithApproval.tools.some((tool) => tool.name === "meta_ads_campaign_insights"));
+  assert.ok(requestWithApproval.tools.some((tool) => tool.name === "meta_ad_library_search"));
+});
+
+
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+test("main writes privacy-safe start and finish journal events only when explicitly enabled", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "voego-agent-main-journal-"));
+  try {
+    const result = await main(["--task", "PRIVATE JOURNAL TASK"], {
+      environment: {
+        VOEGO_AGENT_JOURNAL_ENABLED: "true",
+        VOEGO_AGENT_JOURNAL_DIR: directory,
+      },
+      stdout: { write: () => true },
+      stderr: { write: () => true },
+    });
+    const files = await readdir(directory);
+    assert.equal(files.length, 1);
+    const lines = (await readFile(join(directory, files[0]), "utf8"))
+      .trim().split(String.fromCharCode(10)).map((line) => JSON.parse(line));
+    assert.deepEqual(lines.map((entry) => entry.event), ["started", "finished"]);
+    assert.equal(lines[0].record.status, "running");
+    assert.equal(lines[1].record.status, result.status);
+    assert.doesNotMatch(JSON.stringify(lines), /PRIVATE JOURNAL TASK/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("main does not create a local execution journal unless the operator enables it", async () => {
+  const directory = join(tmpdir(), "voego-agent-journal-disabled-" + Date.now());
+  await main(["--task", "Tarefa local sem diário"], {
+    environment: { VOEGO_AGENT_JOURNAL_DIR: directory },
+    stdout: { write: () => true },
+    stderr: { write: () => true },
+  });
+  await assert.rejects(readdir(directory), { code: "ENOENT" });
+});
+
+
+test("Google Ads tools require independent connector approval and complete server credentials", async () => {
+  const environment = {
+    VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+    VOEGO_GOOGLE_ADS_CLIENT_ID: "google-oauth-client-id.apps.googleusercontent.com",
+    VOEGO_GOOGLE_ADS_CLIENT_SECRET: "google-oauth-client-secret",
+    VOEGO_GOOGLE_ADS_REFRESH_TOKEN: "google-refresh-token-value",
+    VOEGO_GOOGLE_ADS_API_VERSION: "v26",
+    VOEGO_GOOGLE_ADS_CUSTOMER_IDS_JSON: JSON.stringify(["1234567890"]),
+  };
+  let requestWithoutApproval;
+  await runTask({
+    task: "Analisar campanhas do Google Ads",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    environment,
+    client: { createMessage: async (payload) => { requestWithoutApproval = payload; return { text: "Sem conectores.", model: "mock", usage: null }; } },
+  });
+  assert.equal(requestWithoutApproval.tools.some((tool) => tool.name === "google_ads_campaign_insights"), false);
+  assert.ok(requestWithoutApproval.tools.some((tool) => tool.name === "marketing_create_creative_brief_batch"));
+
+  let requestWithApproval;
+  await runTask({
+    task: "Analisar campanhas do Google Ads",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    environment: { ...environment, VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
+    connectorOptions: { googleAds: { fetchImpl: async () => ({ ok: true, text: async () => JSON.stringify({ access_token: "mock-google-access-token-123456789", expires_in: 3600 }) }) } },
+    client: { createMessage: async (payload) => { requestWithApproval = payload; return { text: "Consulta preparada.", model: "mock", usage: null }; } },
+  });
+  assert.ok(requestWithApproval.tools.some((tool) => tool.name === "google_ads_campaign_insights"));
+  assert.equal(requestWithApproval.tools.some((tool) => tool.name.startsWith("google_ads_") && /mutate|budget|create/i.test(tool.name)), false);
+});
+
+
+test("Marketing exposes local creative and campaign planning tools without external connector approval", async () => {
+  let request;
+  await runTask({
+    task: "Criar briefing de criativos e plano de campanha",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "false" },
+    client: { createMessage: async (payload) => { request = payload; return { text: "Plano local preparado.", model: "mock", usage: null }; } },
+  });
+  const names = request.tools.map((tool) => tool.name);
+  assert.ok(names.includes("marketing_create_campaign_blueprint"));
+  assert.ok(names.includes("marketing_create_creative_brief_batch"));
+  assert.ok(names.includes("marketing_calculate_metrics"));
+  assert.ok(names.includes("marketing_build_performance_report"));
+  assert.ok(names.includes("marketing_evaluate_campaign_optimization"));
+  assert.equal(names.includes("google_ads_campaign_insights"), false);
+  assert.equal(names.includes("meta_ads_campaign_insights"), false);
+});
+
+
+test("CLI inspects a downloaded execution journal without starting an Agent task", async () => {
+  let output = "";
+  let requestedPath;
+  const record = {
+    executionId: "cli-history.1",
+    status: "running",
+    departments: ["marketing"],
+    startedAt: "2026-12-23T10:00:00.000Z",
+    finishedAt: "2026-12-23T10:00:00.000Z",
+    durationMs: 0,
+  };
+  const result = await main(["--inspect-history", "cli-history.1.jsonl"], {
+    environment: { VOEGO_AGENT_JOURNAL_DIR: ".agent-history" },
+    readHistory: async (path) => {
+      requestedPath = path;
+      return JSON.stringify({ event: "started", recordedAt: "2026-12-23T10:00:00.000Z", record }) + "\n";
+    },
+    stdout: { write: (value) => { output += value; return true; } },
+    stderr: { write: () => true },
+  });
+  assert.equal(requestedPath, ".agent-history/cli-history.1.jsonl");
+  assert.equal(result.status, "history_inspected");
+  assert.equal(result.recovery.interruptedExecutions, 1);
+  assert.match(output, /Interrupted executions: 1/);
+});
+
+
+test("Finance receives the local cross-platform campaign report without external connector approval", async () => {
+  let request;
+  const result = await runTask({
+    task: "Consolidar desempenho das campanhas Meta e Google",
+    requestedDepartment: "finance",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "false" },
+    client: { createMessage: async (payload) => { request = payload; return { text: "Relatório local habilitado.", model: "mock", usage: null }; } },
+  });
+  assert.equal(result.status, "completed");
+  assert.ok(request.tools.some((tool) => tool.name === "marketing_build_performance_report"));
+  assert.ok(request.tools.some((tool) => tool.name === "marketing_evaluate_campaign_optimization"));
+  assert.ok(request.tools.some((tool) => tool.name === "marketing_reconcile_revenue"));
+  assert.equal(request.tools.some((tool) => tool.name === "google_ads_campaign_insights"), false);
+  assert.equal(request.tools.some((tool) => tool.name === "meta_ads_campaign_insights"), false);
 });

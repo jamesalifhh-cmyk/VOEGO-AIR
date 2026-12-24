@@ -38,14 +38,14 @@ function estimateCostSafely({ usage, model, pricing }) {
   }
 }
 
-export function createAuditRecord({ result, environment = process.env, startedAt, finishedAt = Date.now(), pricing } = {}) {
+export function createAuditRecord({ result, environment = process.env, startedAt, finishedAt = Date.now(), pricing, executionId: requestedExecutionId } = {}) {
   if (!result || typeof result !== "object" || Array.isArray(result)) throw new TypeError("An execution result is required.");
   if (!Number.isFinite(startedAt) || !Number.isFinite(finishedAt) || finishedAt < startedAt) {
     throw new RangeError("Valid execution timestamps are required.");
   }
   const runId = safeIdentifier(environment.GITHUB_RUN_ID);
   const attempt = safeIdentifier(environment.GITHUB_RUN_ATTEMPT) || "1";
-  const executionId = runId ? `${runId}.${attempt}` : randomUUID();
+  const executionId = safeIdentifier(requestedExecutionId) || (runId ? `${runId}.${attempt}` : randomUUID());
   const status = typeof result.status === "string" && /^[a-z_]{2,40}$/.test(result.status)
     ? result.status
     : "unknown";
@@ -124,4 +124,239 @@ export async function writeGitHubAuditSummary(record, {
   if (typeof summaryPath !== "string" || summaryPath.trim() === "") return false;
   await append(summaryPath, formatAuditSummary(record), { encoding: "utf8", mode: 0o600 });
   return true;
+}
+
+
+const JOURNAL_EVENTS = new Set(["started", "finished"]);
+
+function safeJournalRecord(record) {
+  if (!record || typeof record !== "object" || Array.isArray(record)) {
+    throw new TypeError("A valid audit record is required.");
+  }
+  const executionId = safeIdentifier(record.executionId);
+  if (!executionId) throw new TypeError("A safe execution identifier is required.");
+  const status = safeIdentifier(record.status) || "unknown";
+  const departments = Array.isArray(record.departments)
+    ? [...new Set(record.departments.filter((value) => typeof value === "string" && /^[a-z_]{2,40}$/.test(value)))].slice(0, 8)
+    : [];
+  const usage = safeUsage(record.usage);
+  const startedAt = typeof record.startedAt === "string" && Number.isFinite(Date.parse(record.startedAt))
+    ? new Date(record.startedAt).toISOString()
+    : null;
+  const finishedAt = typeof record.finishedAt === "string" && Number.isFinite(Date.parse(record.finishedAt))
+    ? new Date(record.finishedAt).toISOString()
+    : null;
+  const durationMs = Number.isSafeInteger(record.durationMs) && record.durationMs >= 0 ? record.durationMs : null;
+  const modelCalls = Number.isSafeInteger(record.modelCalls) && record.modelCalls >= 0 ? record.modelCalls : null;
+  const model = safeIdentifier(record.model);
+  const estimatedCost = record.estimatedCost &&
+    record.estimatedCost.status === "estimated" &&
+    record.estimatedCost.currency === "USD" &&
+    record.estimatedCost.pricingSource === "operator_configuration" &&
+    Number.isFinite(record.estimatedCost.totalUsd) &&
+    record.estimatedCost.totalUsd >= 0
+    ? { status: "estimated", currency: "USD", totalUsd: record.estimatedCost.totalUsd, pricingSource: "operator_configuration" }
+    : undefined;
+  return {
+    executionId,
+    status,
+    departments,
+    ...(model ? { model } : {}),
+    ...(modelCalls === null ? {} : { modelCalls }),
+    ...(usage ? { usage } : {}),
+    ...(estimatedCost ? { estimatedCost } : {}),
+    ...(startedAt ? { startedAt } : {}),
+    ...(finishedAt ? { finishedAt } : {}),
+    ...(durationMs === null ? {} : { durationMs }),
+  };
+}
+
+export async function writeExecutionJournal(record, {
+  event,
+  directory = ".agent-history",
+  append = appendFile,
+  makeDirectory,
+} = {}) {
+  if (!JOURNAL_EVENTS.has(event)) throw new TypeError("Journal event must be started or finished.");
+  if (typeof directory !== "string" || directory.trim() === "") {
+    throw new TypeError("A journal directory is required.");
+  }
+  const safeRecord = safeJournalRecord(record);
+  const { mkdir } = await import("node:fs/promises");
+  await (makeDirectory ?? mkdir)(directory, { recursive: true, mode: 0o700 });
+  const { join } = await import("node:path");
+  const filePath = join(directory, safeRecord.executionId + ".jsonl");
+  const line = JSON.stringify({ event, recordedAt: new Date().toISOString(), record: safeRecord }) + String.fromCharCode(10);
+  await append(filePath, line, { encoding: "utf8", mode: 0o600 });
+  return filePath;
+}
+
+export async function readExecutionJournal(filePath, {
+  read = async (path) => {
+    const { readFile } = await import("node:fs/promises");
+    return readFile(path, "utf8");
+  },
+} = {}) {
+  if (typeof filePath !== "string" || filePath.trim() === "" || filePath.length > 1024) {
+    throw new TypeError("A bounded journal file path is required.");
+  }
+  if (typeof read !== "function") throw new TypeError("Journal reader must be a function.");
+  const contents = await read(filePath);
+  if (typeof contents !== "string" || new TextEncoder().encode(contents).byteLength > 10_000_000) {
+    throw new RangeError("Execution journal must be text no larger than 10 MB.");
+  }
+  const lines = contents.split(/\r?\n/).filter((line) => line.trim() !== "");
+  if (lines.length > 10_000) throw new RangeError("Execution journal contains more than 10000 events.");
+  return lines.map((line) => {
+    let entry;
+    try { entry = JSON.parse(line); } catch {
+      throw new TypeError("Execution journal contains malformed JSON.");
+    }
+    if (!entry || typeof entry !== "object" || Array.isArray(entry) ||
+        !JOURNAL_EVENTS.has(entry.event) ||
+        typeof entry.recordedAt !== "string" || !Number.isFinite(Date.parse(entry.recordedAt))) {
+      throw new TypeError("Execution journal contains an invalid event envelope.");
+    }
+    return {
+      event: entry.event,
+      recordedAt: new Date(entry.recordedAt).toISOString(),
+      record: safeJournalRecord(entry.record),
+    };
+  });
+}
+
+export function classifyExecutionRecovery(records) {
+  if (!Array.isArray(records) || records.length > 10_000) {
+    throw new RangeError("Recovery history must be an array containing at most 10000 records.");
+  }
+  const latestByExecution = new Map();
+  for (const entry of records) {
+    const wrapped = entry && typeof entry === "object" && !Array.isArray(entry) && entry.record
+      ? entry
+      : { event: "finished", record: entry };
+    if (!JOURNAL_EVENTS.has(wrapped.event)) throw new TypeError("Recovery history contains an unsupported journal event.");
+    const record = safeJournalRecord(wrapped.record);
+    latestByExecution.set(record.executionId, { event: wrapped.event, record });
+  }
+  const interrupted = [...latestByExecution.values()]
+    .filter((entry) => entry.event === "started")
+    .map(({ record }) => Object.freeze({
+      executionId: record.executionId,
+      status: "interrupted_needs_review",
+      startedAt: record.startedAt ?? null,
+      departments: record.departments,
+      recoveryAction: "human_review_before_manual_rerun",
+    }))
+    .sort((left, right) => (left.startedAt ?? "").localeCompare(right.startedAt ?? ""));
+  return Object.freeze({
+    totalExecutions: latestByExecution.size,
+    completedExecutions: latestByExecution.size - interrupted.length,
+    interruptedExecutions: interrupted.length,
+    interrupted: Object.freeze(interrupted),
+    automaticReplay: false,
+  });
+}
+
+export function formatExecutionRecoveryReport(report) {
+  if (!report || typeof report !== "object" || !Array.isArray(report.interrupted) ||
+      !Number.isInteger(report.totalExecutions) || !Number.isInteger(report.interruptedExecutions) ||
+      report.interrupted.length > 10_000) {
+    throw new TypeError("A valid execution recovery report is required.");
+  }
+  const rows = report.interrupted.map((entry) => {
+    const id = safeIdentifier(entry.executionId) ?? "invalid-id";
+    const startedAt = typeof entry.startedAt === "string" && Number.isFinite(Date.parse(entry.startedAt))
+      ? new Date(entry.startedAt).toISOString()
+      : "timestamp unavailable";
+    const departments = Array.isArray(entry.departments)
+      ? entry.departments.filter((value) => typeof value === "string" && /^[a-z_]{2,40}$/.test(value)).join(", ")
+      : "";
+    return "| " + id + " | " + startedAt + " | " + (departments || "unknown") + " | Review before manual rerun |";
+  });
+  return [
+    "# Agent execution recovery report",
+    "",
+    "- Total executions: " + report.totalExecutions,
+    "- Interrupted executions: " + report.interruptedExecutions,
+    "- Automatic replay: disabled",
+    "- Estimated model cost (USD): " + (report.ledger?.estimatedCostUsd === null || report.ledger?.estimatedCostUsd === undefined ? "not configured" : report.ledger.estimatedCostUsd.toFixed(8)),
+    "- Priced executions: " + (report.ledger?.pricedExecutions ?? 0),
+    "- Unpriced executions: " + (report.ledger?.unpricedExecutions ?? report.totalExecutions),
+    "- Input tokens: " + (report.ledger?.usage?.input_tokens ?? 0),
+    "- Output tokens: " + (report.ledger?.usage?.output_tokens ?? 0),
+    "",
+    "| Execution | Started at (UTC) | Departments | Required action |",
+    "|---|---|---|---|",
+    ...(rows.length ? rows : ["| None | — | — | No manual recovery needed |"]),
+    "",
+    "Task text, model output, tool payloads and credentials are not included.",
+    "",
+  ].join("\n");
+}
+
+export async function inspectExecutionHistory(fileName, {
+  directory = ".agent-history",
+  read,
+} = {}) {
+  if (typeof fileName !== "string" || !/^[A-Za-z0-9._-]{1,100}\.jsonl$/.test(fileName)) {
+    throw new TypeError("History inspection accepts only a JSONL filename, not a path.");
+  }
+  if (typeof directory !== "string" || directory.trim() === "" || directory.length > 1024) {
+    throw new TypeError("A bounded history directory is required.");
+  }
+  const { join } = await import("node:path");
+  const filePath = join(directory, fileName);
+  const entries = await readExecutionJournal(filePath, read ? { read } : {});
+  const recovery = classifyExecutionRecovery(entries);
+  const ledger = aggregateAuditRecords(entries);
+  return Object.freeze({
+    fileName,
+    recovery,
+    ledger,
+    markdown: formatExecutionRecoveryReport({ ...recovery, ledger }),
+  });
+}
+
+export function aggregateAuditRecords(records) {
+  if (!Array.isArray(records) || records.length > 10_000) {
+    throw new RangeError("Audit history must be an array containing at most 10000 records.");
+  }
+  const latestByExecution = new Map();
+  for (const entry of records) {
+    const wrapped = entry && typeof entry === "object" && !Array.isArray(entry) && entry.record
+      ? entry
+      : { event: "finished", record: entry };
+    if (!JOURNAL_EVENTS.has(wrapped.event)) throw new TypeError("Audit history contains an unsupported journal event.");
+    const safe = safeJournalRecord(wrapped.record);
+    latestByExecution.set(safe.executionId, { event: wrapped.event, record: safe });
+  }
+  const effectiveRecords = [...latestByExecution.values()].map((entry) => entry.record);
+  const byStatus = {};
+  const usage = {
+    input_tokens: 0,
+    output_tokens: 0,
+    cache_creation_input_tokens: 0,
+    cache_read_input_tokens: 0,
+  };
+  let estimatedCostUsd = 0;
+  let pricedExecutions = 0;
+  let totalDurationMs = 0;
+  for (const safe of effectiveRecords) {
+    byStatus[safe.status] = (byStatus[safe.status] ?? 0) + 1;
+    for (const [key, value] of Object.entries(safe.usage ?? {})) usage[key] += value;
+    if (safe.estimatedCost) {
+      estimatedCostUsd += safe.estimatedCost.totalUsd;
+      pricedExecutions += 1;
+    }
+    totalDurationMs += safe.durationMs ?? 0;
+  }
+  return Object.freeze({
+    totalExecutions: effectiveRecords.length,
+    byStatus: Object.freeze(byStatus),
+    usage: Object.freeze(usage),
+    estimatedCostUsd: pricedExecutions ? Number(estimatedCostUsd.toFixed(8)) : null,
+    pricedExecutions,
+    unpricedExecutions: effectiveRecords.length - pricedExecutions,
+    totalDurationMs,
+  });
 }

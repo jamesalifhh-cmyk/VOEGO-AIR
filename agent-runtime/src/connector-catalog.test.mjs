@@ -7,19 +7,23 @@ function makeHandlers(overrides = {}) {
     openstreetmap: { osm_geocode: async ({ query }) => [{ displayName: query }], osm_route: async ({ profile }) => ({ profile, distanceMeters: 1200 }) },
     openseo: { openseo_site_overview: async () => ({ clicks: 12 }), openseo_keyword_research: async ({ topic }) => ({ topic, opportunities: 3 }) },
     supabase: { supabase_list_allowed_tables: async () => ["safe_table"], supabase_read_table: async ({ table, columns, limit }) => ({ table, columns, limit, rows: [] }) },
+    marketing_local: { marketing_reconcile_revenue: async (input) => {
+      const { buildRevenueReconciliation } = await import("./marketing-reconciliation.mjs");
+      return buildRevenueReconciliation(input);
+    } },
     ...overrides,
   };
 }
 
 test("catalog contains only bounded read capabilities", () => {
-  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
+  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_evaluate_campaign_optimization", "marketing_build_performance_report", "marketing_reconcile_revenue", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
   assert.equal(connectorCatalog.some((x) => /write|delete|update|execute_sql/i.test(x.name)), false);
 });
 test("OSM is available to travel/research but not finance", () => {
   const r = createConnectorRegistry({ handlers: makeHandlers() });
   assert.ok(r.listTools("travel").some((x) => x.name === "osm_geocode"));
   assert.ok(r.listTools("research").some((x) => x.name === "osm_route"));
-  assert.equal(r.listTools("finance").length, 0);
+  assert.equal(r.listTools("finance").some((x) => x.name.startsWith("osm_")), false);
 });
 test("OpenSEO is restricted to relevant departments", () => {
   const r = createConnectorRegistry({ handlers: makeHandlers() });
@@ -162,4 +166,209 @@ test("does not start a connector handler when cancellation precedes its invocati
     /Already cancelled/,
   );
   assert.equal(calls, 0);
+});
+
+
+test("Meta Ads Insights is available only to Marketing and Finance and remains read-only", async () => {
+  const handlers = makeHandlers({
+    meta_ads: {
+      meta_ads_campaign_insights: async ({ accountId }) => ({ accountId, campaigns: [] }),
+    },
+  });
+  const registry = createConnectorRegistry({ handlers });
+  assert.ok(registry.listTools("marketing").some((tool) => tool.name === "meta_ads_campaign_insights"));
+  assert.ok(registry.listTools("finance").some((tool) => tool.name === "meta_ads_campaign_insights"));
+  assert.equal(registry.listTools("engineering").some((tool) => tool.name === "meta_ads_campaign_insights"), false);
+  const result = await registry.execute("meta_ads_campaign_insights", {
+    accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8, afterCursor: "meta_cursor_123",
+  }, "marketing");
+  assert.equal(result.connector, "meta_ads");
+  assert.equal(result.data.accountId, "act_123456789");
+  await assert.rejects(registry.execute("meta_ads_campaign_insights", {
+    accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8, write: true,
+  }, "marketing"), /unsupported fields/);
+});
+
+
+test("Meta Ad Library search is limited to Marketing and Research", async () => {
+  const registry = createConnectorRegistry({
+    handlers: makeHandlers({
+      meta_ad_library: {
+        meta_ad_library_search: async ({ searchTerms, country }) => ({ searchTerms, country, ads: [] }),
+      },
+    }),
+  });
+  assert.ok(registry.listTools("marketing").some((tool) => tool.name === "meta_ad_library_search"));
+  assert.ok(registry.listTools("research").some((tool) => tool.name === "meta_ad_library_search"));
+  assert.equal(registry.listTools("finance").some((tool) => tool.name === "meta_ad_library_search"), false);
+  const result = await registry.execute("meta_ad_library_search", {
+    searchTerms: "viagem internacional", country: "BR", adType: "ALL", mediaType: "VIDEO", limit: 4, afterCursor: "cursor_123",
+  }, "research");
+  assert.equal(result.connector, "meta_ad_library");
+  await assert.rejects(registry.execute("meta_ad_library_search", {
+    searchTerms: "viagem", country: "BR", adType: "ALL", mediaType: "VIDEO", limit: 4, token: "x",
+  }, "research"), /unsupported fields/);
+});
+
+
+test("Google Ads reporting is restricted to Marketing and Finance and rejects write fields", async () => {
+  const registry = createConnectorRegistry({
+    handlers: {
+      google_ads: {
+        google_ads_campaign_insights: async ({ customerId }) => ({ customerId, campaigns: [] }),
+      },
+    },
+  });
+  assert.ok(registry.listTools("marketing").some((tool) => tool.name === "google_ads_campaign_insights"));
+  assert.ok(registry.listTools("finance").some((tool) => tool.name === "google_ads_campaign_insights"));
+  assert.equal(registry.listTools("engineering").some((tool) => tool.name === "google_ads_campaign_insights"), false);
+  const result = await registry.execute("google_ads_campaign_insights", {
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8, afterCampaignId: "123",
+  }, "marketing");
+  assert.equal(result.connector, "google_ads");
+  await assert.rejects(registry.execute("google_ads_campaign_insights", {
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8, budget: 500,
+  }, "marketing"), /unsupported fields/);
+});
+
+
+test("local Marketing tools create safe plans, paginate creative briefs and calculate metrics", async () => {
+  const registry = createConnectorRegistry({
+    handlers: {
+      marketing_local: {
+        marketing_create_campaign_blueprint: async (input) => ({ status: "blueprint_only", objective: input.objective, spendAuthorized: false }),
+        marketing_create_creative_brief_batch: async (input) => ({
+          status: "brief_batch_ready_for_review",
+          targetCount: 36,
+          briefs: Array.from({ length: input.pageSize }, (_, index) => ({ id: "VOEGO-CRE-" + String(input.offset + index + 1).padStart(2, "0") })),
+        }),
+        marketing_calculate_metrics: async () => ({ ctrPercent: 2, cpc: 0.5 }),
+        marketing_build_performance_report: async ({ reports }) => ({ status: "complete", campaignScopes: reports.length, campaignCount: reports.reduce((sum, report) => sum + report.campaigns.length, 0) }),
+      },
+    },
+  });
+  const marketingTools = registry.listTools("marketing").map((tool) => tool.name);
+  assert.ok(marketingTools.includes("marketing_create_campaign_blueprint"));
+  assert.ok(marketingTools.includes("marketing_create_creative_brief_batch"));
+  assert.ok(marketingTools.includes("marketing_calculate_metrics"));
+  assert.equal(registry.listTools("finance").some((tool) => tool.name === "marketing_create_creative_brief_batch"), false);
+  const page = await registry.execute("marketing_create_creative_brief_batch", {
+    objective: "Reservas qualificadas", offer: "Planejamento de viagens", targetAudience: "Viajantes",
+    targetCount: 36, offset: 4, pageSize: 4,
+  }, "marketing");
+  assert.equal(page.data.briefs.length, 4);
+  await assert.rejects(registry.execute("marketing_create_creative_brief_batch", {
+    objective: "Teste", offer: "Oferta", targetAudience: "Público", targetCount: 29, offset: 0, pageSize: 4,
+  }, "marketing"), /between 30 and 40/);
+  await assert.rejects(registry.execute("marketing_create_campaign_blueprint", {
+    objective: "Teste", offer: "Oferta", targetAudience: "Público", budgetCap: 100,
+  }, "marketing"), /currency/);
+  await assert.rejects(registry.execute("marketing_create_campaign_blueprint", {
+    objective: "Teste", offer: "Oferta", targetAudience: "Público",
+  }, "finance"), /not available/);
+  const metrics = await registry.execute("marketing_calculate_metrics", { spend: 100, clicks: 20 }, "finance");
+  assert.equal(metrics.data.cpc, 0.5);
+});
+
+
+test("cross-platform performance report is available to Marketing and Finance with strict bounded input", async () => {
+  const registry = createConnectorRegistry({
+    handlers: {
+      marketing_local: {
+        marketing_build_performance_report: async ({ reports }) => ({
+          status: "complete",
+          campaignScopes: reports.length,
+          campaignCount: reports.reduce((sum, report) => sum + report.campaigns.length, 0),
+        }),
+      },
+    },
+  });
+  assert.ok(registry.listTools("marketing").some((tool) => tool.name === "marketing_build_performance_report"));
+  assert.ok(registry.listTools("finance").some((tool) => tool.name === "marketing_build_performance_report"));
+  assert.equal(registry.listTools("engineering").some((tool) => tool.name === "marketing_build_performance_report"), false);
+  const report = {
+    provider: "google_ads",
+    accountId: "1234567890",
+    currency: "BRL",
+    accountTimezone: "America/Sao_Paulo",
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-07",
+    retrievedAt: "2026-12-23T10:00:00.000Z",
+    attributionWindow: null,
+    sourceApiVersion: "v26",
+    paginationComplete: true,
+    hasMore: false,
+    returned: 1,
+    campaigns: [{ campaignId: "1", campaignName: "VOEGO", paginationComplete: true, metrics: { spend: 100, clicks: 20 } }],
+  };
+  const result = await registry.execute("marketing_build_performance_report", { reports: [report] }, "finance");
+  assert.equal(result.data.campaignCount, 1);
+  await assert.rejects(registry.execute("marketing_build_performance_report", {
+    reports: [{ ...report, unexpected: true }],
+  }, "marketing"), /unsupported fields/);
+  await assert.rejects(registry.execute("marketing_build_performance_report", {
+    reports: [report], write: true,
+  }, "marketing"), /unsupported fields/);
+});
+
+
+test("campaign optimization analysis is restricted to Marketing and Finance and never executes changes", async () => {
+  const registry = createConnectorRegistry({
+    handlers: {
+      marketing_local: {
+        marketing_evaluate_campaign_optimization: async ({ snapshot, policy }) => ({
+          status: "scale_candidate",
+          recommendation: "Human review required.",
+          actionsExecuted: false,
+          budgetChangeAuthorized: false,
+          campaignMutationAuthorized: false,
+          campaignId: snapshot.campaignId,
+          policy,
+        }),
+      },
+    },
+  });
+  assert.ok(registry.listTools("marketing").some((tool) => tool.name === "marketing_evaluate_campaign_optimization"));
+  assert.ok(registry.listTools("finance").some((tool) => tool.name === "marketing_evaluate_campaign_optimization"));
+  assert.equal(registry.listTools("engineering").some((tool) => tool.name === "marketing_evaluate_campaign_optimization"), false);
+  const result = await registry.execute("marketing_evaluate_campaign_optimization", {
+    snapshot: {
+      provider: "google_ads",
+      accountId: "1234567890",
+      campaignId: "77",
+      campaignName: "VOEGO Search",
+      periodStart: "2026-12-01",
+      periodEnd: "2026-12-07",
+      accountTimezone: "America/Sao_Paulo",
+      currency: "BRL",
+      retrievedAt: "2026-12-23T10:00:00.000Z",
+      sourceApiVersion: "v26",
+      paginationComplete: true,
+      metrics: { spend: 100, impressions: 10000, clicks: 200, conversions: 5, conversionValue: 700 },
+    },
+    policy: { minimumConversions: 5, minimumPeriodDays: 7, targetCpa: 25, targetRoas: 6 },
+  }, "marketing");
+  assert.equal(result.data.actionsExecuted, false);
+  assert.equal(result.data.budgetChangeAuthorized, false);
+  await assert.rejects(registry.execute("marketing_evaluate_campaign_optimization", {
+    snapshot: {}, policy: { minimumConversions: 5, minimumPeriodDays: 7, targetCpa: 25, targetRoas: 6 }, mutate: true,
+  }, "marketing"), /unsupported fields/);
+});
+
+test("revenue reconciliation is available only to Marketing and Finance and executes locally", async () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers() });
+  assert.ok(r.listTools("marketing").some((tool) => tool.name === "marketing_reconcile_revenue"));
+  assert.ok(r.listTools("finance").some((tool) => tool.name === "marketing_reconcile_revenue"));
+  assert.equal(r.listTools("engineering").some((tool) => tool.name === "marketing_reconcile_revenue"), false);
+  const result = await r.execute("marketing_reconcile_revenue", {
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-07",
+    orders: [{ orderId: "order-1", occurredAt: "2026-12-02", currency: "BRL", status: "paid", grossRevenue: 100, upsellRevenue: 0, downsellRevenue: 0, refunds: 0, variableCosts: 20 }],
+    platformScopes: [{ provider: "meta_ads", accountId: "act_123", currency: "BRL", spend: 10, conversions: 1, attributedConversionValue: 100 }],
+  }, "finance");
+  assert.equal(result.data.currencies[0].netRevenue, 100);
+  assert.equal(result.data.platformAttributionCombined, false);
+  await assert.rejects(r.execute("marketing_reconcile_revenue", {
+    periodStart: "2026-12-01", periodEnd: "2026-12-07", orders: [], platformScopes: [],
+  }, "engineering"), /not available/);
 });

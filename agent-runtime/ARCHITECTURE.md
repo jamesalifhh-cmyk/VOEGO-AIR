@@ -87,7 +87,7 @@ The Anthropic account currently has an API key created but no credit purchase wa
 
 ## 7. External connector boundary
 
-The connector catalog defines read-only capabilities for OpenStreetMap, OpenSEO and Supabase and is integrated into the model loop through a composite registry. OpenStreetMap and Supabase have explicit server-side HTTP adapters that remain disabled until all required environment settings are supplied; OpenSEO has an HTTPS bridge adapter that activates only with a configured bridge origin and bearer token; the operator must separately deploy the bridge and provision its OpenSEO credential. No ChatGPT MCP credentials are inherited. Supabase reads require a dedicated authenticated user, RLS/SELECT-only permissions and explicit table/column allowlists; they never accept arbitrary SQL or use service-role keys. Every connector is restricted by department, validates inputs, limits results and receives an AbortSignal that is triggered at timeout. Adapters must honor the signal to stop underlying I/O. See [CONNECTORS.md](./CONNECTORS.md) for the operational contract.
+The connector catalog defines read-only capabilities for OpenStreetMap, OpenSEO, Supabase, Meta Ads Insights, Meta Ad Library and Google Ads and is integrated into the model loop through a composite registry. Each adapter remains disabled until all required server-side settings are supplied and the separate external-connector approval is enabled. The OpenSEO bridge must be separately deployed and provisioned. No ChatGPT MCP credentials are inherited. Supabase reads require a dedicated authenticated user, RLS/SELECT-only permissions and explicit table/column allowlists; they never accept arbitrary SQL or use service-role keys. Every connector is restricted by department, validates inputs, limits results and receives an AbortSignal that is triggered at timeout. Adapters must honor the signal to stop underlying I/O. See [CONNECTORS.md](./CONNECTORS.md) for the operational contract.
 
 ## References
 
@@ -122,3 +122,27 @@ Engineering can ask the model to validate a bounded proposal through `github_rev
 A separately constructed GitHub change client is available for controlled engineering workflows. It can create task branches from `main`, write text files only beneath `agent-runtime/`, and open draft pull requests targeting `main`. Every write method requires the literal `humanApproved: true`; branch names, paths, commit messages, pull request metadata, file size, and common credential patterns are validated before requests are sent. The client rejects non-404 read failures instead of treating them as missing files.
 
 GitHub API requests use a bounded timeout (10 seconds by default, configurable only from 1 to 30 seconds) and accept an optional `AbortSignal` so caller cancellation reaches in-flight requests. This client is a prepared capability, not an enabled capability in the current manual Agent workflow: the workflow remains read-only, and no repository write token or write permission is granted to ordinary task runs. Merge and production deployment remain blocked.
+
+
+## Marketing specialist layer
+
+Marketing is implemented as six specialist profiles under the existing department and shared orchestrator, not as six isolated agents or runtimes. The profiles cover paid traffic, market intelligence, copywriting, creative production, performance analysis and optimization. Bounded keyword routing selects one specialist for a Marketing task; an explicit specialist ID can override the router. Ambiguous requests fall back to the Performance Analyst and disclose fallback confidence.
+
+Specialist instructions inherit the global safety prompt and Marketing department policy. They require evidence and source/date context, prohibit copying third-party creative, unsupported outcome guarantees and all campaign actions that can spend money. No specialist can publish, activate, pause or change budgets. These capabilities require separate official API adapters, permissions and human approval gates.
+
+The pure metrics module validates finite non-negative inputs and computes CTR, CPC, CPM, CPA, ROAS, net revenue and contribution after variable costs and media spend. Undefined denominators yield null. It does not infer currency, attribution or data provenance. The creative test planner treats a 30–40 asset first batch as an optional planning reference and returns no production or publication authorization.
+
+Meta Ads Insights, Meta Ad Library and Google Ads now have read-only adapter implementations with strict schemas and mocked tests, but no real account connection is established until the operator provisions the required server-side credentials, verifies provider permissions and separately approves external connector use. Image/video/voice generation and sales-platform integrations remain future work.
+
+
+## Execution journal and recovery boundary
+
+A privacy-minimized JSONL journal records a start event before a manual run and a terminal event after completion or handled failure. The record excludes task text, model output, tool payloads, credentials and raw errors. The GitHub Actions manual workflow uploads the journal as a run-specific artifact with a 90-day retention request; actual retention remains subject to GitHub repository and organization policy. If a run is interrupted after its start event, the artifact can help identify it as incomplete.
+
+This does not create a persistent daemon, durable database, automatic resume, or exactly-once execution guarantee. No task payload is stored for replay. An operator reviews the failed/interrupted GitHub run and manually starts a new attempt, which has a distinct run-attempt identifier. The journal is opt-in and only enabled in the approved manual workflow.
+
+The cost ledger aggregates only model usage and USD estimates calculated from explicit operator-supplied pricing for the exact reported model. Unknown prices are counted as unpriced; no provider rates are embedded or inferred. These values are estimates, not billing records.
+
+## Google Ads read-only reporting
+
+The Marketing/Finance connector catalog includes a bounded Google Ads campaign Insights reader. It uses fixed GAQL queries, OAuth refresh-token exchange, an explicit customer allowlist, a 90-day report window and an eight-campaign page cap with a numeric keyset cursor. It reads account currency/timezone and campaign impressions, clicks, cost micros, conversions and conversion value. The adapter is registered only when server-side credentials are complete and the independent external-connector approval is true. It performs no mutations. The Google Cloud project must have the Google Ads API enabled, the correct project-based production access level and reporting permissible use; the OAuth scope is `https://www.googleapis.com/auth/adwords`. Developer tokens were sunset in September 2026, so the adapter does not send a developer-token header. See `CONNECTORS.md` for the complete contract.

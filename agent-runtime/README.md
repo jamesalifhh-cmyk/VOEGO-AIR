@@ -135,3 +135,95 @@ Para ativar a estimativa no registro de auditoria, configure a variável opciona
 ```
 
 As tarifas são USD por milhão de tokens. A estimativa só é anexada quando o identificador do modelo coincide exatamente e há tarifa para cada categoria de uso não zerada. Se faltar uma tarifa, o custo permanece indisponível em vez de apresentar um número incompleto. A configuração é limitada a 2.000 caracteres e não deve conter segredos. O cálculo é uma estimativa baseada na configuração do operador, não uma fatura nem confirmação do valor cobrado pelo provedor.
+
+
+## Marketing specialist foundation
+
+The Marketing department now has six specialist profiles in `src/marketing-specialists.mjs`:
+
+- `traffic_manager`: paid-media structure, budget pacing and campaign diagnostics.
+- `market_intelligence`: competitor, offer and public-ad research with evidence and dates.
+- `copywriter`: original angles, headlines, hooks, scripts and calls to action.
+- `creative_producer`: image/video briefs, 2D/3D/Voxel concepts, voice and asset provenance.
+- `performance_analyst`: funnel, attribution, refunds, upsells, revenue and contribution analysis.
+- `optimizer`: evidence-based test plans and vertical/horizontal scaling recommendations.
+
+Marketing tasks are routed to a specialist by bounded keyword matching. Callers may pass an explicit `marketingSpecialist` to `runTask`, or use `--marketing-specialist` with the CLI. Ambiguous Marketing tasks use the Performance Analyst as a safe fallback. The specialist instruction is added to the existing department instruction; this does not create six separate model processes.
+
+The module also provides deterministic metric calculations for CTR, CPC, CPM, CPA, ROAS, net revenue and contribution after ad spend. Inputs must be finite non-negative numbers; zero denominators return `null`; the caller must verify currency, attribution window and source. A creative test-plan helper treats 30–40 assets as an optional planning reference only. It never produces or publishes assets and never authorizes spend.
+
+All specialist instructions prohibit copying third-party ads, unsupported performance promises, campaign publication, activation, pausing and budget changes. Read-only Meta Ads Insights, Meta Ad Library and Google Ads adapters are implemented with mocked tests, but remain disabled until server-side credentials and the separate external-connector approval are provided. No live ad account is connected. Creative-generation providers, sales data ingestion and scheduled monitoring remain separate future milestones.
+
+
+A campaign blueprint helper can organize the six specialists into a dependency-ordered sequence from market research through optimization. It requires objective, offer and audience context, optionally accepts a currency-bound budget ceiling, and marks production, publication, activation and budget changes as approval-required. It is a planning artifact only; it does not invoke models or external services.
+
+
+## Campaign data normalization
+
+`src/marketing-data.mjs` defines a strict, provenance-preserving campaign snapshot contract for future Meta Ads, Google Ads and manual imports. It validates reporting periods, account timezone, currency, source identity, pagination state and nullable metrics. Aggregation is permitted only for snapshots from the same provider/account/reporting scope, and duplicate campaign IDs are rejected. Incomplete metrics remain null rather than being treated as zero. This is a data contract, not a live advertising connector.
+
+
+### Meta Ads reporting connector
+
+A read-only Meta Ads Insights adapter is now available behind the separate external-connector approval gate. It requires a server-side access token, pinned Graph API version and explicit ad-account allowlist. It exposes campaign-level reporting only to Marketing and Finance, preserves account currency/timezone and reporting provenance, and marks paginated results incomplete. It does not create or modify campaigns. The adapter is disabled unless all configuration is valid and `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS=true`; tests use mocked HTTP responses only.
+
+
+Meta Ad Library search is also implemented as a separate read-only adapter. It uses its own server-side token and country allowlist, is available only to Marketing and Research, and returns bounded public archive evidence. It does not infer spend or performance and does not create or modify ads. Access eligibility must be confirmed for the actual Meta app before live use.
+
+
+## Execution journal and cost ledger
+
+The CLI can write a privacy-minimized JSONL journal when the operator explicitly sets \`VOEGO_AGENT_JOURNAL_ENABLED=true\`. Each execution appends a \`started\` event before work and a \`finished\` event at completion or handled failure. The journal contains only the execution ID, status, participating departments, model identifier, allowlisted token counters, configured cost estimate, timestamps and duration. It never stores task text, model responses, tool inputs/results, credentials or raw errors. The local journal directory defaults to \`.agent-history/\` and can be redirected with \`VOEGO_AGENT_JOURNAL_DIR\`.
+
+The manual GitHub Actions workflow enables this journal for that approved run and uploads it as a separate artifact with a 90-day retention request (subject to repository/org retention policy). The start event makes an interrupted run distinguishable from a finished run when its artifact is available. This is an audit/recovery aid, not automatic task resumption: an operator must inspect the GitHub run and explicitly dispatch a new attempt. The runtime does not persist task payloads and does not replay paid calls automatically.
+
+\`aggregateAuditRecords(records)\` produces bounded counts by status, total duration, allowlisted token totals, and a sum of only explicitly configured USD cost estimates. Unpriced executions remain counted separately; missing provider rates are never guessed. Estimates are not provider invoices.
+
+### Google Ads reporting
+
+A read-only Google Ads campaign reporting adapter is implemented and disabled unless the external-connector approval is enabled and the operator supplies a server-side OAuth refresh credential, pinned API version and explicit customer allowlist. It refreshes a short-lived OAuth token for each query, fetches currency/timezone and bounded campaign metrics, and normalizes results through the shared campaign snapshot contract. It does not mutate campaigns or budgets. See [CONNECTORS.md](./CONNECTORS.md) for the required Google Cloud project access level, OAuth scope and configuration.
+
+### Inspecting interrupted runs
+
+Each approved manual Agent run writes privacy-minimized \`started\` and \`finished\` events to a per-execution JSONL file. The GitHub Actions workflow archives those files as an artifact with 90-day retention. The journal excludes task text, model output, tool arguments, raw errors and credentials.
+
+After downloading and extracting an execution-history artifact into \`agent-runtime/.agent-history/\`, inspect one file locally with:
+
+\`\`\`
+cd agent-runtime
+node src/runner.mjs --inspect-history 123456789.1.jsonl
+\`\`\`
+
+Replace the filename with the exact JSONL filename from the artifact. The report identifies executions with a start event but no finish event and marks them for human review before a manual rerun. It never automatically replays tasks, calls an AI provider or performs external actions. A finished event is treated as terminal even if the process ended with an error or cancellation.
+
+
+### VOEGO AIR creative brief batch
+
+The Marketing specialist module includes \`createCreativeBriefBatch\`, which creates 30–40 structured, reviewable briefs (36 by default) across seven messaging angles and six Meta/Google formats (the default 36 use six angles; a 40-brief batch uses seven). Each brief contains a hypothesis, hook template, execution direction, proof requirement, test/control variables and CTA. It produces planning metadata only: no image/video file, ad, campaign or publication is created. The creative producer's instructions also require evidence and rights review before production.
+
+
+### Built-in Marketing tools
+
+The Marketing department receives three deterministic local tools even when external connectors are not approved: \`marketing_create_campaign_blueprint\`, \`marketing_create_creative_brief_batch\` and \`marketing_calculate_metrics\`. Creative briefs are returned in pages of up to four to stay within the tool-result size cap. Finance can use the metrics calculator. These tools do not need advertising credentials and cannot publish campaigns or change budgets. Meta and Google account reporting remain separately gated by external-connector approval.
+
+
+Campaign snapshots are aggregated only within matching provider/account/date/timezone/currency/attribution/API-version scopes. \`calculateSnapshotPerformance\` derives CTR, CPC, CPM, CPA and attributed ROAS while preserving nulls for missing inputs and zero denominators. Platform-attributed ROAS is not presented as reconciled revenue or profit.
+
+
+The same history inspection report also includes the privacy-safe execution ledger: token totals and cost estimates only when explicit operator-configured rates match the recorded model. Missing pricing is shown as unconfigured; the estimate is not a provider invoice.
+
+
+The report builder \`buildMarketingPerformanceReport\` creates one performance summary per compatible source scope and marks the overall report as partial if any metric is missing or a result page is incomplete. It does not add totals across unrelated accounts, providers, currencies or attribution settings.
+
+
+Marketing and Finance can use the local \`marketing_build_performance_report\` tool to consolidate collected Meta Ads, Google Ads and manual-import campaign rows. It keeps incompatible source/account/currency/attribution scopes separate, preserves missing metrics and marks incomplete pagination as partial. It does not require external connector approval and never changes campaigns.
+
+
+Marketing and Finance also have a local campaign-optimization review tool. It evaluates complete campaign snapshots against explicit conversion, period, CPA and ROAS thresholds and returns a review recommendation only. Scale candidates, holds and pause reviews never execute changes; campaign and budget mutation authorization remains false.
+
+
+### First-party revenue reconciliation
+
+The local `marketing_reconcile_revenue` tool compares operator-supplied first-party order records with separately scoped Meta, Google or manual platform-attribution values. It validates unique order IDs, reporting dates, order statuses, currencies and non-negative amounts; excludes cancelled orders from recognized revenue; subtracts refunds; and keeps currency scopes separate. Each platform account remains a separate comparison. Meta and Google attributed conversion values are never added together or treated as accounting revenue.
+
+The output reports gross sales, net revenue and contribution before advertising. Contribution is not net profit: taxes, fixed overhead and any costs not supplied by the operator are outside the calculation. Refunds exceeding gross sales in a currency scope are marked for manual review. Comparisons are directional only and do not establish incremental lift, causal impact or accounting reconciliation. No order system is connected by this local tool; the operator must provide the records, and no external requests or writes occur.

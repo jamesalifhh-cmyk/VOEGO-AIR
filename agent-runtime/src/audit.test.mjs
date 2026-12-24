@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createAuditRecord, formatAuditSummary, writeGitHubAuditSummary } from "./audit.mjs";
+import { aggregateAuditRecords, classifyExecutionRecovery, createAuditRecord, formatAuditSummary, formatExecutionRecoveryReport, inspectExecutionHistory, readExecutionJournal, writeExecutionJournal, writeGitHubAuditSummary } from "./audit.mjs";
 
 test("creates a bounded audit record without task or response payloads", () => {
   const record = createAuditRecord({
@@ -146,4 +146,203 @@ test("keeps execution audit available when operator pricing configuration is inv
   });
   assert.equal(record.status, "completed");
   assert.equal("estimatedCost" in record, false);
+});
+
+
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+test("writes start and finish journal events without task, output, or credentials", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "voego-agent-journal-"));
+  try {
+    const record = createAuditRecord({
+      result: {
+        status: "completed",
+        department: "marketing",
+        model: "mock-model",
+        usage: { input_tokens: 12, output_tokens: 7, api_key: "must-not-persist" },
+        task: "PRIVATE TASK",
+        result: "PRIVATE RESPONSE",
+      },
+      environment: { GITHUB_RUN_ID: "9988", GITHUB_RUN_ATTEMPT: "1" },
+      startedAt: 1000,
+      finishedAt: 1400,
+    });
+    const path = await writeExecutionJournal(record, { event: "started", directory });
+    await writeExecutionJournal(record, { event: "finished", directory });
+    const lines = (await readFile(path, "utf8")).trim().split(String.fromCharCode(10)).map((line) => JSON.parse(line));
+    assert.deepEqual(lines.map((entry) => entry.event), ["started", "finished"]);
+    assert.equal(lines[0].record.executionId, "9988.1");
+    const serialized = JSON.stringify(lines);
+    assert.doesNotMatch(serialized, /PRIVATE TASK|PRIVATE RESPONSE|must-not-persist|api_key/);
+    assert.deepEqual(lines[1].record.usage, { input_tokens: 12, output_tokens: 7 });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("journal rejects unsafe identifiers and unsupported event names", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "voego-agent-journal-"));
+  try {
+    await assert.rejects(
+      writeExecutionJournal({ executionId: "../escape", status: "completed" }, { event: "finished", directory }),
+      /safe execution identifier/,
+    );
+    await assert.rejects(
+      writeExecutionJournal({ executionId: "safe-run", status: "completed" }, { event: "resume", directory }),
+      /started or finished/,
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("aggregates token usage, statuses, duration and only explicit cost estimates", () => {
+  const records = [
+    createAuditRecord({
+      result: {
+        status: "completed", model: "model-a",
+        usage: { input_tokens: 100, output_tokens: 50 },
+      },
+      environment: { GITHUB_RUN_ID: "run-a", GITHUB_RUN_ATTEMPT: "1" },
+      pricing: { model: "model-a", rates: { input_tokens: 2, output_tokens: 4 } },
+      startedAt: 1000, finishedAt: 1500,
+    }),
+    createAuditRecord({
+      result: { status: "failed", usage: { input_tokens: 20 } },
+      environment: { GITHUB_RUN_ID: "run-b", GITHUB_RUN_ATTEMPT: "1" },
+      startedAt: 2000, finishedAt: 2250,
+    }),
+  ];
+  const summary = aggregateAuditRecords(records);
+  assert.equal(summary.totalExecutions, 2);
+  assert.deepEqual(summary.byStatus, { completed: 1, failed: 1 });
+  assert.deepEqual(summary.usage, {
+    input_tokens: 120, output_tokens: 50,
+    cache_creation_input_tokens: 0, cache_read_input_tokens: 0,
+  });
+  assert.equal(summary.pricedExecutions, 1);
+  assert.equal(summary.unpricedExecutions, 1);
+  assert.equal(summary.totalDurationMs, 750);
+  assert.equal(summary.estimatedCostUsd, 0.0004);
+});
+
+test("history aggregation rejects oversized or malformed inputs", () => {
+  assert.throws(() => aggregateAuditRecords(null), /at most 10000/);
+  assert.throws(() => aggregateAuditRecords([{ executionId: "../bad" }]), /safe execution identifier/);
+});
+
+
+test("ledger collapses started and finished journal events into one execution", () => {
+  const started = createAuditRecord({
+    result: { status: "running" },
+    environment: { GITHUB_RUN_ID: "journal-run", GITHUB_RUN_ATTEMPT: "1" },
+    startedAt: 1000, finishedAt: 1000,
+  });
+  const finished = createAuditRecord({
+    result: { status: "completed", usage: { input_tokens: 20 } },
+    environment: { GITHUB_RUN_ID: "journal-run", GITHUB_RUN_ATTEMPT: "1" },
+    executionId: started.executionId,
+    startedAt: 1000, finishedAt: 1500,
+  });
+  const summary = aggregateAuditRecords([
+    { event: "started", record: started },
+    { event: "finished", record: finished },
+  ]);
+  assert.equal(summary.totalExecutions, 1);
+  assert.deepEqual(summary.byStatus, { completed: 1 });
+  assert.equal(summary.usage.input_tokens, 20);
+  assert.equal(summary.totalDurationMs, 500);
+});
+
+test("ledger retains interrupted runs that have a start event but no finish event", () => {
+  const started = createAuditRecord({
+    result: { status: "running" },
+    environment: { GITHUB_RUN_ID: "interrupted-run", GITHUB_RUN_ATTEMPT: "1" },
+    startedAt: 1000, finishedAt: 1000,
+  });
+  const summary = aggregateAuditRecords([{ event: "started", record: started }]);
+  assert.equal(summary.totalExecutions, 1);
+  assert.deepEqual(summary.byStatus, { running: 1 });
+});
+
+
+test("journal reader validates bounded JSONL envelopes and recovery identifies unfinished runs", async () => {
+  const started = createAuditRecord({
+    result: { status: "running", department: "marketing" },
+    environment: { GITHUB_RUN_ID: "recovery-run", GITHUB_RUN_ATTEMPT: "1" },
+    startedAt: 1000, finishedAt: 1000,
+  });
+  const finished = createAuditRecord({
+    result: { status: "completed", department: "finance" },
+    environment: { GITHUB_RUN_ID: "recovery-run", GITHUB_RUN_ATTEMPT: "1" },
+    executionId: started.executionId,
+    startedAt: 1000, finishedAt: 2000,
+  });
+  const contents = [
+    JSON.stringify({ event: "started", recordedAt: "2026-12-23T10:00:00.000Z", record: started }),
+    JSON.stringify({ event: "finished", recordedAt: "2026-12-23T10:00:01.000Z", record: finished }),
+    JSON.stringify({ event: "started", recordedAt: "2026-12-23T10:02:00.000Z", record: createAuditRecord({
+      result: { status: "running", department: "engineering" },
+      environment: { GITHUB_RUN_ID: "recovery-run-2", GITHUB_RUN_ATTEMPT: "1" },
+      startedAt: 3000, finishedAt: 3000,
+    }) }),
+  ].join("\n");
+  const entries = await readExecutionJournal(".agent-history/recovery.jsonl", { read: async () => contents });
+  const recovery = classifyExecutionRecovery(entries);
+  assert.equal(recovery.totalExecutions, 2);
+  assert.equal(recovery.completedExecutions, 1);
+  assert.equal(recovery.interruptedExecutions, 1);
+  assert.equal(recovery.automaticReplay, false);
+  assert.equal(recovery.interrupted[0].status, "interrupted_needs_review");
+  assert.equal(recovery.interrupted[0].recoveryAction, "human_review_before_manual_rerun");
+  const report = formatExecutionRecoveryReport(recovery);
+  assert.match(report, /Automatic replay: disabled/);
+  assert.match(report, /recovery-run-2\.1/);
+  assert.doesNotMatch(report, /PRIVATE TASK|PRIVATE OUTPUT|secret-token/i);
+});
+
+test("journal reader rejects malformed JSON, unsupported events and oversized content", async () => {
+  await assert.rejects(readExecutionJournal("history.jsonl", { read: async () => "{bad}\n" }), /malformed JSON/);
+  await assert.rejects(readExecutionJournal("history.jsonl", { read: async () => JSON.stringify({
+    event: "deleted", recordedAt: "2026-12-23T10:00:00.000Z", record: {},
+  }) }), /invalid event envelope/);
+  await assert.rejects(readExecutionJournal("history.jsonl", { read: async () => "x".repeat(10_000_001) }), /10 MB/);
+});
+
+test("recovery report escapes untrusted identifiers by rejecting unsafe identifiers", () => {
+  const report = {
+    totalExecutions: 1,
+    interruptedExecutions: 1,
+    interrupted: [{ executionId: "| injected |", startedAt: "not a date", departments: ["marketing"] }],
+  };
+  const rendered = formatExecutionRecoveryReport(report);
+  assert.doesNotMatch(rendered, /\| injected \|/);
+  assert.match(rendered, /invalid-id/);
+});
+
+
+test("history inspection accepts a safe filename and rejects path traversal", async () => {
+  const record = createAuditRecord({
+    result: { status: "running", department: "operations" },
+    environment: { GITHUB_RUN_ID: "inspect-run", GITHUB_RUN_ATTEMPT: "1" },
+    startedAt: 1000, finishedAt: 1000,
+  });
+  let requestedPath;
+  const result = await inspectExecutionHistory("inspect-run.1.jsonl", {
+    directory: ".agent-history",
+    read: async (path) => {
+      requestedPath = path;
+      return JSON.stringify({ event: "started", recordedAt: "2026-12-23T10:00:00.000Z", record }) + "\n";
+    },
+  });
+  assert.equal(requestedPath, ".agent-history/inspect-run.1.jsonl");
+  assert.equal(result.recovery.interruptedExecutions, 1);
+  assert.equal(result.ledger.totalExecutions, 1);
+  assert.equal(result.ledger.estimatedCostUsd, null);
+  assert.match(result.markdown, /Estimated model cost \(USD\): not configured/);
+  assert.match(result.markdown, /inspect-run\.1/);
+  await assert.rejects(inspectExecutionHistory("../outside.jsonl"), /JSONL filename/);
+  await assert.rejects(inspectExecutionHistory("nested/history.jsonl"), /JSONL filename/);
 });

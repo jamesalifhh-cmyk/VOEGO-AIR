@@ -10,7 +10,13 @@ import { createSupabaseHandlersFromEnvironment } from "./supabase-adapter.mjs";
 import { createOpenSEOHandlersFromEnvironment } from "./openseo-adapter.mjs";
 import { runDepartmentWorkflow } from "./workflow-orchestrator.mjs";
 import { createDepartmentPlan } from "./workflow-planner.mjs";
-import { createAuditRecord, writeGitHubAuditSummary } from "./audit.mjs";
+import { createAuditRecord, inspectExecutionHistory, writeGitHubAuditSummary, writeExecutionJournal } from "./audit.mjs";
+import { calculateMarketingMetrics, createCreativeBriefBatch, createMarketingCampaignBlueprint, resolveMarketingSpecialist, getMarketingSpecialistInstruction } from "./marketing-specialists.mjs";
+import { createMetaAdsHandlersFromEnvironment } from "./meta-ads-adapter.mjs";
+import { createMetaAdLibraryHandlersFromEnvironment } from "./meta-ad-library-adapter.mjs";
+import { createGoogleAdsHandlersFromEnvironment } from "./google-ads-adapter.mjs";
+import { buildMarketingPerformanceReportFromReports, evaluateCampaignOptimization } from "./marketing-data.mjs";
+import { buildRevenueReconciliation } from "./marketing-reconciliation.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -21,7 +27,7 @@ const SYSTEM_PROMPT = [
 ].join("\n");
 
 export async function runTask({
-  task, requestedDepartment, allowPaidCall = false, client, toolRegistry,
+  task, requestedDepartment, marketingSpecialist, allowPaidCall = false, client, toolRegistry,
   connectorHandlers, supabaseTables, environment = process.env, connectorOptions, signal,
 } = {}) {
   if (typeof task !== "string" || task.trim() === "") throw new TypeError("A non-empty task is required.");
@@ -44,18 +50,70 @@ export async function runTask({
 
   const externalConnectorsApproved = environment.VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS === "true";
   const externalHandlers = {};
+  if (routing.department === "marketing") {
+    externalHandlers.marketing_local = {
+      marketing_calculate_metrics: (input) => calculateMarketingMetrics(input),
+      marketing_build_performance_report: (input) => buildMarketingPerformanceReportFromReports(input.reports),
+      marketing_reconcile_revenue: (input) => buildRevenueReconciliation(input),
+      marketing_evaluate_campaign_optimization: (input) => evaluateCampaignOptimization(input.snapshot, input.policy),
+      marketing_create_campaign_blueprint: (input) => createMarketingCampaignBlueprint(input),
+      marketing_create_creative_brief_batch: (input) => {
+        const batch = createCreativeBriefBatch(input);
+        const offset = input.offset ?? 0;
+        const pageSize = input.pageSize ?? 4;
+        const briefs = batch.briefs.slice(offset, offset + pageSize).map((brief) => ({
+          id: brief.id,
+          angle: brief.angle,
+          channel: brief.channel,
+          format: brief.format,
+          aspectRatio: brief.aspectRatio,
+          hypothesis: brief.hypothesis,
+          hookTemplate: brief.hookTemplate,
+          proofRequirement: brief.proofRequirement,
+          callToAction: brief.callToAction,
+        }));
+        const nextOffset = offset + briefs.length;
+        return {
+          status: batch.status,
+          brand: batch.brand,
+          targetCount: batch.targetCount,
+          returned: briefs.length,
+          hasMore: nextOffset < batch.targetCount,
+          ...(nextOffset < batch.targetCount ? { nextOffset } : {}),
+          briefs,
+          productionAuthorized: false,
+          publicationAuthorized: false,
+        };
+      },
+    };
+  } else if (routing.department === "finance") {
+    externalHandlers.marketing_local = {
+      marketing_calculate_metrics: (input) => calculateMarketingMetrics(input),
+      marketing_build_performance_report: (input) => buildMarketingPerformanceReportFromReports(input.reports),
+      marketing_reconcile_revenue: (input) => buildRevenueReconciliation(input),
+      marketing_evaluate_campaign_optimization: (input) => evaluateCampaignOptimization(input.snapshot, input.policy),
+    };
+  }
   let configuredSupabaseTables = supabaseTables;
   if (externalConnectorsApproved) {
     const osmHandlers = createOpenStreetMapHandlersFromEnvironment(environment, connectorOptions?.openstreetmap);
     const supabaseHandlers = createSupabaseHandlersFromEnvironment(environment, connectorOptions?.supabase);
     const openSeoHandlers = createOpenSEOHandlersFromEnvironment(environment, connectorOptions?.openseo);
+    const metaAdsHandlers = createMetaAdsHandlersFromEnvironment(environment, connectorOptions?.metaAds);
+    const metaAdLibraryHandlers = createMetaAdLibraryHandlersFromEnvironment(environment, connectorOptions?.metaAdLibrary);
+    const googleAdsHandlers = createGoogleAdsHandlersFromEnvironment(environment, connectorOptions?.googleAds);
     configuredSupabaseTables ??= environment.VOEGO_SUPABASE_TABLES_JSON
       ? JSON.parse(environment.VOEGO_SUPABASE_TABLES_JSON)
       : undefined;
-    Object.assign(externalHandlers, connectorHandlers ?? {});
+    for (const [connector, handlers] of Object.entries(connectorHandlers ?? {})) {
+      if (connector !== "marketing_local") externalHandlers[connector] = handlers;
+    }
     if (osmHandlers) externalHandlers.openstreetmap = { ...connectorHandlers?.openstreetmap, ...osmHandlers };
     if (supabaseHandlers) externalHandlers.supabase = { ...connectorHandlers?.supabase, ...supabaseHandlers };
     if (openSeoHandlers) externalHandlers.openseo = { ...connectorHandlers?.openseo, ...openSeoHandlers };
+    if (metaAdsHandlers) externalHandlers.meta_ads = { ...connectorHandlers?.meta_ads, ...metaAdsHandlers };
+    if (metaAdLibraryHandlers) externalHandlers.meta_ad_library = { ...connectorHandlers?.meta_ad_library, ...metaAdLibraryHandlers };
+    if (googleAdsHandlers) externalHandlers.google_ads = { ...connectorHandlers?.google_ads, ...googleAdsHandlers };
   }
   if (Object.keys(externalHandlers).length > 0) {
     const connectorRegistry = createConnectorRegistry({ handlers: externalHandlers, supabaseTables: configuredSupabaseTables });
@@ -67,7 +125,8 @@ export async function runTask({
 
   const automaticRegistry = registries.length === 0 ? undefined : registries.length === 1 ? registries[0] : createCompositeToolRegistry({ registries });
   const activeToolRegistry = toolRegistry || automaticRegistry;
-  const system = `${SYSTEM_PROMPT}\n\n${getDepartmentInstruction(routing.department)}`;
+  const specialist = routing.department === "marketing" ? resolveMarketingSpecialist(task, marketingSpecialist) : undefined;
+  const system = [SYSTEM_PROMPT, getDepartmentInstruction(routing.department), ...(specialist ? [getMarketingSpecialistInstruction(specialist.id)] : [])].join("\n\n");
   let response;
   try {
     response = activeToolRegistry
@@ -80,7 +139,9 @@ export async function runTask({
 
   return {
     status: response.status || "completed", department: routing.department,
-    routingConfidence: routing.confidence, model: response.model, usage: response.usage,
+    routingConfidence: routing.confidence,
+    ...(specialist ? { marketingSpecialist: specialist.id, marketingSpecialistName: specialist.name } : {}),
+    model: response.model, usage: response.usage,
     ...(response.steps === undefined ? {} : { steps: response.steps, toolCalls: response.toolCalls }),
     result: response.text,
   };
@@ -182,7 +243,7 @@ export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACT
   if (!githubActions || typeof result !== "object" || result === null) return JSON.stringify(result, null, 2);
 
   const safeMetadata = {};
-  for (const key of ["status", "department", "model"]) {
+  for (const key of ["status", "department", "model", "marketingSpecialist"]) {
     const value = result[key];
     if (typeof value === "string" && /^[A-Za-z0-9._-]{1,80}$/.test(value)) safeMetadata[key] = value;
   }
@@ -272,6 +333,7 @@ export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACT
 export async function runCli(args = process.argv.slice(2), { environment = process.env, client, signal } = {}) {
   const task = readArgument("--task", args);
   const requestedDepartment = readArgument("--department", args);
+  const marketingSpecialist = readArgument("--marketing-specialist", args);
   const cliApproval = args.includes("--allow-paid-call");
   const envApproval = environment.VOEGO_AGENT_ALLOW_PAID_CALLS === "true";
   if (!task) throw new Error('Informe a tarefa com --task "descrição".');
@@ -281,6 +343,7 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
     const maxModelCallsValue = readArgument("--max-model-calls", args);
     return runAutonomousWorkflow({
       task,
+      marketingSpecialist,
       allowPaidCall,
       environment,
       client,
@@ -289,7 +352,7 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
       ...(maxModelCallsValue === undefined ? {} : { maxModelCalls: Number(maxModelCallsValue) }),
     });
   }
-  return runTask({ task, requestedDepartment, allowPaidCall, environment, client, signal });
+  return runTask({ task, requestedDepartment, marketingSpecialist, allowPaidCall, environment, client, signal });
 }
 
 export async function main(args = process.argv.slice(2), options = {}) {
@@ -299,7 +362,33 @@ export async function main(args = process.argv.slice(2), options = {}) {
   const environment = options.environment ?? process.env;
   const stdout = options.stdout ?? process.stdout;
   const stderr = options.stderr ?? process.stderr;
+  const historyFile = readArgument("--inspect-history", args);
+  if (historyFile !== undefined) {
+    const inspection = await inspectExecutionHistory(historyFile, {
+      directory: environment.VOEGO_AGENT_JOURNAL_DIR || ".agent-history",
+      ...(options.readHistory ? { read: options.readHistory } : {}),
+    });
+    stdout.write(inspection.markdown);
+    return { status: "history_inspected", recovery: inspection.recovery };
+  }
   const startedAt = Date.now();
+  const journalEnabled = environment.VOEGO_AGENT_JOURNAL_ENABLED === "true";
+  const journalDirectory = typeof environment.VOEGO_AGENT_JOURNAL_DIR === "string" && environment.VOEGO_AGENT_JOURNAL_DIR.trim()
+    ? environment.VOEGO_AGENT_JOURNAL_DIR
+    : ".agent-history";
+  const initialAudit = createAuditRecord({
+    result: { status: "running" },
+    environment,
+    startedAt,
+    finishedAt: startedAt,
+  });
+  if (journalEnabled) {
+    try {
+      await writeExecutionJournal(initialAudit, { event: "started", directory: journalDirectory });
+    } catch {
+      stderr.write("Não foi possível iniciar o diário local de execução.\n");
+    }
+  }
   if (useProcessSignals) {
     process.once("SIGINT", onProcessSignal);
     process.once("SIGTERM", onProcessSignal);
@@ -309,16 +398,26 @@ export async function main(args = process.argv.slice(2), options = {}) {
     try {
       result = await runCli(args, { ...options, signal: options.signal ?? controller.signal });
     } catch {
-      const audit = createAuditRecord({ result: { status: "failed" }, environment, startedAt, finishedAt: Date.now() });
+      const audit = createAuditRecord({ result: { status: "failed" }, environment, executionId: initialAudit.executionId, startedAt, finishedAt: Date.now() });
       try { await writeGitHubAuditSummary(audit, { environment }); } catch {
         stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\n");
+      }
+      if (journalEnabled) {
+        try { await writeExecutionJournal(audit, { event: "finished", directory: journalDirectory }); } catch {
+          stderr.write("Não foi possível finalizar o diário local de execução.\n");
+        }
       }
       stderr.write("Agent interrompido por erro. Detalhes internos foram omitidos para proteger dados sensíveis.\n");
       throw new Error("Agent execution failed.");
     }
-    const audit = createAuditRecord({ result, environment, pricing: readPricingConfig(environment), startedAt, finishedAt: Date.now() });
+    const audit = createAuditRecord({ result, environment, executionId: initialAudit.executionId, pricing: readPricingConfig(environment), startedAt, finishedAt: Date.now() });
     try { await writeGitHubAuditSummary(audit, { environment }); } catch {
       stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\n");
+    }
+    if (journalEnabled) {
+      try { await writeExecutionJournal(audit, { event: "finished", directory: journalDirectory }); } catch {
+        stderr.write("Não foi possível finalizar o diário local de execução.\n");
+      }
     }
     const auditedResult = { ...result, audit };
     stdout.write(`${formatCliOutput(auditedResult)}\n`);
