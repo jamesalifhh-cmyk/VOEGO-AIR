@@ -213,6 +213,7 @@ export function createGoogleAdsHandlers({
         return {
           campaignId: snapshot.campaignId,
           campaignName: snapshot.campaignName,
+          paginationComplete: snapshot.paginationComplete,
           metrics: {
             spend: snapshot.metrics.spend,
             impressions: snapshot.metrics.impressions,
