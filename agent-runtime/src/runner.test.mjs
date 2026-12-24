@@ -190,7 +190,7 @@ test("does not create a GitHub tool registry without both repository credentials
       return { text: "Análise.", model: "mock", usage: null };
     } },
   });
-  assert.deepEqual(request.tools.map((tool) => tool.name), ["travel_prepare_search"]);
+  assert.equal(request.tools, undefined);
 });
 
 test("does not expose repository tools to finance tasks", async () => {
@@ -276,7 +276,7 @@ test("external providers remain absent without server-side handlers while local 
       return { text: "Sem conectores ativos.", model: "mock", usage: null };
     } },
   });
-  assert.equal(request.tools, undefined);
+  assert.deepEqual(request.tools.map((tool) => tool.name), ["travel_prepare_search"]);
 });
 
 test("connector tools remain scoped to the requested department in the model loop", async () => {
