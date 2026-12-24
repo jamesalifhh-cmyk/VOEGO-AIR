@@ -49,6 +49,33 @@ As contagens são um retrato da consulta de 24/12/2026 e podem mudar. Não foram
 
 A autorização administrativa usa `app_metadata`, não `user_metadata` editável pelo usuário. A chave `service_role` nunca deve ser incluída no frontend.
 
+## Funções observadas
+
+A consulta read-only de `pg_proc` encontrou uma função customizada no schema `public`:
+
+- `public.set_updated_at()`: função PL/pgSQL que atribui `now()` a `NEW.updated_at` e retorna `NEW`.
+- Configuração: `search_path = ''` (vazio).
+- `SECURITY DEFINER`: desativado (função executa com privilégios do invocador).
+- Volatilidade: `VOLATILE`, compatível com leitura da hora atual.
+- É utilizada pelos triggers `BEFORE UPDATE` de `articles`, `destinations`, `offers` e `site_settings`.
+
+Definição observada no banco:
+
+```sql
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$function$
+```
+
+Esta é a definição efetivamente consultada, não uma reconstrução das migrations históricas. Nenhuma função foi alterada.
+
 ## Histórico remoto de migrations
 
 O Supabase reportou estas nove versões aplicadas, em ordem:
