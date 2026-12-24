@@ -69,6 +69,23 @@ test("reservation criteria and references reject common personal and payment dat
   );
 });
 
+test("reservation idempotency and provider event identifiers reject card-like numbers", () => {
+  assert.throws(
+    () => createReservationRequest({ ...reservationInput, idempotencyKey: "4111111111111111" }),
+    /must not contain e-mail/,
+  );
+  const request = createReservationRequest(reservationInput);
+  const pending = applyReservationEvent(request, { type: "REQUEST_QUOTE", expectedVersion: 0 });
+  assert.throws(
+    () => applyReservationEvent(
+      pending,
+      { type: "QUOTE_RECEIVED", expectedVersion: 1, providerEventId: "4111111111111111", providerReference: "quote-ref" },
+      { providerEventVerified: true },
+    ),
+    /must not contain e-mail/,
+  );
+});
+
 test("reservation operations remain blocked without a configured provider", () => {
   const request = createReservationRequest(reservationInput);
   const decision = evaluateReservationOperation(request, "create_booking");
@@ -148,6 +165,22 @@ test("payment references and descriptions reject common personal and payment dat
   );
   assert.throws(
     () => createPaymentIntent({ ...paymentInput, description: "Cartão 4111111111111111" }),
+    /must not contain e-mail/,
+  );
+});
+
+test("payment idempotency and provider event identifiers reject card-like numbers", () => {
+  assert.throws(
+    () => createPaymentIntent({ ...paymentInput, idempotencyKey: "4111111111111111" }),
+    /must not contain e-mail/,
+  );
+  const intent = createPaymentIntent(paymentInput);
+  assert.throws(
+    () => applyPaymentEvent(
+      intent,
+      { type: "SESSION_CREATED", expectedVersion: 0, providerEventId: "4111111111111111", providerReference: "session-ref" },
+      { providerEventVerified: true },
+    ),
     /must not contain e-mail/,
   );
 });
