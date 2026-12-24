@@ -363,7 +363,9 @@ export const skyscannerFlightsConfig = Object.freeze({
   providerId: "skyscanner",
   apiBase: API_BASE,
   createEndpoint: CREATE_URL,
-  autosuggestEndpoint: AUTOSUGGEST_URL,\n  refreshBase: REFRESH_BASE,\n  maxRefreshPollAttempts: MAX_REFRESH_POLL_ATTEMPTS,
+  autosuggestEndpoint: AUTOSUGGEST_URL,
+  refreshBase: REFRESH_BASE,
+  maxRefreshPollAttempts: MAX_REFRESH_POLL_ATTEMPTS,
   maxPollAttempts: MAX_POLL_ATTEMPTS,
   maxResponseBytes: MAX_RESPONSE_BYTES,
 });
