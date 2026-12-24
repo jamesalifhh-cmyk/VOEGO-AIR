@@ -99,8 +99,8 @@ async function loadPublishedDestinations(){
   const grid=document.querySelector(".dest-grid");
   const createClient=window.supabase?.createClient;
   if(!grid||typeof createClient!=="function")return;
-  const client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   try{
+    const client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     const {data,error}=await client.from("destinations")
       .select("title,slug,country,region,summary,cover_image,featured")
       .eq("status","published")
