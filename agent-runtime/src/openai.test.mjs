@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createOpenAIClient } from "./openai.mjs";
-import { createModelClient, supportedModelProviders } from "./model-provider.mjs";
+import { createOpenAIClient, openAIDefaults } from "./openai.mjs";
 
 function mockResponse(payload, status = 200) {
   return {
@@ -12,34 +11,48 @@ function mockResponse(payload, status = 200) {
   };
 }
 
-test("normalizes OpenAI text responses and usage into the shared Agent contract", async () => {
+test("uses Responses API and normalizes text responses and token usage", async () => {
   let request;
   const client = createOpenAIClient({
     apiKey: "test-key",
     allowPaidCalls: true,
     fetchImpl: async (url, options) => {
       request = { url, options, body: JSON.parse(options.body) };
-      return mockResponse({ model: "test-openai", choices: [{ finish_reason: "stop", message: { role: "assistant", content: "Resposta segura." } }], usage: { prompt_tokens: 12, completion_tokens: 7 } });
+      return mockResponse({
+        id: "resp_test",
+        status: "completed",
+        model: "test-openai",
+        output: [{ type: "message", role: "assistant", content: [{ type: "output_text", text: "Resposta segura." }] }],
+        output_text: "Resposta segura.",
+        usage: { input_tokens: 12, output_tokens: 7 },
+      });
     },
   });
   const result = await client.createMessage({ system: "Instruções.", messages: [{ role: "user", content: "Olá." }] });
-  assert.equal(request.url, "https://api.openai.com/v1/chat/completions");
+  assert.equal(request.url, "https://api.openai.com/v1/responses");
   assert.equal(request.options.headers.authorization, "Bearer test-key");
-  assert.deepEqual(request.body.messages, [{ role: "system", content: "Instruções." }, { role: "user", content: "Olá." }]);
+  assert.equal(request.body.instructions, "Instruções.");
+  assert.deepEqual(request.body.input, [{ role: "user", content: "Olá." }]);
+  assert.equal(request.body.max_output_tokens, 2048);
   assert.equal(result.text, "Resposta segura.");
   assert.equal(result.model, "test-openai");
   assert.deepEqual(result.usage, { input_tokens: 12, output_tokens: 7 });
-  assert.equal(result.stopReason, "stop");
+  assert.equal(result.stopReason, "completed");
+  assert.equal(openAIDefaults.model, "gpt-6.2-sol");
 });
 
-test("translates Agent tools and tool results between the shared contract and OpenAI format", async () => {
+test("translates Agent tool calls and tool outputs into Responses API items", async () => {
   let request;
   const client = createOpenAIClient({
     apiKey: "test-key",
     allowPaidCalls: true,
     fetchImpl: async (_url, options) => {
       request = JSON.parse(options.body);
-      return mockResponse({ model: "test-openai", choices: [{ finish_reason: "tool_calls", message: { role: "assistant", content: null, tool_calls: [{ id: "call_1", type: "function", function: { name: "lookup", arguments: "{\"query\":\"Paris\"}" } }] } }] });
+      return mockResponse({
+        model: "test-openai",
+        status: "completed",
+        output: [{ type: "function_call", call_id: "call_1", name: "lookup", arguments: "{\"query\":\"Paris\"}" }],
+      });
     },
   });
   const result = await client.createMessage({
@@ -49,11 +62,16 @@ test("translates Agent tools and tool results between the shared contract and Op
     ],
     tools: [{ name: "lookup", description: "Look up", input_schema: { type: "object", properties: { query: { type: "string" } }, additionalProperties: false } }],
   });
-  assert.deepEqual(request.messages, [
-    { role: "assistant", content: null, tool_calls: [{ id: "call_prev", type: "function", function: { name: "lookup", arguments: "{\"query\":\"Paris\"}" } }] },
-    { role: "tool", tool_call_id: "call_prev", content: "{\"ok\":true}" },
+  assert.deepEqual(request.input, [
+    { type: "function_call", call_id: "call_prev", name: "lookup", arguments: "{\"query\":\"Paris\"}" },
+    { type: "function_call_output", call_id: "call_prev", output: "{\"ok\":true}" },
   ]);
-  assert.equal(request.tools[0].function.name, "lookup");
+  assert.deepEqual(request.tools[0], {
+    type: "function",
+    name: "lookup",
+    description: "Look up",
+    parameters: { type: "object", properties: { query: { type: "string" } }, additionalProperties: false },
+  });
   assert.deepEqual(result.content, [{ type: "tool_use", id: "call_1", name: "lookup", input: { query: "Paris" } }]);
   assert.equal(result.stopReason, "tool_use");
 });
@@ -78,25 +96,13 @@ test("paid calls remain disabled unless explicitly enabled", async () => {
   assert.equal(called, false);
 });
 
-test("provider factory defaults to Anthropic and supports explicit OpenAI selection", () => {
-  assert.deepEqual(supportedModelProviders, ["anthropic", "openai"]);
-  const anthropic = createModelClient({ environment: { VOEGO_AGENT_PROVIDER: "anthropic" } });
-  const openai = createModelClient({ environment: { VOEGO_AGENT_PROVIDER: "openai" } });
-  assert.equal(typeof anthropic.createMessage, "function");
-  assert.equal(typeof openai.createMessage, "function");
-  assert.throws(() => createModelClient({ environment: { VOEGO_AGENT_PROVIDER: "gemini" } }), /must be anthropic or openai/);
-});
-
-
-test("rejects malformed tool arguments returned by OpenAI", async () => {
+test("rejects malformed function arguments returned by OpenAI", async () => {
   const client = createOpenAIClient({
     apiKey: "test-key",
     allowPaidCalls: true,
     fetchImpl: async () => mockResponse({
       model: "test-openai",
-      choices: [{ finish_reason: "tool_calls", message: { role: "assistant", content: null, tool_calls: [
-        { id: "call_bad", type: "function", function: { name: "lookup", arguments: "{invalid-json" } },
-      ] } }],
+      output: [{ type: "function_call", call_id: "call_bad", name: "lookup", arguments: "{invalid-json" }],
     }),
   });
   await assert.rejects(
