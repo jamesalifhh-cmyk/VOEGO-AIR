@@ -113,7 +113,7 @@ function resolveFlightLegs(itinerary, content) {
   const legIds = Array.isArray(itinerary?.legIds) ? itinerary.legIds.slice(0, 4) : [];
   return legIds
     .filter((id) => typeof id === "string" && id.length <= 128)
-    .map((id) => content?.legs?.[id])
+    .map((id) => Object.hasOwn(content?.legs ?? {}, id) ? content.legs[id] : null)
     .filter((leg) => leg && typeof leg === "object" && !Array.isArray(leg));
 }
 
@@ -139,7 +139,7 @@ function buildFlightDetails(itinerary, content) {
       const segmentIds = Array.isArray(leg.segmentIds) ? leg.segmentIds.slice(0, 10) : [];
       const segments = segmentIds
         .filter((id) => typeof id === "string" && id.length <= 128)
-        .map((id) => content?.segments?.[id])
+        .map((id) => Object.hasOwn(content?.segments ?? {}, id) ? content.segments[id] : null)
         .filter((segment) => segment && typeof segment === "object" && !Array.isArray(segment));
       const carrierIds = Array.isArray(leg.marketingCarrierIds) ? leg.marketingCarrierIds.slice(0, 32) : [];
       const carrierNames = [...new Set(carrierIds.map(carrierName).filter(Boolean))].slice(0, 8);
