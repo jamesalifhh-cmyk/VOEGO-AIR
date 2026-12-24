@@ -115,6 +115,8 @@ The manual workflow separates two approvals: `approve_paid_call` authorizes the 
 
 See [OPERATIONS-CONTRACTS.md](./OPERATIONS-CONTRACTS.md). The draft-only contracts prepare customer-support replies, marketing content with affiliate disclosure and operations change plans with mandatory rollback steps. Delivery, publication, campaign launch, deployment, migrations, secret rotation and permission changes remain disabled. The support contract rejects common direct identifiers, but human privacy review is still mandatory and the local pattern checks are not a full DLP system.
 
+Before selecting a booking supplier or payment provider, follow [RESERVATION-PSP-ONBOARDING.md](./RESERVATION-PSP-ONBOARDING.md). It defines the sandbox, idempotency, webhook, reconciliation, privacy and approval gates without choosing or authorizing a provider.
+
 ## Reservation and payment boundaries
 
 See [COMMERCE-CONTRACTS.md](./COMMERCE-CONTRACTS.md). Provider-neutral reservation and payment intent contracts now define minimal data, versioned state transitions, duplicate provider-event handling and fail-closed operation decisions. They are deliberately not connected to the Agent tool registry, Supabase or a supplier/PSP. Booking, checkout, capture, cancellation and refund remain disabled until providers, credentials, durable persistence, webhook verification and explicit approvals are in place. These modules reject traveler identity details and all cardholder/token fields.
