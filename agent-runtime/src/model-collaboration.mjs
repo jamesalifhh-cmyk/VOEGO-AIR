@@ -26,6 +26,21 @@ function boundedText(value, limit) {
   return typeof value === "string" ? value.slice(0, limit) : "";
 }
 
+function mergeUsage(primary, reviewer) {
+  const allowed = ["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"];
+  const total = {};
+  for (const usage of [primary, reviewer]) {
+    if (!usage || typeof usage !== "object" || Array.isArray(usage)) continue;
+    for (const key of allowed) {
+      const value = usage[key];
+      if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+        total[key] = (total[key] || 0) + value;
+      }
+    }
+  }
+  return Object.keys(total).length ? total : primary ?? null;
+}
+
 /**
  * Wraps a primary model with one isolated, read-only reviewer.
  * The reviewer receives only the user's text and the primary's final text.
@@ -88,6 +103,7 @@ export function createCollaborativeModelClient({
         return {
           ...primary,
           text: candidate + "\n\nRevisão independente (consultiva; nenhuma ação executada):\n" + reviewText,
+          usage: mergeUsage(primary?.usage, reviewed?.usage),
           review: {
             status: "completed",
             model: reviewed?.model || null,
