@@ -25,7 +25,7 @@ function safeRunId(value) {
 function escapeMarkdown(value) {
   return value
     .replace(/\\/g, "\\\\")
-    .replace(/([\[\]<>|])/g, "\\$1")
+    .replace(/[<>\[\]|]/g, (character) => ({ "<": "&lt;", ">": "&gt;", "[": "&#91;", "]": "&#93;", "|": "&#124;" })[character])
     .replace(/[`*_]/g, "\\$&")
     .replace(/\r?\n/g, " ");
 }
