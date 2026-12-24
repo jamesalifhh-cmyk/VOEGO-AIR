@@ -992,6 +992,26 @@ test("routes Finance tasks to a specialist and injects financial safeguards", as
   assert.match(request.system, /Não some moedas, contas, períodos/);
 });
 
+test("routes Operations tasks to a specialist and injects automation guardrails", async () => {
+  let request;
+  const result = await runTask({
+    task: "Projetar automação de workflow com webhook e retentativas",
+    requestedDepartment: "operations",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Desenho operacional preparado.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.operationsSpecialist, "automation_architect");
+  assert.equal(result.operationsSpecialistName, "Arquiteto de Automação");
+  assert.match(request.system, /Especialista de Operações: Arquiteto de Automação/);
+  assert.match(request.system, /idempotência/);
+  assert.match(request.system, /Não execute workflows/);
+});
+
 test("exposes Meta Ads Insights only after the independent external-connector approval", async () => {
   const environment = {
     VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
