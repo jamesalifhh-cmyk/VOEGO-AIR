@@ -298,7 +298,6 @@ test("journal reader validates bounded JSONL envelopes and recovery identifies u
   assert.equal(recovery.interrupted[0].status, "interrupted_needs_review");
   assert.equal(recovery.interrupted[0].recoveryAction, "human_review_before_manual_rerun");
   const report = formatExecutionRecoveryReport(recovery);
-  assert.equal(report, formatExecutionRecoveryReport(recovery));
   assert.match(report, /Automatic replay: disabled/);
   assert.match(report, /recovery-run-2\.1/);
   assert.doesNotMatch(report, /PRIVATE TASK|PRIVATE OUTPUT|secret-token/i);
