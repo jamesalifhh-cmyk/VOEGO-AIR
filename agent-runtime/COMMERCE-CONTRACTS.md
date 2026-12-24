@@ -10,7 +10,7 @@ O projeto ainda não aprovou um fornecedor de reservas nem um provedor de pagame
 
 - O fluxo de viagens pode preparar uma solicitação de reserva com critérios mínimos e chave de idempotência.
 - Toda operação de fornecedor é explicitamente retornada como bloqueada até existir adaptador aprovado, configuração server-side e aprovações humanas independentes.
-- Eventos de fornecedor só podem ser aplicados após verificação de assinatura no servidor. O contrato não verifica assinaturas nem processa webhooks.
+- Eventos de fornecedor só podem ser aplicados após verificação de assinatura no servidor. O contrato não verifica assinaturas nem processa webhooks. O parâmetro `providerEventVerified` é apenas uma pré-condição declarativa para ser fornecida por um adaptador server-side confiável após validação criptográfica real; nunca deve ser controlado pelo navegador, pelo usuário ou por dados do evento.
 - Versão esperada em cada transição evita aplicar eventos sobre um estado desatualizado.
 - Eventos repetidos são reconhecidos pelo ID dentro da janela local limitada; a produção ainda precisará de deduplicação durável e constraint única no banco.
 - Os contratos não aceitam nome, e-mail, telefone, documento, cartão, CVV, token de pagamento ou endereço do viajante.
