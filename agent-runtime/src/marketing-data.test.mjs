@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aggregateCampaignSnapshots, aggregateCampaignSnapshotsByScope, normalizeCampaignSnapshot } from "./marketing-data.mjs";
+import { aggregateCampaignSnapshots, aggregateCampaignSnapshotsByScope, calculateSnapshotPerformance, normalizeCampaignSnapshot } from "./marketing-data.mjs";
 
 const snapshot = (overrides = {}) => ({
   provider: "meta_ads",
@@ -121,7 +121,6 @@ test("scope aggregation rejects invalid or duplicate snapshots and remains bound
 
 
 test("calculates null-safe CTR CPC CPM CPA and attributed ROAS from normalized snapshots", () => {
-  const { calculateSnapshotPerformance } = await import("./marketing-data.mjs");
   const result = calculateSnapshotPerformance(snapshot());
   assert.equal(result.calculated.ctrPercent, 2);
   assert.equal(result.calculated.cpc, 0.5);
@@ -134,7 +133,6 @@ test("calculates null-safe CTR CPC CPM CPA and attributed ROAS from normalized s
 });
 
 test("keeps missing and zero-denominator campaign metrics null", () => {
-  const { calculateSnapshotPerformance } = await import("./marketing-data.mjs");
   const result = calculateSnapshotPerformance(snapshot({
     metrics: { spend: 0, impressions: null, clicks: 0, conversions: null, conversionValue: null },
   }));
@@ -147,8 +145,7 @@ test("keeps missing and zero-denominator campaign metrics null", () => {
   assert.deepEqual(result.missingMetrics, ["impressions", "conversions", "conversionValue"]);
 });
 
-test("rejects malformed performance snapshot metrics", async () => {
-  const { calculateSnapshotPerformance } = await import("./marketing-data.mjs");
+test("rejects malformed performance snapshot metrics", () => {
   assert.throws(() => calculateSnapshotPerformance({ metrics: { spend: -1 } }), /finite non-negative/);
   assert.throws(() => calculateSnapshotPerformance(null), /normalized campaign snapshot/);
 });
