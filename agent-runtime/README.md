@@ -331,3 +331,8 @@ Uma tarefa unitária pode habilitar uma revisão independente entre Anthropic e 
 A revisão é consultiva e limitada a uma chamada por resposta final do modelo principal. O revisor não recebe ferramentas, resultados de ferramentas, credenciais ou identificadores de execução. Recebe somente o texto das mensagens do usuário e a resposta textual candidata, com limites de tamanho. Chamadas do principal que solicitam ferramentas não são revisadas. Se a revisão falhar, a resposta principal é preservada e a falha é indicada sem expor detalhes internos.
 
 O modo multiárea permanece bloqueado quando a revisão cruzada está habilitada nesta versão, para não ultrapassar o orçamento global de chamadas. Nenhuma revisão cruzada é executada em testes automatizados: os testes usam clientes simulados. A revisão adiciona uma chamada paga ao provedor secundário e só deve ser habilitada conscientemente.
+
+
+### Privacidade da revisão cruzada
+
+Antes de encaminhar qualquer conteúdo ao modelo revisor, o módulo remove padrões comuns de credenciais (Bearer, chaves `sk-`, GitHub tokens e access keys AWS), e-mails, CPF, CNPJ e números de cartão. A sanitização é aplicada ao texto do usuário e à resposta candidata enviada somente ao revisor; a resposta principal apresentada ao operador não é alterada. Isso é uma camada auxiliar por padrões, não DLP completa: nomes, telefones, endereços, documentos não padronizados e dados sensíveis indiretos podem permanecer. O opt-in da revisão no workflow deixa explícito que o contexto e a resposta serão enviados ao segundo provedor, e continua exigindo também a aprovação normal de chamada paga. Não habilitar a revisão para conteúdo confidencial ou sensível sem avaliação e autorização apropriadas.
