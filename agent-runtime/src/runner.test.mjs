@@ -297,7 +297,7 @@ test("connector tools remain scoped to the requested department in the model loo
       return { text: "Pesquisa pronta.", model: "mock", usage: null };
     } },
   });
-  assert.deepEqual(request.tools.map((tool) => tool.name), ["marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_build_performance_report", "openseo_site_overview", "openseo_keyword_research"]);
+  assert.deepEqual(request.tools.map((tool) => tool.name), ["marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_evaluate_campaign_optimization", "marketing_build_performance_report", "openseo_site_overview", "openseo_keyword_research"]);
 });
 
 test("executes an injected OpenStreetMap connector through the composed Agent tool loop", async () => {
