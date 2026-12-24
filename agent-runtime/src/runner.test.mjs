@@ -1080,3 +1080,21 @@ test("Google Ads tools require independent connector approval and complete serve
   assert.ok(requestWithApproval.tools.some((tool) => tool.name === "google_ads_campaign_insights"));
   assert.equal(requestWithApproval.tools.some((tool) => /mutate|budget|create_campaign/i.test(tool.name)), false);
 });
+
+
+test("Marketing exposes local creative and campaign planning tools without external connector approval", async () => {
+  let request;
+  await runTask({
+    task: "Criar briefing de criativos e plano de campanha",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "false" },
+    client: { createMessage: async (payload) => { request = payload; return { text: "Plano local preparado.", model: "mock", usage: null }; } },
+  });
+  const names = request.tools.map((tool) => tool.name);
+  assert.ok(names.includes("marketing_create_campaign_blueprint"));
+  assert.ok(names.includes("marketing_create_creative_brief_batch"));
+  assert.ok(names.includes("marketing_calculate_metrics"));
+  assert.equal(names.includes("google_ads_campaign_insights"), false);
+  assert.equal(names.includes("meta_ads_campaign_insights"), false);
+});
