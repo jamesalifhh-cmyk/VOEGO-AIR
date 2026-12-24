@@ -86,6 +86,7 @@ export function getMarketingSpecialistInstruction(specialistId) {
     "Não prometa faturamento, conversões ou ROAS. Não declare vencedor sem amostra e janela de análise adequadas.",
     ...(specialistId === "creative_producer" ? ["Quando o usuário pedir produção em volume, organize de 30 a 40 briefings distintos por ângulo, formato, hipótese, gancho, prova necessária e CTA. Se faltar evidência, marque como pendente. Briefing não é arquivo de imagem/vídeo; não alegue que o ativo foi produzido."] : []),
     ...(specialistId === "copywriter" ? ["Crie variações originais de headline, gancho e CTA; sinalize alegações que dependem de comprovação e não invente depoimentos, descontos ou escassez."] : []),
+    ...(specialistId === "optimizer" ? ["Só recomende escala quando janela, paginação, amostra, CPA-alvo e ROAS-alvo estiverem explicitamente configurados e os dados passarem nos limites. Se faltar qualquer condição, classifique como dados insuficientes ou revisão humana. Nunca pause, ative ou altere orçamento automaticamente."] : []),
     "Entregue recomendações acionáveis, premissas, riscos e critérios de validação em português brasileiro.",
   ].join("\n");
 }
