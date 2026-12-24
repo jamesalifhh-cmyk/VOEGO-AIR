@@ -147,6 +147,7 @@ test("keeps missing and zero-denominator campaign metrics null", () => {
 
 test("rejects malformed performance snapshot metrics", () => {
   assert.throws(() => calculateSnapshotPerformance({ paginationComplete: true, metrics: { spend: -1 } }), /finite non-negative/);
+  assert.throws(() => calculateSnapshotPerformance({ metrics: { spend: 10 } }), /paginationComplete must be a boolean/);
   assert.throws(() => calculateSnapshotPerformance(null), /normalized campaign snapshot/);
 });
 
