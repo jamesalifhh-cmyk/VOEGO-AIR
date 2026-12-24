@@ -108,6 +108,10 @@ jobs:
               abort "#{secret} must require paid-call approval" unless env.fetch(secret).include?("inputs.approve_paid_call")
             end
             abort "Provider API keys must not be exposed at job scope" if execute.fetch("env", {}).key?("ANTHROPIC_API_KEY") || execute.fetch("env", {}).key?("OPENAI_API_KEY")
+            github_token_mapping = env.fetch("GITHUB_TOKEN")
+            abort "GITHUB_TOKEN must require paid-call and external-connector approvals" unless github_token_mapping.include?("inputs.approve_paid_call") && github_token_mapping.include?("inputs.approve_external_connectors") && github_token_mapping.include?("secrets.GITHUB_TOKEN")
+            permissions = workflow.fetch("permissions")
+            abort "The Agent workflow must keep GitHub token permissions read-only" unless permissions.fetch("contents") == "read" && permissions.fetch("issues") == "read" && permissions.fetch("pull-requests") == "read" && permissions.values.all? { |value| value == "read" }
             { "ANTHROPIC_REVIEW_API_KEY" => "anthropic", "OPENAI_REVIEW_API_KEY" => "openai" }.each do |secret, provider|
               mapping = env.fetch(secret)
               abort "Reviewer #{secret} must require both approvals" unless mapping.include?("inputs.approve_paid_call") && mapping.include?("inputs.enable_model_review")
