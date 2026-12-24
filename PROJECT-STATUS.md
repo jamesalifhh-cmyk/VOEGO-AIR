@@ -39,7 +39,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Runtime completo integrado e executável no ambiente oficial.
 - [ ] Planejamento, roteamento, ferramentas, memória operacional e execução multi-etapas homologados.
 - [x] Cliente Anthropic nativo integrado na branch principal por PR #21.
-- [~] Adaptador OpenAI Responses e revisão cruzada Claude/OpenAI preparados em PRs #23/#24; hardening de privacidade, consentimento, SHA imutável e checkout sem credenciais concluído. Heads atuais #23 (`b4f4e249bf3e802e864b05ffc2289b403f35c602`) e #24 (`2793a7bddf1216c4faa691af68d37ef5369b6530`); CI anterior não cobre esses heads. Homologação multiprovedor e integração continuam reservadas.
+- [~] Adaptador OpenAI Responses e revisão cruzada Claude/OpenAI preparados em PRs #23/#24; hardening de privacidade, consentimento, SHA imutável e checkout sem credenciais concluído. Heads atuais #23 (`d99a21c5f01785af53b5a9453539483e49e5a037`) e #24 (`390b94d0fa63778e4b03f1622f04ba579d6fb47a`); CI anterior não cobre esses heads. Homologação multiprovedor e integração continuam reservadas.
 
 **Estado:** preparação técnica ampla concluída em branches: runtime GitHub-first, oito departamentos, loop de ferramentas, planejamento multiárea, orçamento, auditoria, adaptador de escrita isolado, workflows manual/recorrente e hardening de permissões. PRs #9/#33/#36/#39 e #23/#24 seguem draft/empilhadas; integração no produto oficial e homologação multiprovedor ficam para a etapa reservada.
 
@@ -66,7 +66,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Atualização de tarifas e apresentação de itinerários homologadas.
 - [ ] Pesquisa de hospedagem, veículos e experiências integrada.
 
-**Estado:** preparação funcional concluída em branches: adaptador Flights Live Prices v3, autosuggest, refresh, detalhes, ordenação, verificação local de prontidão e smoke test com duas aprovações. PRs #26–#32 seguem draft. O workflow live está restrito a `main`, a segredo só entra no passo aprovado, as Actions estão fixadas em SHA e os checkouts não persistem credenciais. PR #32 head `0ed9911db40b5c72dcab6ca22762b43ce3838f4d`; o hardening recente e os novos casos de timeout ainda não foram testados. Acesso comercial, credencial e smoke test real dependem da Skyscanner e de autorização.
+**Estado:** preparação funcional concluída em branches: adaptador Flights Live Prices v3, autosuggest, refresh, detalhes, ordenação, verificação local de prontidão e smoke test com duas aprovações. PRs #26–#32 seguem draft. O workflow live está restrito a `main`, a segredo só entra no passo aprovado, as Actions estão fixadas em SHA e os checkouts não persistem credenciais. PR #32 head `dee25f4ca572f2b90bff8d9cf23f57a2c1d666a4`; o hardening recente e os novos casos de timeout ainda não foram testados. Acesso comercial, credencial e smoke test real dependem da Skyscanner e de autorização.
 
 ### 7. Integrações com fornecedores e inventário
 - [~] Onboarding, diagnóstico local e workflow live de uma busca + refresh com dupla aprovação preparados; credencial e acesso comercial continuam externos.
@@ -133,7 +133,7 @@ A documentação de seleção de fornecedor e PSP está em `agent-runtime/RESERV
 | PR | Entrega | Evidência / estado |
 |---|---|---|
 | #8 | Prévia VOEGO AIR 2.0 | Workflow #45 aprovado; draft, isolada e não mesclada |
-| #23 | Adaptador OpenAI Responses e seleção de provider | Workflow #728 aprovado em head anterior; head atual `b4f4e249bf3e802e864b05ffc2289b403f35c602`, com hardening posterior ainda não testado; draft e dependente |
+| #23 | Adaptador OpenAI Responses e seleção de provider | Workflow #728 aprovado em head anterior; head atual `d99a21c5f01785af53b5a9453539483e49e5a037`, com hardening posterior ainda não testado; draft e dependente |
 | #29 | Detalhes de itinerários e hardening de referências externas | Workflows #732 e #740 aprovados; 457 testes; draft e não mesclada |
 
 ## Evidências recentes — integração Skyscanner
@@ -357,8 +357,8 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 
 ## Supply chain e least privilege dos workflows — 24/12/2026
 
-- PR #23 head atual: `b4f4e249bf3e802e864b05ffc2289b403f35c602`, draft/open/mergeable.
-- PR #24 head atual: `2793a7bddf1216c4faa691af68d37ef5369b6530`, draft/open/não mergeable enquanto a base #23 avança; atualização de base reservada à integração.
+- PR #23 head atual: `d99a21c5f01785af53b5a9453539483e49e5a037`, draft/open/mergeable.
+- PR #24 head atual: `390b94d0fa63778e4b03f1622f04ba579d6fb47a`, draft/open/não mergeable enquanto a base #23 avança; atualização de base reservada à integração.
 - Actions externas nos quatro workflows do runtime/site/extensão foram fixadas em commits oficiais: checkout v5.0.0 `08c6903cd8c0fde910a37f88322edcfb5dd907a8`, setup-node v5.0.0 `a0853c24544627f65ddf259abe73b1d18a591444`, upload-artifact v4.6.2 `ea165f8d65b6e75b540449e92b4886f43607fa02`, checkout v4.2.2 `11bd71901bbe5b1630ceea73d27597364c9af683`, setup-python v5.6.0 `a26af69be951a213d495a4c3e4e4022e16d87065`.
 - O workflow `agent-validation.yml` passou a conter uma verificação estática para exigir SHA de 40 caracteres em todas as Actions externas e evitar retorno acidental a tags móveis.
 - `GITHUB_TOKEN` passou a ser disponibilizado somente com aprovação simultânea de chamada paga e de conectores externos. Permissões do workflow continuam estritamente read-only para `contents`, `issues` e `pull-requests`; o cliente de escrita continua fora do workflow manual.
@@ -401,10 +401,10 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 
 ### Workflows e cadeia de credenciais
 
-- Branch foundation PR #9: head `a5381306f1575ec7212e5de3c8d31590b6b43e5d`. Checkout manual normalizado com `ref: main`, uma única entrada `persist-credentials: false`; token GitHub read-only exige aprovações paga e do conector. CI estático passou a verificar SHA imutável e isolamento do checkout.
-- Branch PR #39: head `9ac7c941c5608726aefa28595374fa9321bfc4ba`. Além dos gates independentes para revisão recorrente, corrigido o mapeamento da autorização para a variável plural `VOEGO_AGENT_ALLOW_PAID_CALLS`, exatamente a variável lida pelo runner. Validador impede SHA móvel e duplicação/ausência de `persist-credentials: false`.
-- Branch PR #23 (head `b4f4e249bf3e802e864b05ffc2289b403f35c602`) e #24 (head `2793a7bddf1216c4faa691af68d37ef5369b6530`): todos os checkouts agora desativam persistência de credenciais; CI estático verifica hashes e credenciais.
-- Branch PR #31 (head `0839f116f6bd3767a55f0d0d38f0527d76a1655e`) e #32 (head `0ed9911db40b5c72dcab6ca22762b43ce3838f4d`): mesma normalização de checkout e verificação estática; o workflow live continua em `main`, com duas aprovações e a chave Skyscanner somente no passo autorizado.
+- Branch foundation PR #9: head `8e930ff20ae3780fcac4a21d4aa5b18a7465d6aa`. Checkout manual normalizado com `ref: main`, uma única entrada `persist-credentials: false`; token GitHub read-only exige aprovações paga e do conector. CI estático passou a verificar SHA imutável e isolamento do checkout.
+- Branch PR #39: head `a50dfc4a38edf7ed365ee145f0ebc20cddfc622c`. Além dos gates independentes para revisão recorrente, corrigido o mapeamento da autorização para a variável plural `VOEGO_AGENT_ALLOW_PAID_CALLS`, exatamente a variável lida pelo runner. Validador impede SHA móvel e duplicação/ausência de `persist-credentials: false`.
+- Branch PR #23 (head `d99a21c5f01785af53b5a9453539483e49e5a037`) e #24 (head `390b94d0fa63778e4b03f1622f04ba579d6fb47a`): todos os checkouts agora desativam persistência de credenciais; CI estático verifica hashes e credenciais.
+- Branch PR #31 (head `b218ac743c559ffe121ab495cf9cdc6fca62bcf5e`) e #32 (head `dee25f4ca572f2b90bff8d9cf23f57a2c1d666a4`): mesma normalização de checkout e verificação estática; o workflow live continua em `main`, com duas aprovações e a chave Skyscanner somente no passo autorizado.
 - Nenhum teste foi executado após essas alterações, conforme a reserva dos testes finais. As PRs seguem draft. Divergências `mergeable=false` em #24, #31, #32 e #39 decorrem de bases empilhadas que avançaram; rebase permanece para a integração.
 
 ### Proposta de persistência de reservas e pagamentos
@@ -438,3 +438,18 @@ As únicas frentes restantes fora dessa reserva são dependências externas ou d
 6. Aprovar a ativação de monitoramento/backup e plataformas externas de suporte/marketing no ambiente de produção.
 
 Nenhuma dessas pendências foi simulada como concluída. Não houve merge, rebase, chamada paga, reserva, pagamento, alteração do Auth/Plano Supabase ou execução do DDL.
+
+
+## Verificação estática final de workflows — 24/12/2026
+
+A varredura estrutural após as correções conferiu as branches atuais, sem disparar Actions:
+- PR #9 foundation: 4 workflows, 4 checkouts isolados, nenhuma Action externa sem SHA de 40 caracteres.
+- PR #33 execução recorrente: 5 workflows, 5 checkouts isolados, nenhuma Action externa sem SHA de 40 caracteres.
+- PR #36 executor de engenharia: 5 workflows, 5 checkouts isolados, nenhuma Action externa sem SHA de 40 caracteres.
+- PR #39 workflow final do Agent: 6 workflows, 6 checkouts isolados, nenhuma Action externa sem SHA de 40 caracteres.
+- PR #23 OpenAI: 4 workflows, 4 checkouts isolados, nenhuma Action externa sem SHA de 40 caracteres.
+- PR #24 revisão cruzada: 4 workflows, 4 checkouts isolados, nenhuma Action externa sem SHA de 40 caracteres.
+- PR #31 Skyscanner readiness: 4 workflows, 4 checkouts isolados, nenhuma Action externa sem SHA de 40 caracteres.
+- PR #32 Skyscanner live validation: 5 workflows, 5 checkouts isolados, nenhuma Action externa sem SHA de 40 caracteres.
+- O commit oficial fixado para `actions/checkout@v5.0.0` foi confirmado diretamente no repositório oficial `actions/checkout`: `08c6903cd8c0fde910a37f88322edcfb5dd907a8` (40 caracteres). A referência truncada e a variante duplicada foram corrigidas.
+- Essas verificações foram feitas por leitura dos arquivos; não substituem a execução de CI/testes, que permanece reservada. As branches empilhadas não foram rebaseadas nem integradas.
