@@ -14,6 +14,14 @@ function validateEndpoint(value, name) {
   return url;
 }
 
+function validateCoordinates(value, name) {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      !Number.isFinite(value.lat) || value.lat < -90 || value.lat > 90 ||
+      !Number.isFinite(value.lon) || value.lon < -180 || value.lon > 180) {
+    throw new TypeError(`${name} must contain valid latitude and longitude coordinates.`);
+  }
+}
+
 function wait(ms, signal) {
   if (signal?.aborted) return Promise.reject(signal.reason ?? new Error("Request aborted."));
   if (ms <= 0) return Promise.resolve();
@@ -83,6 +91,9 @@ export function createOpenStreetMapHandlers({
 
   return Object.freeze({
     osm_geocode: async ({ query }, { signal } = {}) => {
+      if (typeof query !== "string" || query.trim().length < 2 || query.length > 200) {
+        throw new TypeError("query must contain between 2 and 200 characters.");
+      }
       const normalized = query.trim();
       const key = normalized.toLocaleLowerCase("en");
       const cached = cache.get(key);
@@ -106,6 +117,11 @@ export function createOpenStreetMapHandlers({
     },
 
     osm_route: async ({ start, end, profile }, { signal } = {}) => {
+      validateCoordinates(start, "start");
+      validateCoordinates(end, "end");
+      if (!["car", "bike", "foot"].includes(profile)) {
+        throw new TypeError("profile must be car, bike or foot.");
+      }
       const url = new URL(routeEndpoint.toString().replace(/\/$/, "") + `/route/v1/${profile}/${start.lon},${start.lat};${end.lon},${end.lat}`);
       url.searchParams.set("overview", "false");
       url.searchParams.set("steps", "false");
