@@ -91,7 +91,7 @@ jobs:
             abort "Provider selection must support Anthropic and OpenAI only" unless providers == ["anthropic", "openai"]
             execute = workflow.fetch("jobs").fetch("execute")
             env = execute.fetch("steps").find { |step| step["name"] == "Execute task" }.fetch("env")
-            abort "Provider selection must be passed to the runtime" unless env.fetch("VOEGO_AGENT_PROVIDER").include?("inputs.provider")
+            abort "Provider selection must be passed to the runtime" unless execute.fetch("env").fetch("VOEGO_AGENT_PROVIDER").include?("inputs.provider")
             { "ANTHROPIC_API_KEY" => "anthropic", "OPENAI_API_KEY" => "openai" }.each do |secret, provider|
               mapping = env.fetch(secret)
               abort "#{secret} must require paid-call approval" unless mapping.include?("inputs.approve_paid_call")
