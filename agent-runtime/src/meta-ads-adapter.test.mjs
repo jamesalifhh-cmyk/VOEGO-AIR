@@ -29,11 +29,11 @@ test("reads account metadata and campaign insights using fixed GET requests", as
         date_stop: "2026-12-07",
         actions: [{ action_type: "purchase", value: "3" }, { action_type: "offsite_conversion.fb_pixel_purchase", value: "3" }],
         action_values: [{ action_type: "purchase", value: "900" }],
-      }], paging: {} });
+      }], paging: { next: "https://graph.facebook.com/next", cursors: { after: "meta_cursor_123" } } });
     },
   });
   const result = await handlers.meta_ads_campaign_insights({
-    accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 20,
+    accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8,
   });
   assert.equal(requests.length, 2);
   assert.ok(requests.every((item) => item.options.method === "GET"));
@@ -42,6 +42,9 @@ test("reads account metadata and campaign insights using fixed GET requests", as
   assert.equal(result.campaigns[0].metrics.conversions, 3);
   assert.equal(result.campaigns[0].metrics.conversionValue, 900);
   assert.equal(result.currency, "BRL");
+  assert.equal(result.hasMore, true);
+  assert.equal(result.nextCursor, "meta_cursor_123");
+  assert.equal(requests[1].url.searchParams.get("limit"), "8");
 });
 
 test("rejects accounts outside the explicit allowlist and invalid report windows", async () => {
@@ -119,4 +122,24 @@ test("environment factory stays disabled until all server configuration is valid
     VOEGO_META_GRAPH_API_VERSION: config.apiVersion,
     VOEGO_META_AD_ACCOUNT_IDS_JSON: "not-json",
   }), undefined);
+});
+
+
+test("passes the Meta Insights cursor only to the fixed Insights endpoint", async () => {
+  const requests = [];
+  const handlers = createMetaAdsHandlers({
+    ...config,
+    fetchImpl: async (url) => {
+      requests.push(new URL(url));
+      return requests.length === 1
+        ? response({ currency: "BRL", timezone_name: "UTC" })
+        : response({ data: [], paging: {} });
+    },
+  });
+  const result = await handlers.meta_ads_campaign_insights({
+    accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07",
+    limit: 8, afterCursor: "meta_cursor_123",
+  });
+  assert.equal(requests[1].searchParams.get("after"), "meta_cursor_123");
+  assert.equal(result.hasMore, false);
 });
