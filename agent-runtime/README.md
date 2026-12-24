@@ -214,3 +214,6 @@ The same history inspection report also includes the privacy-safe execution ledg
 
 
 The report builder \`buildMarketingPerformanceReport\` creates one performance summary per compatible source scope and marks the overall report as partial if any metric is missing or a result page is incomplete. It does not add totals across unrelated accounts, providers, currencies or attribution settings.
+
+
+Marketing and Finance can use the local \`marketing_build_performance_report\` tool to consolidate collected Meta Ads, Google Ads and manual-import campaign rows. It keeps incompatible source/account/currency/attribution scopes separate, preserves missing metrics and marks incomplete pagination as partial. It does not require external connector approval and never changes campaigns.
