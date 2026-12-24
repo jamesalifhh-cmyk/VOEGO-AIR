@@ -107,6 +107,8 @@ else:
         ("sb_publishable_" in html and "service_role" not in html, "browser integration must use only a publishable key"),
         ("textContent=item.title" in html and 'imageUrl.protocol!=="https:"' in html, "CMS content must be rendered as text and images must use HTTPS"),
         ("grid.replaceChildren(...cards)" in html and 'document.querySelector(".dest-grid")?.addEventListener("click"' in html, "CMS destinations must preserve safe DOM rendering and delegated search interaction"),
+        ('try{\n    const client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY' in html, "Supabase client initialization must be covered by the static fallback error handler"),
+
 
     ]
     ERRORS.extend(message for passed, message in checks if not passed)
