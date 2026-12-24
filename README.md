@@ -2,12 +2,12 @@
 
 Plataforma de inspiração e planejamento de viagens, com site estático, CMS administrativo protegido e um runtime de agente em desenvolvimento.
 
-> **Estado atual:** o site principal ainda está em modo de manutenção. O redesign VOEGO AIR 2.0, a integração CMS da prévia, o fluxo de publicação GitHub Pages e o runtime avançado do Agent estão em branches/PRs e não devem ser tratados como produção integrada.
+> **Estado atual:** o site institucional oficial está publicado em https://voego-air.github.io/ pelo repositório separado VOEGO-air/voegoair.github.io. Este repositório permanece como fonte de engenharia e histórico. Na homepage da branch main do repositório legado, a tela de manutenção em tela cheia foi removida pelo PR #43, mas um selo visual obsoleto MANUTENÇÃO foi reintroduzido depois; a remoção está em revisão no PR #45. O redesign 2.0 e o runtime avançado do Agent continuam isolados em PRs e não devem ser tratados como produção integrada.
 
 ## Arquitetura
 
 - **Site público:** HTML, CSS e JavaScript estáticos, com assets em `assets/`.
-- **Hospedagem prioritária:** GitHub Pages. O workflow de publicação está sendo preparado em PR; não considere o deploy ativo até integração e validação explícita.
+- **Hospedagem oficial:** GitHub Pages no repositório VOEGO-air/voegoair.github.io; o deploy e os checks passaram no commit 350eb5cbc363861b626e2289a9f12777909afead. O repositório legado também possui histórico e workflows próprios de Pages; sua PR #25 não controla o host oficial da organização.
 - **CMS e autenticação:** Supabase. O painel fica em `admin.html`; o acesso administrativo exige `app_metadata.role = admin` e autenticação multifator TOTP no nível `aal2`.
 - **Dados públicos:** as tabelas de destinos, artigos e ofertas são protegidas por RLS. A prévia VOEGO AIR 2.0 em PR consulta destinos publicados; essa integração CMS ainda não substitui o site principal em manutenção. A chave publishable pode estar no navegador; nunca publique `service_role`, tokens privados ou senhas.
 - **Mapas e dados geográficos:** OpenStreetMap é a prioridade arquitetural para futuras experiências de mapas.
@@ -63,7 +63,7 @@ O diretório `dist/` é um artefato de build; não publique manualmente a partir
 
 ## Estado das entregas
 
-As PRs de redesign, Agent, Skyscanner e publicação Pages permanecem em revisão. Uma PR draft pode ter CI aprovado sem que o código esteja integrado ou homologado. Reservas e pagamentos reais ainda não estão implementados. Consulte o checklist mestre `PROJECT-STATUS.md` na branch de acompanhamento do projeto para evidências e bloqueios atuais.
+As PRs de redesign, Agent, Skyscanner e publicação Pages legada permanecem em revisão. Uma PR draft pode ter CI aprovado sem que o código esteja integrado ou homologado. Reservas e pagamentos reais ainda não estão implementados. Consulte o checklist mestre `PROJECT-STATUS.md` na branch docs/project-status-checklist para evidências e bloqueios atuais.
 
 ## Fluxo de contribuição
 
