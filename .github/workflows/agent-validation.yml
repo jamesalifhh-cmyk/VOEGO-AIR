@@ -85,7 +85,8 @@ jobs:
           ruby -e '
             require "yaml"
             workflow = YAML.load_file("../.github/workflows/agent-task.yml")
-            inputs = workflow.fetch("on").fetch("workflow_dispatch").fetch("inputs")
+            event_config = workflow["on"] || workflow[true]
+            inputs = event_config.fetch("workflow_dispatch").fetch("inputs")
             providers = inputs.fetch("provider").fetch("options")
             abort "Provider selection must support Anthropic and OpenAI only" unless providers == ["anthropic", "openai"]
             execute = workflow.fetch("jobs").fetch("execute")
