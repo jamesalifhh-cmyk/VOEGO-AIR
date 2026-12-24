@@ -9,7 +9,7 @@ Plataforma de inspiração e planejamento de viagens, com site estático, CMS ad
 - **Site público:** HTML, CSS e JavaScript estáticos, com assets em `assets/`.
 - **Hospedagem prioritária:** GitHub Pages. O workflow de publicação está sendo preparado em PR; não considere o deploy ativo até integração e validação explícita.
 - **CMS e autenticação:** Supabase. O painel fica em `admin.html`; o acesso administrativo exige `app_metadata.role = admin` e autenticação multifator TOTP no nível `aal2`.
-- **Dados públicos:** destinos, artigos e ofertas publicados são filtrados por políticas RLS. A chave publishable pode estar no navegador; nunca publique `service_role`, tokens privados ou senhas.
+- **Dados públicos:** as tabelas de destinos, artigos e ofertas são protegidas por RLS. A prévia VOEGO AIR 2.0 em PR consulta destinos publicados; essa integração CMS ainda não substitui o site principal em manutenção. A chave publishable pode estar no navegador; nunca publique `service_role`, tokens privados ou senhas.
 - **Mapas e dados geográficos:** OpenStreetMap é a prioridade arquitetural para futuras experiências de mapas.
 - **Agent:** runtime isolado em `agent-runtime-claude/`, com integrações e especialistas em desenvolvimento por PRs. Jobs do GitHub Actions são finitos; não constituem um processo contínuo em segundo plano.
 - **Fornecedores de viagens:** o adaptador Skyscanner e os testes manuais protegidos estão em PRs. Não há validação de acesso comercial nem busca real homologada.
