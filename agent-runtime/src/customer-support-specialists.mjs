@@ -27,7 +27,7 @@ const SPECIALISTS = Object.freeze({
     name: "Especialista em Interrupções de Viagem",
     mission: "Apoiar clientes diante de atrasos, cancelamentos operacionais e interrupções, priorizando segurança e informação verificada.",
     responsibilities: ["atrasos e conexões perdidas", "interrupções e contingências", "orientação baseada em fontes oficiais", "priorização de casos urgentes", "escalonamento para atendimento humano"],
-    keywords: ["atraso", "conexão perdida", "voo cancelado", "interrupção", "emergência", "aeroporto", "bagagem extraviada", "contingência", "assistência"],
+    keywords: ["atraso", "conexão", "perdi a conexão", "voo atrasado", "voo cancelado", "interrupção", "emergência", "aeroporto", "bagagem extraviada", "contingência", "assistência"],
   }),
   customer_success: Object.freeze({
     name: "Especialista em Experiência do Cliente",
