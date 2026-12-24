@@ -18,6 +18,7 @@ on:
       - feat/skyscanner-autosuggest
       - feat/skyscanner-flight-details
       - feat/travel-flight-ranking
+      - feat/skyscanner-access-readiness
   pull_request:
     branches:
       - main
@@ -30,6 +31,7 @@ on:
       - feat/skyscanner-autosuggest
       - feat/skyscanner-refresh-prices
       - feat/skyscanner-flight-details
+      - feat/travel-flight-ranking
   workflow_dispatch: {}
 
 permissions:
