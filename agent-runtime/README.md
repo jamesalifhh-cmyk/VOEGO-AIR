@@ -16,20 +16,22 @@ This approach is deliberately staged. If a true always-on process becomes necess
 
 ## Model providers
 
-The model adapter will support server-side provider credentials only. Anthropic is the first planned provider; Gemini can be added behind the same interface after its API and credential requirements are verified.
+The runtime now uses a provider-neutral `createMessage` contract with server-side credentials only. Anthropic remains the default provider; OpenAI can be selected explicitly for controlled testing or future model collaboration. Provider selection never triggers a paid call by itself.
 
-For Anthropic, current model IDs are documented in the official [Claude model overview](https://platform.claude.com/docs/en/models/overview). The runtime must use a configurable model ID rather than hard-coding a model into browser code. Model selection and spending limits must be explicit.
+Supported providers:
 
-Required runtime secret when API execution is enabled:
+- `anthropic` (default): `ANTHROPIC_API_KEY`, optional model override `VOEGO_AGENT_MODEL`.
+- `openai`: `OPENAI_API_KEY`, optional model override `VOEGO_AGENT_OPENAI_MODEL`.
 
-- `ANTHROPIC_API_KEY`
+Shared non-secret controls:
 
-Optional non-secret configuration:
-
-- `VOEGO_AGENT_MODEL`
+- `VOEGO_AGENT_PROVIDER=anthropic|openai`
 - `VOEGO_AGENT_MAX_OUTPUT_TOKENS`
+- `VOEGO_AGENT_ALLOW_PAID_CALLS=true` (must still be paired with the programmatic/CLI approval flag).
 
-Do not configure the secret until the user has funded the Anthropic account and explicitly approved a controlled API test. Never put credentials in Git, GitHub Pages, logs, artifacts, issues, or pull requests.
+The OpenAI adapter normalizes text, tool calls, tool results, stop reasons and token usage into the same internal contract used by the bounded Agent loop. API error bodies are not propagated to logs. Both provider clients keep paid calls disabled unless explicitly enabled. All automated tests use mocked fetch responses and do not contact either provider.
+
+For Anthropic model IDs, consult the official [Claude model overview](https://platform.claude.com/docs/en/models/overview). Provider model IDs are configurable; credentials remain server-side and must never be placed in Git, GitHub Pages, logs, artifacts, issues or pull requests. A real provider call requires an explicit human approval and the corresponding repository secret.
 
 ## Initial safety defaults
 
