@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   calculateMarketingMetrics,
   createCreativeTestPlan,
+  createCreativeBriefBatch,
   createMarketingCampaignBlueprint,
   getMarketingSpecialistInstruction,
   listMarketingSpecialists,
@@ -138,4 +139,32 @@ test("requires valid objective, offer, audience and currency-bound budget", () =
   assert.throws(() => createMarketingCampaignBlueprint({
     objective: "Objetivo", offer: "Oferta", targetAudience: "Público", conversionEvent: "Bad Event",
   }), /safe lowercase identifier/);
+});
+
+
+test("generates 36 distinct VOEGO AIR creative briefs across six angles and six formats", () => {
+  const batch = createCreativeBriefBatch({
+    objective: "Gerar visitas qualificadas ao site",
+    offer: "Planejamento e pesquisa de viagens",
+    targetAudience: "Pessoas organizando viagens nacionais e internacionais",
+  });
+  assert.equal(batch.brand, "VOEGO AIR");
+  assert.equal(batch.targetCount, 36);
+  assert.equal(batch.briefs.length, 36);
+  assert.equal(new Set(batch.briefs.map((brief) => brief.id)).size, 36);
+  assert.equal(new Set(batch.briefs.map((brief) => brief.angleId)).size, 6);
+  assert.equal(new Set(batch.briefs.map((brief) => brief.format)).size, 6);
+  assert.equal(batch.productionAuthorized, false);
+  assert.equal(batch.publicationAuthorized, false);
+  assert.ok(batch.briefs.every((brief) => brief.assetCreated === false));
+  assert.ok(batch.briefs.every((brief) => brief.proofRequirement));
+});
+
+test("creative brief batch enforces 30-40 range and required campaign context", () => {
+  assert.throws(() => createCreativeBriefBatch({ targetCount: 29 }), /between 30 and 40/);
+  assert.throws(() => createCreativeBriefBatch({ targetCount: 41 }), /between 30 and 40/);
+  assert.throws(() => createCreativeBriefBatch({ objective: "Teste" }), /offer/);
+  assert.equal(createCreativeBriefBatch({
+    objective: "Objetivo", offer: "Oferta", targetAudience: "Público", targetCount: 40,
+  }).briefs.length, 40);
 });
