@@ -164,8 +164,13 @@ for page in pages:
     for reference in parser.links_without_noopener:
         ERRORS.append(f"{page.name}: target=_blank link missing rel=noopener ({reference})")
     if page.name in PUBLIC_PAGES:
-        if parser.heading_levels.count(1) != 1:
-            ERRORS.append(f"{page.name}: public page must contain exactly one h1 heading")
+        # The maintenance notice uses h2; every public page still has one
+        # page-level h1, regardless of whether maintenance mode is active.
+        expected_h1_count = 1
+        if parser.heading_levels.count(1) != expected_h1_count:
+            ERRORS.append(
+                f"{page.name}: public page must contain exactly {expected_h1_count} h1 heading(s)"
+            )
         for previous, current in zip(parser.heading_levels, parser.heading_levels[1:]):
             if current > previous + 1:
                 ERRORS.append(f"{page.name}: heading hierarchy skips from h{previous} to h{current}")

@@ -1,0 +1,32 @@
+name: VOEGO AIR 2.0 preview validation
+
+on:
+  push:
+    branches: [design/voego-air-2.0]
+  pull_request:
+    branches: [main]
+    paths:
+      - "design-preview/**"
+      - "scripts/validate_design_preview.py"
+      - ".github/workflows/design-preview-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-preview:
+    name: Validate isolated design preview
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Validate preview structure and scripts
+        run: python scripts/validate_design_preview.py
