@@ -178,3 +178,7 @@ The CLI can write a privacy-minimized JSONL journal when the operator explicitly
 The manual GitHub Actions workflow enables this journal for that approved run and uploads it as a separate artifact with a 90-day retention request (subject to repository/org retention policy). The start event makes an interrupted run distinguishable from a finished run when its artifact is available. This is an audit/recovery aid, not automatic task resumption: an operator must inspect the GitHub run and explicitly dispatch a new attempt. The runtime does not persist task payloads and does not replay paid calls automatically.
 
 \`aggregateAuditRecords(records)\` produces bounded counts by status, total duration, allowlisted token totals, and a sum of only explicitly configured USD cost estimates. Unpriced executions remain counted separately; missing provider rates are never guessed. Estimates are not provider invoices.
+
+### Google Ads reporting
+
+A read-only Google Ads campaign reporting adapter is implemented and disabled unless the external-connector approval is enabled and the operator supplies a server-side OAuth refresh credential, pinned API version and explicit customer allowlist. It refreshes a short-lived OAuth token for each query, fetches currency/timezone and bounded campaign metrics, and normalizes results through the shared campaign snapshot contract. It does not mutate campaigns or budgets. See [CONNECTORS.md](./CONNECTORS.md) for the required Google Cloud project access level, OAuth scope and configuration.
