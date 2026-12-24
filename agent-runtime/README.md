@@ -29,7 +29,7 @@ Shared non-secret controls:
 - `VOEGO_AGENT_MAX_OUTPUT_TOKENS`
 - `VOEGO_AGENT_ALLOW_PAID_CALLS=true` (must still be paired with the programmatic/CLI approval flag).
 
-The OpenAI adapter uses `POST /v1/responses` and normalizes message text, function calls, function outputs, stop reasons and token usage into the same internal contract used by the bounded Agent loop. OpenAI's current API documentation recommends Responses for new integrations; the default model is configurable and can be changed without editing code. API error bodies are not propagated to logs. Both provider clients keep paid calls disabled unless explicitly enabled. All automated tests use mocked fetch responses and do not contact either provider.
+The OpenAI adapter uses `POST /v1/responses` with `store: false` and normalizes message text, function calls, function outputs, stop reasons and token usage into the same internal contract used by the bounded Agent loop. OpenAI's current API documentation recommends Responses for new integrations; the default model is configurable and can be changed without editing code. API error bodies are not propagated to logs. Both provider clients keep paid calls disabled unless explicitly enabled. All automated tests use mocked fetch responses and do not contact either provider.
 
 For Anthropic model IDs, consult the official [Claude model overview](https://platform.claude.com/docs/en/models/overview). Provider model IDs are configurable; credentials remain server-side and must never be placed in Git, GitHub Pages, logs, artifacts, issues or pull requests. A real provider call requires an explicit human approval and the corresponding repository secret.
 
