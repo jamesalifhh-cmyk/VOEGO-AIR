@@ -41,6 +41,7 @@ test("one reviewer receives only bounded user text and primary text, never tools
     ],
   });
   assert.equal(result.review.status, "completed");
+  assert.deepEqual(result.usage, { input_tokens: 22, output_tokens: 11 });
   assert.match(result.text, /Revisão independente/);
   assert.equal(reviewerRequest.tools, undefined);
   assert.equal(reviewerRequest.system.includes("Não deve ser encaminhado"), false);
