@@ -171,6 +171,14 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - PRs #25, #40 e #41 permanecem draft e não mescladas. PR #25 e #40 estão mergeable; CI #51509273674 e #51509190917 passaram, respectivamente.
 - Nenhuma dessas mudanças foi publicada em produção.
 
+## Hardening adicional do Agent — 24/12/2026
+
+- PR #39 agora falha fechado quando o modelo envia mais de uma proposta de engenharia na mesma tarefa: a proposta anterior é descartada e nenhuma branch, gravação ou PR é criada.
+- Teste de regressão comprova ausência de operações de escrita para múltiplas propostas.
+- Workflow #51509533381 passou: 216 testes, 0 falhas, sintaxe JavaScript, gates de aprovação, permissões e isolamento de secrets aprovados.
+- PR #39 continua draft, aberta e não mesclada; a cadeia #9 → #33 → #36 → #39 continua sem integração na branch principal.
+- PR #42 adiciona o checklist mestre de 12 fases à raiz; CI #51509454203 aprovado. PR segue draft e não mesclada.
+
 ## Critério de progresso
 
 Não publicar percentual global baseado apenas em arquivos criados ou testes isolados. Atualizar cada fase conforme merge, validação integrada, acesso real aos fornecedores e homologação operacional forem comprovados.
