@@ -4,7 +4,7 @@ const API_HOST = "https://googleads.googleapis.com";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const MAX_RESPONSE_BYTES = 512_000;
 const MAX_PERIOD_DAYS = 90;
-const MAX_CAMPAIGNS = 500;
+const MAX_CAMPAIGNS = 8;
 
 function validateCustomerId(value) {
   if (typeof value !== "string" || !/^\d{10}$/.test(value)) {
@@ -147,9 +147,13 @@ export function createGoogleAdsHandlers({
       if ((endMs - startMs) / 86_400_000 > MAX_PERIOD_DAYS) {
         throw new RangeError("Reporting windows are limited to 90 days.");
       }
-      const limit = input.limit ?? 100;
+      const limit = input.limit ?? MAX_CAMPAIGNS;
       if (!Number.isInteger(limit) || limit < 1 || limit > MAX_CAMPAIGNS) {
-        throw new RangeError("limit must be between 1 and 500.");
+        throw new RangeError("limit must be between 1 and 8.");
+      }
+      const afterCampaignId = input.afterCampaignId;
+      if (afterCampaignId !== undefined && (typeof afterCampaignId !== "string" || !/^\\d{1,20}$/.test(afterCampaignId))) {
+        throw new TypeError("afterCampaignId must be a numeric Google Ads campaign ID cursor.");
       }
 
       const accessToken = await getAccessToken(context.signal);
@@ -171,14 +175,15 @@ export function createGoogleAdsHandlers({
         "metrics.impressions, metrics.clicks, metrics.cost_micros,",
         "metrics.conversions, metrics.conversions_value",
         "FROM campaign",
-        "WHERE segments.date BETWEEN '" + dateStart + "' AND '" + dateEnd + "'",
+        "WHERE segments.date BETWEEN '" + dateStart + "' AND '" + dateEnd + "'" +
+          (afterCampaignId === undefined ? "" : " AND campaign.id > " + afterCampaignId),
         "ORDER BY campaign.id",
         "LIMIT " + (limit + 1),
       ].join(" ");
       const report = await search(customerId, reportQuery, accessToken, context.signal);
-      const hasMore = report.results.length > limit || Boolean(report.nextPageToken);
+      const hasMore = report.results.length > limit;
       const retrievedAt = new Date().toISOString();
-      const campaigns = report.results.slice(0, limit).map((row) => {
+      const snapshots = report.results.slice(0, limit).map((row) => {
         const campaign = row?.campaign;
         const metrics = row?.metrics;
         if (!campaign || (typeof campaign.id !== "string" && typeof campaign.id !== "number") ||
@@ -186,7 +191,7 @@ export function createGoogleAdsHandlers({
           throw new TypeError("Google Ads returned an invalid campaign row.");
         }
         const costMicros = numberOrNull(metrics?.costMicros);
-        return normalizeCampaignSnapshot({
+        const snapshot = normalizeCampaignSnapshot({
           provider: "google_ads",
           accountId: customerId,
           campaignId: String(campaign.id),
@@ -206,7 +211,20 @@ export function createGoogleAdsHandlers({
             conversionValue: numberOrNull(metrics?.conversionsValue),
           },
         });
+        return {
+          campaignId: snapshot.campaignId,
+          campaignName: snapshot.campaignName,
+          metrics: {
+            spend: snapshot.metrics.spend,
+            impressions: snapshot.metrics.impressions,
+            clicks: snapshot.metrics.clicks,
+            conversions: snapshot.metrics.conversions,
+            conversionValue: snapshot.metrics.conversionValue,
+          },
+        };
       });
+      const campaigns = snapshots;
+      const nextAfterCampaignId = hasMore && campaigns.length ? campaigns[campaigns.length - 1].campaignId : undefined;
       return {
         provider: "google_ads",
         accountId: customerId,
@@ -216,10 +234,12 @@ export function createGoogleAdsHandlers({
         periodEnd: dateEnd,
         sourceApiVersion: apiVersion,
         retrievedAt,
+        attributionWindow: null,
         paginationComplete: !hasMore,
         campaigns,
         returned: campaigns.length,
         hasMore,
+        ...(nextAfterCampaignId ? { nextAfterCampaignId } : {}),
       };
     },
   });
