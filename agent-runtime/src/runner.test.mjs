@@ -190,7 +190,7 @@ test("does not create a GitHub tool registry without both repository credentials
       return { text: "Análise.", model: "mock", usage: null };
     } },
   });
-  assert.equal(request.tools, undefined);
+  assert.deepEqual(request.tools.map((tool) => tool.name), ["travel_prepare_search"]);
 });
 
 test("does not expose repository tools to finance tasks", async () => {
@@ -264,7 +264,7 @@ test("automatically composes department-scoped external connectors with GitHub t
   assert.equal(request.tools.some((tool) => tool.name.startsWith("openseo_")), false);
 });
 
-test("external connectors remain absent unless server-side handlers are explicitly injected", async () => {
+test("external providers remain absent without server-side handlers while local search stays available", async () => {
   let request;
   await runTask({
     task: "Pesquisar destinos de viagem",
