@@ -230,5 +230,5 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - Remove a camada de manutenção em tela cheia que bloqueava a homepage e mantém um aviso discreto de preparação.
 - O Google Analytics deixa de carregar automaticamente; o script só é inserido após consentimento explícito, com opções de aceitar e recusar e persistência da escolha no navegador.
 - scripts/validate_site.py ganhou verificações de regressão para impedir o retorno do overlay e do carregamento incondicional de analytics.
-- Head atual: 0daeabf9268f15879ef749091dd6e7abfdf25bd0. O status combinado reporta apenas verificações Vercel com falha por limite de build do plano; não há execução GitHub Actions associada ao head consultado.
+- Head atual: 0daeabf9268f15879ef749091dd6e7abfdf25bd0. GitHub Actions run 51512382053 passou; o job Validate static website concluiu todas as etapas. O deploy preview Netlify reportou sucesso. Os checks Vercel falharam por limite diário de builds do plano, sem relação com o validador do site.
 - PR #43 permanece draft, aberta e não mesclada. Nenhuma publicação foi feita.
