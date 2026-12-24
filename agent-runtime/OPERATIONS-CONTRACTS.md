@@ -10,7 +10,7 @@
 
 ## Marketing
 
-`createMarketingDraft` prepara conteúdo para os canais suportados, valida URL HTTPS e exige declaração explícita quando o material é afiliado. A redação não reescreve links nem parâmetros de rastreamento. Campos de texto e URLs também rejeitam padrões comuns de e-mail, CPF/CNPJ e cartão; essa filtragem auxiliar não é DLP completa e exige revisão humana. Todo conteúdo mantém `factualReviewRequired` e `requiresHumanReview`; publicação, agendamento, campanhas e anúncios permanecem bloqueados.
+`createMarketingDraft` prepara conteúdo para os canais suportados, valida URL HTTPS e exige declaração explícita quando o material é afiliado. A redação não reescreve links nem parâmetros de rastreamento. Campos de texto e URLs também rejeitam padrões comuns de e-mail, CPF/CNPJ e cartão; essa filtragem auxiliar não é DLP completa, pode não detectar formatos desconhecidos e exige revisão humana. Todo conteúdo mantém `factualReviewRequired` e `requiresHumanReview`; publicação, agendamento, campanhas e anúncios permanecem bloqueados.
 
 A camada não cria campanhas em provedores, não publica posts, não envia e-mail e não ativa monetização.
 
