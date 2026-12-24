@@ -1624,7 +1624,7 @@ test("Skyscanner readiness status never calls the provider or exposes credential
   assert.equal(states[0].status, "connector_approval_required");
   assert.equal(states[1].status, "credential_required");
   assert.equal(states[2].status, "ready_for_operator_test");
-  assert.equal(states[2].credentialConfigured, true);
+  assert.equal(states[2].keyConfigured, true);
   assert.equal(states[2].connectorApprovalEnabled, true);
   assert.equal(states[2].providerAccessVerified, false);
   assert.equal(states[2].liveSearchExecuted, false);
