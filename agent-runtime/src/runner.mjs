@@ -129,7 +129,10 @@ export async function runTask({
       externalHandlers.travel_local = {
         ...externalHandlers.travel_local,
         ...connectorHandlers?.travel_local,
-        ...(skyscannerClient ? { skyscanner_flights_search: (input, context) => skyscannerClient.searchUntilComplete(input, { signal: context.signal }) } : {}),
+        ...(skyscannerClient ? {
+          skyscanner_autosuggest_places: (input, context) => skyscannerClient.suggestPlaces(input, { signal: context.signal }),
+          skyscanner_flights_search: (input, context) => skyscannerClient.searchUntilComplete(input, { signal: context.signal }),
+        } : {}),
       };
     }
   }
