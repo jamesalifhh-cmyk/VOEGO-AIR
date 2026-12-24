@@ -199,7 +199,7 @@ Replace the filename with the exact JSONL filename from the artifact. The report
 
 ### VOEGO AIR creative brief batch
 
-The Marketing specialist module includes \`createCreativeBriefBatch\`, which creates 30–40 structured, reviewable briefs (36 by default) across six messaging angles and six Meta/Google formats. Each brief contains a hypothesis, hook template, execution direction, proof requirement, test/control variables and CTA. It produces planning metadata only: no image/video file, ad, campaign or publication is created. The creative producer's instructions also require evidence and rights review before production.
+The Marketing specialist module includes \`createCreativeBriefBatch\`, which creates 30–40 structured, reviewable briefs (36 by default) across seven messaging angles and six Meta/Google formats (the default 36 use six angles; a 40-brief batch uses seven). Each brief contains a hypothesis, hook template, execution direction, proof requirement, test/control variables and CTA. It produces planning metadata only: no image/video file, ad, campaign or publication is created. The creative producer's instructions also require evidence and rights review before production.
 
 
 ### Built-in Marketing tools
