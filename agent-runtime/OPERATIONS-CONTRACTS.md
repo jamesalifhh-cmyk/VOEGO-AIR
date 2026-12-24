@@ -4,7 +4,7 @@
 
 ## Atendimento ao cliente
 
-`createSupportReplyDraft` cria uma resposta de suporte com referência opaca de caso, categoria, prioridade, idioma, assunto e corpo. A allowlist rejeita campos pessoais extras e a validação bloqueia padrões comuns de e-mail, CPF/CNPJ e número de cartão. Isso é uma defesa de minimização, não uma solução completa de DLP: nomes e outros dados indiretos ainda exigem revisão humana.
+`createSupportReplyDraft` cria uma resposta de suporte com referência opaca de caso iniciada por letra (evitando referências numéricas que possam ser identificadores pessoais), categoria, prioridade, idioma, assunto e corpo. A allowlist rejeita campos pessoais extras e a validação bloqueia padrões comuns de e-mail, CPF/CNPJ e número de cartão. Isso é uma defesa de minimização, não uma solução completa de DLP: nomes e outros dados indiretos ainda exigem revisão humana.
 
 `evaluateSupportOperation` bloqueia envio de resposta, encerramento de caso, alteração de conta e emissão de reembolso. Nenhuma mensagem é enviada.
 
