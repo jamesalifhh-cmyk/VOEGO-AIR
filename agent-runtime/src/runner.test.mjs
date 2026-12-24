@@ -1099,6 +1099,7 @@ test("Marketing exposes local creative and campaign planning tools without exter
   assert.ok(names.includes("marketing_create_creative_brief_batch"));
   assert.ok(names.includes("marketing_calculate_metrics"));
   assert.ok(names.includes("marketing_build_performance_report"));
+  assert.ok(names.includes("marketing_evaluate_campaign_optimization"));
   assert.equal(names.includes("google_ads_campaign_insights"), false);
   assert.equal(names.includes("meta_ads_campaign_insights"), false);
 });
@@ -1142,6 +1143,7 @@ test("Finance receives the local cross-platform campaign report without external
   });
   assert.equal(result.status, "completed");
   assert.ok(request.tools.some((tool) => tool.name === "marketing_build_performance_report"));
+  assert.ok(request.tools.some((tool) => tool.name === "marketing_evaluate_campaign_optimization"));
   assert.equal(request.tools.some((tool) => tool.name === "google_ads_campaign_insights"), false);
   assert.equal(request.tools.some((tool) => tool.name === "meta_ads_campaign_insights"), false);
 });
