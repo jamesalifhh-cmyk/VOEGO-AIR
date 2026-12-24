@@ -35,7 +35,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Runtime completo integrado e executável no ambiente oficial.
 - [ ] Planejamento, roteamento, ferramentas, memória operacional e execução multi-etapas homologados.
 - [x] Cliente Anthropic nativo integrado na branch principal por PR #21.
-- [ ] Seleção e colaboração entre provedores de IA homologadas; o adaptador OpenAI em PR #23 ainda é dependente e não mesclado. O head atualizado passou no workflow #728 com 444 testes, incluindo continuidade do estado de raciocínio no ciclo Responses/tool calling.
+- [ ] Seleção e colaboração entre provedores de IA homologadas; o adaptador OpenAI em PR #23 e a revisão cruzada em #24 continuam dependentes e não mesclados. O workflow #728 passou com 444 testes no head histórico anterior; os heads atuais #23 (`73678d10bcd8812cb73a4e4c263d53754a0cf213`) e #24 (`3b460d424e34a5bd551bd762e8548186fb934e61`) receberam hardening posterior e não foram testados nesta etapa.
 
 **Estado:** parcial. Integração do cliente Anthropic foi mesclada; o runtime completo e a integração multi-provedor ainda não estão concluídos.
 
@@ -223,13 +223,13 @@ A documentação de seleção de fornecedor e PSP está em `agent-runtime/RESERV
 
 ## Auditoria de PRs legadas e integridade da branch principal — 24/12/2026
 
-- A branch `main` permaneceu no SHA `1ed6dc85877f9157ab3e99604fb205c1d55b8473` durante esta sessão; nenhuma PR foi mesclada e nenhum deploy foi executado.
+- Na subauditoria histórica, a branch `main` estava em `1ed6dc85877f9157ab3e99604fb205c1d55b8473`. A consulta atual confirma `main` em `347ec09e0dab2e92096127107a5ce95d25cc86da`; nesta retomada, nenhuma PR foi mesclada nem deploy executado.
 - PR #1 (preparação de lançamento) e PR #5 (aviso de manutenção) estão abertas, não draft e com conflito de merge (`mergeable_state=dirty`). Exigem reconciliação manual do diff antes de qualquer integração.
 - PR #6 (workflow Pages antigo) está aberta e mergeable, mas é uma proposta anterior. PR #25 é a implementação mais recente, com allowlist de publicação e job bloqueado fora de `main`; não integrar as duas versões sem comparação.
 - PR #7 (provider Claude) está aberta e mergeable, mas depende da PR #3; a fundação atual do Agent usa a cadeia #9 → #33 → #36 → #39.
 - As PRs #8, #25, #39, #40, #41 e #42 seguem abertas, draft e não mescladas. CI aprovado não equivale a integração nem a produção.
 - PR #41 (README) recebeu correção de precisão; head `48fc25b` passou no workflow #51509709199.
-- PR #42 (checklist) foi atualizado com evidências recentes; head `d6fe30d` aguarda workflow #51510018722.
+- PR #42 (checklist) continua draft/open/mergeable. Head atual `638bef398a2f85b8cf344bef7763cbbe4f3b5ab1`; o workflow #51650236974 passou no head anterior `eb63ebcb5c61f6974d0c0227ee2587f30757751e`, e não cobre os commits posteriores.
 
 ## Proteção adicional do teste real Skyscanner — 24/12/2026
 
