@@ -54,6 +54,8 @@ jobs:
             execute = workflow.fetch("jobs").fetch("execute").fetch("steps").find { |step| step["name"] == "Execute task" }
             abort "Missing independent external connector approval gate" unless execute && execute.fetch("env").fetch("VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS").include?("inputs.approve_external_connectors")
             abort "Paid-call approval must remain independent" unless execute.fetch("env").fetch("VOEGO_AGENT_ALLOW_PAID_CALL").include?("inputs.approve_paid_call")
+            github_token = execute.fetch("env").fetch("GITHUB_TOKEN")
+            abort "GitHub read token must require both paid-call and external-connector approvals" unless github_token.include?("inputs.approve_paid_call") && github_token.include?("inputs.approve_external_connectors")
             abort "Task text must not be injected into job-level environment" if workflow.fetch("jobs").fetch("execute").fetch("env", {}).key?("AGENT_TASK")
             abort "Task must be read from the event payload at execution time" unless execute.fetch("run").include?("GITHUB_EVENT_PATH")
             pricing = execute.fetch("env").fetch("VOEGO_AGENT_MODEL_PRICING_JSON")
@@ -69,14 +71,42 @@ jobs:
             review = workflow.fetch("jobs").fetch("review")
             abort "Continuous workflow must be limited to main" unless review.fetch("if").include?("refs/heads/main")
             abort "Scheduled execution must remain opt-in" unless review.fetch("if").include?("VOEGO_AGENT_SCHEDULE_ENABLED")
+            abort "Scheduled paid calls must require a separate approval variable" unless review.fetch("if").include?("VOEGO_AGENT_SCHEDULE_PAID_CALL_APPROVED")
+            abort "Scheduled GitHub reads must require a separate connector variable" unless review.fetch("if").include?("VOEGO_AGENT_SCHEDULE_EXTERNAL_CONNECTORS_ENABLED")
             abort "Execution timeout must remain bounded to 60 minutes" unless review.fetch("timeout-minutes") == 60
             abort "Workflow permissions must remain read-only" unless workflow.fetch("permissions") == { "contents" => "read", "issues" => "read", "pull-requests" => "read" }
             inputs = workflow.fetch("on", workflow[true]).fetch("workflow_dispatch").fetch("inputs")
             abort "Manual paid approval must default to false" unless inputs.fetch("approve_paid_call").fetch("default") == false
+            abort "Manual GitHub connector approval must default to false" unless inputs.fetch("approve_external_connectors").fetch("default") == false
             abort "Manual model-call budget must remain capped at 33" unless inputs.fetch("max_model_calls").fetch("options").include?("33")
             execution = review.fetch("steps").find { |step| step["name"] == "Execute bounded autonomous review" }
             abort "Execution must require the paid-call gate" unless execution.fetch("run").include?("AGENT_APPROVE_PAID_CALL")
+            connector_gate = review.fetch("env").fetch("AGENT_APPROVE_EXTERNAL_CONNECTORS")
+            abort "Connector approval must be independent for manual and scheduled runs" unless connector_gate.include?("inputs.approve_external_connectors") && connector_gate.include?("VOEGO_AGENT_SCHEDULE_EXTERNAL_CONNECTORS_ENABLED")
+            github_token = execution.fetch("env").fetch("GITHUB_TOKEN")
+            abort "GitHub read token must require both independent approvals" unless github_token.include?("AGENT_APPROVE_PAID_CALL") && github_token.include?("AGENT_APPROVE_EXTERNAL_CONNECTORS")
             abort "External connectors must not be enabled in this workflow" if execution.fetch("env", {}).keys.any? { |key| key.start_with?("VOEGO_OSM_", "VOEGO_SUPABASE_", "VOEGO_OPENSEO_") }
+          '
+
+      - name: Validate immutable third-party actions and checkout credentials
+        run: |
+          ruby -e '
+            require "yaml"
+            paths = Dir.glob("../.github/workflows/*.{yml,yaml}")
+            abort "No workflow files found" if paths.empty?
+            paths.each do |path|
+              workflow = YAML.load_file(path) || {}
+              workflow.fetch("jobs", {}).each do |job_name, job|
+                (job["steps"] || []).each do |step|
+                  ref = step["uses"]
+                  next unless ref && !ref.start_with?("./", "docker://")
+                  abort "#{path}:#{step["name"]} is not pinned to a full immutable SHA" unless ref.match?(/\A[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}\z/)
+                  if ref.start_with?("actions/checkout@")
+                    abort "#{path}:#{step["name"]} must set persist-credentials: false" unless step.fetch("with", {})["persist-credentials"] == false
+                  end
+                end
+              end
+            end
           '
 
       - name: Validate GitHub write adapter safety boundaries
