@@ -1,18 +1,14 @@
 const SEARCH_TYPES = Object.freeze(["flights", "stays", "experiences", "cars"]);
 
 function requiredText(value, name, max = 120) {
-  if (typeof value !== "string" || !value.trim() || value.trim().length > max || /[\\u0000-\\u001f\\u007f]/.test(value)) {
+  if (typeof value !== "string" || !value.trim() || value.trim().length > max || /[\u0000-\u001f\u007f]/.test(value)) {
     throw new TypeError(`${name} must be a non-empty string of at most ${max} characters.`);
   }
-  return value.trim().replace(/\\s+/g, " ");
-}
-
-function optionalText(value, name, max = 120) {
-  return value === undefined || value === null || value === "" ? undefined : requiredText(value, name, max);
+  return value.trim().replace(/\s+/g, " ");
 }
 
 function parseDate(value, name) {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     throw new TypeError(`${name} must use YYYY-MM-DD.`);
   }
   const date = new Date(`${value}T00:00:00.000Z`);
