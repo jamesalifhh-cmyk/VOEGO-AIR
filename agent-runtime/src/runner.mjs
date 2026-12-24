@@ -37,7 +37,7 @@ export async function runTask({
   if (task.length > 5000) throw new RangeError("Task descriptions are limited to 5000 characters.");
   const routing = routeDepartment(task, requestedDepartment);
   if (!allowPaidCall || environment.VOEGO_AGENT_ALLOW_PAID_CALLS !== "true") {
-    return { status: "approval_required", department: routing.department, routingConfidence: routing.confidence, message: "A chamada paga de IA está desativada. Nenhum dado foi enviado à Anthropic." };
+    return { status: "approval_required", department: routing.department, routingConfidence: routing.confidence, message: "A chamada paga de IA está desativada. Nenhum dado foi enviado ao provedor de IA." };
   }
 
   if (signal?.aborted) return { status: "cancelled", department: routing.department, routingConfidence: routing.confidence, message: "Execução cancelada antes da chamada ao modelo." };
