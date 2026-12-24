@@ -8,6 +8,13 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Em andamento, pendente, bloqueado ou aguardando integração.
 - **Parcial** indica que há código e testes em branches/PRs, mas a fase ainda não está concluída.
 
+## Fundação Supabase — referência do schema observada
+
+- A auditoria read-only foi ampliada para confirmar colunas, constraints, índices, triggers, políticas RLS e grants das cinco tabelas públicas.
+- O arquivo `supabase/SCHEMA-REFERENCE.md` registra o estado observado, contagens, políticas, limites de Auth e as nove versões remotas de migrations.
+- A organização Supabase está no plano **Free**. A documentação oficial informa que Leaked Password Protection exige Pro ou superior; o alerta de segurança permanece pendente e não foi alterado.
+- Os corpos SQL originais das nove migrations não foram retornados pelas ferramentas. Nenhum SQL foi inventado nem aplicado. A fase 1 continua parcial até existir uma baseline reproduzível e ambientes homologados.
+
 ## Fases
 
 ### 1. Fundação e arquitetura
