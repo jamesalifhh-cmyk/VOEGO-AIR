@@ -184,13 +184,14 @@ function normalizeResults(payload, query, sessionToken, now, searchRef = null) {
         .sort((a, b) => (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY));
       const best = options[0];
       if (!best) continue;
+      const flightDetails = buildFlightDetails(itinerary, content);
       items.push({
         id: "skyscanner-" + id,
         title: titleFor(itinerary, content, query),
         price: { amount: best.price, currency: query.currency },
         availability: best.price === null ? "unknown" : "available",
         deepLink: best.deepLink,
-        ...(buildFlightDetails(itinerary, content) ? { flightDetails: buildFlightDetails(itinerary, content) } : {}),
+        ...(flightDetails ? { flightDetails } : {}),
       });
       if (items.length >= 30) break;
     }
