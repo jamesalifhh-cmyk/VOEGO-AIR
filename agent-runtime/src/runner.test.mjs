@@ -1144,6 +1144,7 @@ test("Finance receives the local cross-platform campaign report without external
   assert.equal(result.status, "completed");
   assert.ok(request.tools.some((tool) => tool.name === "marketing_build_performance_report"));
   assert.ok(request.tools.some((tool) => tool.name === "marketing_evaluate_campaign_optimization"));
+  assert.ok(request.tools.some((tool) => tool.name === "marketing_reconcile_revenue"));
   assert.equal(request.tools.some((tool) => tool.name === "google_ads_campaign_insights"), false);
   assert.equal(request.tools.some((tool) => tool.name === "meta_ads_campaign_insights"), false);
 });
