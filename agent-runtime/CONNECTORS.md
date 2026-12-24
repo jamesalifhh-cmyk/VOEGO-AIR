@@ -144,3 +144,23 @@ Required server-side settings:
 - `VOEGO_META_AD_LIBRARY_COUNTRIES_JSON`: JSON array of allowed ISO country codes, such as `["BR"]`.
 
 The tool is exposed only to Marketing and Research and only when the separate external-connector approval is enabled. It is not bundled into the Insights token and no eligibility is assumed: the operator must confirm that the Meta app and token are authorized for the requested archive data. The adapter never creates or modifies ads. Tests use mocked responses only; no live Ad Library request was made.
+
+
+### Google Ads reporting adapter (implemented, read-only, disabled by default)
+
+\`src/google-ads-adapter.mjs\` uses the Google Ads REST \`GoogleAdsService.Search\` endpoint with fixed GAQL reporting queries. It obtains a short-lived OAuth access token by exchanging a server-side refresh token, reads customer currency and timezone, and fetches campaign-level impressions, clicks, cost, conversions and conversion value. It converts \`cost_micros\` into the account currency's major unit, preserves reporting dates and timezone, normalizes each campaign through \`src/marketing-data.mjs\`, limits date windows to 90 days and campaign output to 500 rows, and marks capped results incomplete. It never sends a mutation request.
+
+Required server-side settings:
+
+- \`VOEGO_GOOGLE_ADS_CLIENT_ID\`: OAuth client ID from the approved Google Cloud project.
+- \`VOEGO_GOOGLE_ADS_CLIENT_SECRET\`: OAuth client secret.
+- \`VOEGO_GOOGLE_ADS_REFRESH_TOKEN\`: refresh token authorized for the Google Ads scope.
+- \`VOEGO_GOOGLE_ADS_API_VERSION\`: pinned major version, currently \`v26\` (the latest minor release is v26.3; REST endpoint paths use the major version).
+- \`VOEGO_GOOGLE_ADS_CUSTOMER_IDS_JSON\`: JSON array of exact ten-digit customer IDs without hyphens.
+- \`VOEGO_GOOGLE_ADS_LOGIN_CUSTOMER_ID\`: optional ten-digit manager customer ID, without hyphens, when access is routed through an MCC.
+
+The adapter exchanges refresh credentials at \`https://oauth2.googleapis.com/token\` and sends only the short-lived access token in the Google Ads API Authorization header. It does not send a developer-token header: Google sunset developer tokens on September 9, 2026, and API access levels are now tied to the Google Cloud project. Confirm that the same Cloud project owns the OAuth credentials, has the Google Ads API enabled, has the required production access level and permissible use, and is authorized for the intended customer accounts. OAuth must include \`https://www.googleapis.com/auth/adwords\`. Access tokens are short-lived; the adapter refreshes one per tool invocation. No token is written to the journal or logs.
+
+The tool is available only to Marketing and Finance, only when all settings are valid, and only when \`VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS=true\` is independently approved. The Google Cloud project access level determines whether production account reporting is permitted; test access alone cannot query live production accounts. CI uses mocked OAuth and API responses only. No real Google OAuth exchange, reporting request, credential or account access was performed.
+
+The read-only connector is not a campaign manager. Creating, pausing, editing, enabling or changing budgets remains a separate future adapter and is not present in the tool catalog.
