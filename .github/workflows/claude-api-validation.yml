@@ -39,7 +39,6 @@ jobs:
     name: Optional live Claude API smoke test
     if: github.event_name == 'workflow_dispatch' && inputs.live_smoke_test
     runs-on: ubuntu-latest
-    environment: claude-api
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -54,7 +53,7 @@ jobs:
           ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL || 'claude-sonnet-5-6' }}
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "::error::Configure ANTHROPIC_API_KEY in the claude-api environment."
+            echo "::error::Configure ANTHROPIC_API_KEY in repository Actions secrets."
             exit 1
           fi
           npm run smoke
