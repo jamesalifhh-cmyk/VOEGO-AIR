@@ -13,9 +13,10 @@ O recurso `skyscanner_connector_status` é uma verificação local: informa se a
 3. Depois da aprovação, cadastrar `SKYSCANNER_API_KEY` como secret do ambiente de execução no GitHub. Nunca colocar a chave em código, HTML, Git, issues, logs, artefatos públicos ou conversas.
 4. Manter `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS` desativado por padrão e habilitá-lo apenas em uma execução operacional aprovada.
 5. Conferir `skyscanner_connector_status`. O resultado `ready_for_operator_test` indica apenas presença da chave e do gate; ainda não é prova de acesso real.
-6. Só então realizar um teste real de pesquisa com rota, datas exatas e intenção explícita do usuário, respeitando a aprovação e os limites do parceiro.
-7. Validar a tarifa selecionada com `skyscanner_refresh_prices` antes de encaminhar o viajante ao deep link de reserva.
-8. Monitorar respostas HTTP, limites de uso, precisão de preço e conversão de deep links sem registrar credenciais ou tokens de sessão.
+6. Só então solicitar a execução controlada do workflow manual de validação real preparado na PR #32, disponível na branch principal apenas após integração da cadeia dependente. O operador deverá informar origem, destino e datas exatas e marcar duas aprovações independentes: `live_smoke_test=true` e `approve_external_connectors=true`; ambas começam desativadas.
+7. O smoke test autorizado realiza uma única busca e uma atualização individual de tarifa (`skyscanner_refresh_prices`). Não cria reserva, não emite bilhete, não captura pagamento e não altera dados da VOEGO AIR.
+8. Validar a tarifa selecionada antes de encaminhar o viajante ao deep link de reserva; informar que preço e disponibilidade podem mudar no site do fornecedor.
+9. Monitorar respostas HTTP, limites de uso, precisão de preço e conversão de deep links sem registrar credenciais ou tokens de sessão. Não executar o workflow de validação real em branches de PR nem contornar as duas aprovações.
 
 ## Guardrails
 
