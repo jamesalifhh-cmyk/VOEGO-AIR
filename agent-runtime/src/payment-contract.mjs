@@ -146,6 +146,17 @@ export function applyPaymentEvent(intent, event, context = {}) {
   const nextState = TRANSITIONS[intent.state][event.type];
   if (!nextState) throw new Error("Payment event is not valid for the current state.");
 
+  const amountRequired = ["CAPTURED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(event.type);
+  if (amountRequired && event.amountMinor === undefined) {
+    throw new TypeError("amountMinor is required for capture and refund events.");
+  }
+  if (!amountRequired && event.amountMinor !== undefined) {
+    throw new TypeError("amountMinor is only valid for capture and refund events.");
+  }
+  if (event.type !== "FAILED" && event.reasonCode !== undefined) {
+    throw new TypeError("reasonCode is only valid for failed provider events.");
+  }
+
   let capturedMinor = intent.capturedMinor ?? 0;
   let refundedMinor = intent.refundedMinor ?? 0;
   if (event.type === "CAPTURED") {
