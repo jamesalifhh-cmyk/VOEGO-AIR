@@ -237,9 +237,13 @@ export function createSkyscannerFlightsClient({
   apiKey = process.env.SKYSCANNER_API_KEY,
   fetchImpl = globalThis.fetch,
   now = Date.now,
+  timeoutMs = 30_000,
 } = {}) {
   if (typeof apiKey !== "string" || !apiKey.trim()) throw new TypeError("SKYSCANNER_API_KEY is required.");
   if (typeof fetchImpl !== "function") throw new TypeError("A fetch implementation is required.");
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 120_000) {
+    throw new RangeError("timeoutMs must be between 1000 and 120000.");
+  }
 
   const searchSessions = new Map();
 
@@ -254,11 +258,13 @@ export function createSkyscannerFlightsClient({
   }
 
   async function request(url, body, signal, method = "POST") {
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
     const response = await fetchImpl(url, {
       method,
       headers: { "content-type": "application/json", "x-api-key": apiKey },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      signal,
+      signal: requestSignal,
     });
     const text = await response.text();
     if (text.length > MAX_RESPONSE_BYTES) throw new SkyscannerApiError("Skyscanner returned an oversized response.", response.status);
