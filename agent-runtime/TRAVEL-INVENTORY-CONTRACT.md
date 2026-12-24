@@ -1,6 +1,6 @@
 # Contrato de inventário de viagens
 
-Este módulo define o formato interno para normalizar resultados futuros de fornecedores de voos, hospedagem, experiências e aluguel de veículos. É uma fronteira de dados, não um conector.
+Este módulo define o formato interno para normalizar resultados de fornecedores de voos, hospedagem, experiências e aluguel de veículos. É uma fronteira de dados compartilhada pelos adaptadores.
 
 - Origem obrigatória: tipo, identificador/nome do fornecedor e horário UTC de coleta.
 - Fontes `supplier_api` exigem URL HTTPS de origem; importações manuais e fixtures são identificadas separadamente.
@@ -10,9 +10,46 @@ Este módulo define o formato interno para normalizar resultados futuros de forn
 - Frescor padrão de 15 minutos, configurável até 24 horas. Dados antigos são marcados `stale`.
 - Toda resposta exige revalidação antes do checkout. O contrato nunca cria reservas nem captura pagamentos.
 
+## Adaptador Skyscanner — voos
+
+`src/skyscanner-flights-adapter.mjs` implementa o fluxo oficial Flights Live Prices v3:
+
+- `POST /search/create` inicia a pesquisa e `POST /search/poll/{sessionToken}` coleta resultados progressivos.
+- Autenticação por `x-api-key`, exclusivamente no servidor, via variável `SKYSCANNER_API_KEY`.
+- Origem/destino IATA, datas, passageiros, crianças, classe, mercado, idioma e moeda são validados antes da chamada.
+- Até oito consultas de polling, com intervalo configurável e suporte a AbortSignal.
+- Respostas são convertidas ao contrato de inventário; links de reserva precisam ser HTTPS.
+- O adaptador não reserva, não cobra e não confirma disponibilidade final. Os indicadores `liveAvailabilityVerified` e `pricesVerified` continuam `false`.
+- O token da sessão é opaco e não é escrito em logs; erros externos não propagam o corpo de resposta nem a chave.
+- Testes usam fetch simulado e não fazem chamadas externas.
+
+### Configuração
+
+Defina `SKYSCANNER_API_KEY` como secret no ambiente de execução apenas depois da aprovação comercial da Skyscanner. Nunca configure essa chave em GitHub Pages, HTML, JavaScript de navegador, artefatos públicos ou logs.
+
+A API exige candidatura e aprovação da equipe de parcerias. A implementação está pronta para credencial autorizada, mas o acesso real não está presumido nem verificado.
+
+Exemplo de uso server-side:
+
+```js
+import { createSkyscannerFlightsClient } from "./src/skyscanner-flights-adapter.mjs";
+
+const skyscanner = createSkyscannerFlightsClient();
+const results = await skyscanner.searchUntilComplete({
+  originIata: "GRU",
+  destinationIata: "LIS",
+  outboundDate: "2027-03-10",
+  inboundDate: "2027-03-20",
+  adults: 1,
+  market: "BR",
+  locale: "pt-BR",
+  currency: "BRL",
+});
+```
+
 ## Estado atual
 
-Nenhum fornecedor está conectado. Não há credenciais, chamadas HTTP, consulta de inventário ou confirmação real de preço/disponibilidade. O próximo adaptador deve ser implementado apenas após selecionar fornecedor autorizado e validar documentação, autenticação, limites e política de dados. Todos os adaptadores futuros deverão produzir este contrato e ter testes com respostas simuladas.
+O contrato está implementado e possui um adaptador Skyscanner de voos com autenticação server-side. Não há chave comercial configurada, pesquisa real, preço confirmado, reserva ou pagamento. Hospedagem, experiências e aluguel de veículos ainda não possuem adaptadores Skyscanner nesta entrega.
 
 ## Validação
 
