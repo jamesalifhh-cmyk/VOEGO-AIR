@@ -35,6 +35,19 @@ on:
         options:
           - anthropic
           - openai
+      enable_model_review:
+        description: "AUTORIZO uma segunda chamada paga para revisão independente"
+        required: true
+        default: false
+        type: boolean
+      reviewer_provider:
+        description: "Provedor independente de revisão (deve ser diferente do principal)"
+        required: true
+        default: openai
+        type: choice
+        options:
+          - anthropic
+          - openai
       approve_paid_call:
         description: "AUTORIZO chamadas pagas ao provedor de IA nesta execução"
         required: true
@@ -109,6 +122,9 @@ jobs:
           ANTHROPIC_API_KEY: ${{ inputs.provider == 'anthropic' && secrets.ANTHROPIC_API_KEY || '' }}
           OPENAI_API_KEY: ${{ inputs.provider == 'openai' && secrets.OPENAI_API_KEY || '' }}
           AGENT_PROVIDER: ${{ inputs.provider }}
+          REVIEW_PROVIDER: ${{ inputs.reviewer_provider }}
+          ANTHROPIC_REVIEW_API_KEY: ${{ inputs.enable_model_review && inputs.reviewer_provider == 'anthropic' && secrets.ANTHROPIC_API_KEY || '' }}
+          OPENAI_REVIEW_API_KEY: ${{ inputs.enable_model_review && inputs.reviewer_provider == 'openai' && secrets.OPENAI_API_KEY || '' }}
         run: |
           if [[ "${AGENT_PROVIDER}" == "anthropic" && -z "${ANTHROPIC_API_KEY}" ]]; then
             echo "::error::A chamada foi autorizada, mas o secret ANTHROPIC_API_KEY não está configurado."
@@ -118,6 +134,20 @@ jobs:
             echo "::error::A chamada foi autorizada, mas o secret OPENAI_API_KEY não está configurado."
             exit 1
           fi
+          if [[ "${{ inputs.enable_model_review }}" == "true" ]]; then
+            if [[ "${AGENT_PROVIDER}" == "${REVIEW_PROVIDER}" ]]; then
+              echo "::error::O provedor revisor deve ser diferente do provedor principal."
+              exit 1
+            fi
+            if [[ "${REVIEW_PROVIDER}" == "anthropic" && -z "${ANTHROPIC_REVIEW_API_KEY}" ]]; then
+              echo "::error::A revisão foi autorizada, mas o secret Anthropic não está configurado."
+              exit 1
+            fi
+            if [[ "${REVIEW_PROVIDER}" == "openai" && -z "${OPENAI_REVIEW_API_KEY}" ]]; then
+              echo "::error::A revisão foi autorizada, mas o secret OpenAI não está configurado."
+              exit 1
+            fi
+          fi
 
       - name: Execute task
         env:
@@ -125,6 +155,10 @@ jobs:
           VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: ${{ inputs.approve_external_connectors && 'true' || 'false' }}
           ANTHROPIC_API_KEY: ${{ inputs.approve_paid_call && inputs.provider == 'anthropic' && secrets.ANTHROPIC_API_KEY || '' }}
           OPENAI_API_KEY: ${{ inputs.approve_paid_call && inputs.provider == 'openai' && secrets.OPENAI_API_KEY || '' }}
+          VOEGO_AGENT_ENABLE_MODEL_REVIEW: ${{ inputs.approve_paid_call && inputs.enable_model_review && 'true' || 'false' }}
+          VOEGO_AGENT_REVIEW_PROVIDER: ${{ inputs.reviewer_provider }}
+          ANTHROPIC_REVIEW_API_KEY: ${{ inputs.approve_paid_call && inputs.enable_model_review && inputs.reviewer_provider == 'anthropic' && secrets.ANTHROPIC_API_KEY || '' }}
+          OPENAI_REVIEW_API_KEY: ${{ inputs.approve_paid_call && inputs.enable_model_review && inputs.reviewer_provider == 'openai' && secrets.OPENAI_API_KEY || '' }}
           GITHUB_TOKEN: ${{ inputs.approve_paid_call && secrets.GITHUB_TOKEN || '' }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           VOEGO_AGENT_MODEL_PRICING_JSON: ${{ vars.VOEGO_AGENT_MODEL_PRICING_JSON || '' }}
