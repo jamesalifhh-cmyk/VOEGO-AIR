@@ -60,6 +60,19 @@ function optionalString(value, label, maxLength) {
   return requiredString(value, label, maxLength);
 }
 
+function assertNoSensitiveIdentifier(value, label) {
+  if (value === undefined || value === null) return;
+  const patterns = [
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i,
+    /\\b\\d{3}[.\\s]?\\d{3}[.\\s]?\\d{3}[-.\\s]?\\d{2}\\b/,
+    /\\b\\d{2}\\.\\d{3}\\.\\d{3}\\/\\d{4}-\\d{2}\\b/,
+    /\\b(?:\\d[ -]?){13,19}\\b/,
+  ];
+  if (patterns.some((pattern) => pattern.test(value))) {
+    throw new RangeError(label + " must not contain e-mail, CPF/CNPJ or payment-card data.");
+  }
+}
+
 function validDate(value, label) {
   if (value === undefined || value === null || value === "") return undefined;
   const normalized = requiredString(value, label, 10, /^\d{4}-\d{2}-\d{2}$/);
@@ -93,10 +106,17 @@ export function createReservationRequest(input) {
   }
 
   const productRef = requiredString(input.productRef, "productRef", 180);
+  assertNoSensitiveIdentifier(productRef, "productRef");
   const providerCode = optionalString(input.providerCode, "providerCode", 60);
+  assertNoSensitiveIdentifier(providerCode, "providerCode");
   if (providerCode && !/^[a-z0-9][a-z0-9._-]*$/i.test(providerCode)) {
     throw new RangeError("providerCode has an invalid format.");
   }
+
+  const origin = optionalString(input.origin, "origin", 120);
+  const destination = optionalString(input.destination, "destination", 120);
+  assertNoSensitiveIdentifier(origin, "origin");
+  assertNoSensitiveIdentifier(destination, "destination");
 
   const startDate = validDate(input.startDate, "startDate");
   const endDate = validDate(input.endDate, "endDate");
@@ -127,8 +147,8 @@ export function createReservationRequest(input) {
 
   for (const [key, value] of Object.entries({
     providerCode,
-    origin: optionalString(input.origin, "origin", 120),
-    destination: optionalString(input.destination, "destination", 120),
+    origin,
+    destination,
     startDate,
     endDate,
     partySize,
@@ -213,6 +233,7 @@ export function applyReservationEvent(reservation, event, context = {}) {
   const nextState = TRANSITIONS[reservation.state][event.type];
   if (!nextState) throw new Error("Reservation event is not valid for the current state.");
   const providerReference = optionalString(event.providerReference, "providerReference", 200);
+  assertNoSensitiveIdentifier(providerReference, "providerReference");
   const referenceRequired = ["QUOTE_RECEIVED", "CONFIRMED", "CHANGE_CONFIRMED"].includes(event.type);
   if (referenceRequired && !providerReference) {
     throw new TypeError("A verified provider reference is required for this event.");
