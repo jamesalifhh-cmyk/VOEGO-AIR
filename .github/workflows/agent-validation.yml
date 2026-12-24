@@ -19,6 +19,7 @@ on:
       - agent/github-actions-runtime
       - agent/engineering-specialists-foundation
       - agent/specialist-registry
+      - agent/operational-readiness
   workflow_dispatch: {}
 
 permissions:
