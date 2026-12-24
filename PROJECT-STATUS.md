@@ -74,21 +74,21 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Criação, consulta, alteração e cancelamento homologados.
 - [ ] Idempotência, reconciliação e tratamento de falhas testados.
 
-**Estado:** não iniciado. O adaptador atual apenas pesquisa, atualiza preços e encaminha ao fornecedor; não cria reservas.
+**Estado:** parcial. A PR #48 (`feat/reservation-payment-contracts`) adiciona contratos de domínio neutros de fornecedor: solicitação mínima, estados e transições, controle de versão, deduplicação limitada de eventos e exigência de evento verificado. Todas as operações do fornecedor permanecem bloqueadas; não há fornecedor escolhido, reserva real, persistência transacional nem integração. PR #48 está aberta, draft e depende da cadeia #39. Testes adicionados ainda não foram executados nesta etapa.
 
 ### 9. Pagamentos e reembolsos
 - [ ] Provedor de pagamentos aprovado e integrado.
 - [ ] Autorização, captura, estorno e reembolso homologados.
 - [ ] Reconciliação financeira, antifraude e trilha de auditoria validadas.
 
-**Estado:** não iniciado. Nenhum pagamento é processado.
+**Estado:** parcial no nível de contrato, sem capacidade financeira operacional. A PR #48 adiciona intenção de pagamento em unidade monetária mínima, estados versionados, controle de eventos duplicados/verificados e limites de captura/reembolso. Checkout, autorização, captura, void e refund permanecem bloqueados; nenhum PSP foi escolhido e nenhum pagamento é processado. Não há integração, ledger, webhook nem reconciliação. PR #48 está aberta, draft e empilhada sobre PR #39.
 
 ### 10. Suporte, marketing e operações
 - [ ] Fluxos reais de suporte integrados e homologados.
 - [ ] Marketing conectado às plataformas autorizadas, com publicação controlada.
 - [ ] Operações, filas, incidentes e escalonamento validados.
 
-**Estado:** parcial. O CMS e o painel administrativo já existem no site principal e no Supabase; integração com plataformas de marketing, suporte real e operações ainda não foi homologada.
+**Estado:** parcial. Além do CMS e painel administrativo existentes, a PR #49 adiciona contratos somente de rascunho para resposta de suporte, conteúdo de marketing com disclosure afiliado e planos operacionais com pré-condições e rollback. Envio ao cliente, publicação, campanhas, deploy, migrations, rotação de segredos e mudanças de permissões permanecem bloqueados. Nenhuma plataforma externa de suporte ou marketing foi conectada. PR #49 está aberta, draft e depende da PR #48.
 
 ### 11. Integração e homologação
 - [ ] Cadeia de PRs dependentes integrada na ordem correta.
@@ -104,6 +104,15 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Plano de suporte, continuidade e expansão aprovado.
 
 **Estado:** parcial. O site estático foi publicado pelo GitHub Pages no repositório oficial da organização VOEGO-air/voegoair.github.io, com deploy e quality checks aprovados no commit 350eb5cbc363861b626e2289a9f12777909afead. Isso confirma a publicação do site institucional, mas não a homologação dos fluxos de fornecedores, reservas, pagamentos, monitoramento operacional e do Agent.
+
+## Novas entregas contratuais — 24/12/2026
+
+| PR | Fase | Implementação preparada | Estado real |
+|---|---:|---|---|
+| [#48 — contratos de comércio](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/48) | 8 e 9 | Máquina de estados para reservas e intenções de pagamento, controles de versão/idempotência em memória, allowlists de dados e bloqueio fechado de operações externas. | Draft aberto, empilhado sobre PR #39. Sem fornecedor/PSP, sem API real, sem banco transacional e sem execução dos testes desta etapa. |
+| [#49 — contratos de suporte e operações](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/49) | 10 | Rascunhos de atendimento, marketing com disclosure afiliado e planos operacionais com rollback obrigatório. | Draft aberto, empilhado sobre PR #48. Sem plataformas conectadas, mensagens enviadas, publicações ou execução de infraestrutura. |
+
+Os arquivos de teste foram adicionados como especificações executáveis, mas permanecem sem execução conforme o escopo desta etapa. A existência de contratos não muda o estado de homologação de produção.
 
 ## Evidências recentes — outras frentes
 
@@ -205,7 +214,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - **Integração do Agent:** a cadeia #9 → #33 → #36 → #39 precisa de revisão e autorização de merge. A chave `ANTHROPIC_API_KEY` ainda precisa ser configurada como secret antes de executar o workflow pago; as aprovações por execução continuam obrigatórias.
 - **Agenda recorrente:** permanece desligada por padrão; ativar exige autorização expressa e pode gerar custo de API.
 - **Voos:** acesso comercial e chave Skyscanner válidos, além de parâmetros reais de teste e autorização das duas gates do workflow #32.
-- **Reservas e pagamentos:** falta escolher e aprovar fornecedores, credenciais de sandbox/produção, contratos, webhooks e processos de reconciliação. Nenhuma operação financeira foi implementada ou executada.
+- **Reservas e pagamentos:** contratos de domínio neutros foram preparados na PR #48; isso não significa reserva nem pagamento operacional. Faltam fornecedor aprovado, sandbox, credenciais server-side, persistência transacional, webhooks autenticados, idempotência durável, reconciliação e homologação. Nenhuma reserva, cobrança, captura ou restituição foi executada.
 - **Segurança Supabase:** habilitar Leaked Password Protection em Authentication → Settings; a configuração não foi alterada automaticamente.
 - **Publicação/host legado:** o repositório de engenharia executou os workflows de qualidade e GitHub Pages com sucesso no commit 347ec09, mas o fluxo novo e oficial da organização está no repositório separado VOEGO-air/voegoair.github.io. A PR #25 do repositório legado continua draft; não mesclar versões concorrentes sem comparação.
 - **Integração final:** revisar/mesclar PRs dependentes na ordem correta e executar homologação ponta a ponta antes de marcar qualquer fase como concluída.
@@ -273,3 +282,11 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - PR #46: proteção do validador contra âncoras internas inexistentes e links mailto sem destinatário; workflow Validate static website aprovado no run 51643551446. PR segue draft, sem merge.
 - PR #47: canonical, Open Graph, Schema.org, sitemap e robots do host legado alinhados ao domínio oficial; workflow Validate static website aprovado no run 51643954717. PR segue draft, sem merge.
 - PR #43 está integrada. Não deve mais ser descrita como aberta/draft.
+
+## Escopo desta sessão — implementação sem testes finais ou integração
+
+- O trabalho desta etapa cobre preparação de contratos e documentação nas fases 1, 8, 9 e 10.
+- Por solicitação do usuário, os testes finais, testes integrados, integração/merge das PRs dependentes e homologação ponta a ponta permanecem para etapa posterior.
+- PRs #48 e #49 estão em draft e não foram mescladas. Os checks de CI dessas novas PRs ainda não aparecem como executados na consulta feita após a abertura; não declarar aprovação.
+- A fase 11 permanece pendente e não deve ser marcada como concluída.
+- A Leaked Password Protection segue bloqueada pelo plano Free da organização Supabase; a documentação atual consultada informa requisito Pro ou superior. Nenhuma alteração de plano ou configuração foi realizada.
