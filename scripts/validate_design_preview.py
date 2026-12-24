@@ -86,6 +86,12 @@ else:
         ("Preços e disponibilidade devem ser confirmados" in html, "external search must disclose that prices and availability are unverified"),
         ('window.open(destination,"_blank","noopener,noreferrer")' in html, "external search must open with noopener and noreferrer"),
         ("required" in html and 'id="where"' in html, "destination must be required before search"),
+        ('@supabase/supabase-js@2.121.0' in html, "Supabase client must use the pinned site version"),
+        ('from("destinations")' in html and '.eq("status","published")' in html and '.limit(5)' in html, "preview must query only published destinations with a bounded result set"),
+        ("sb_publishable_" in html and "service_role" not in html, "browser integration must use only a publishable key"),
+        ("textContent=item.title" in html and 'imageUrl.protocol!=="https:"' in html, "CMS content must be rendered as text and images must use HTTPS"),
+        ("grid.replaceChildren(...cards)" in html and 'document.querySelector(".dest-grid")?.addEventListener("click"' in html, "CMS destinations must preserve safe DOM rendering and delegated search interaction"),
+
     ]
     ERRORS.extend(message for passed, message in checks if not passed)
     for image in audit.images:
