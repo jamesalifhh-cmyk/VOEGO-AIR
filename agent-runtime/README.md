@@ -111,6 +111,8 @@ Workflow callers may provide an `AbortSignal`. It is forwarded to the planner, A
 The manual workflow separates two approvals: `approve_paid_call` authorizes the Anthropic call; `approve_external_connectors` independently authorizes use of configured OpenStreetMap, Supabase and OpenSEO connector credentials. Both default to `false`. The runtime ignores injected handlers and connector credentials unless `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS=true` is explicitly set by the trusted execution environment. Approving the model call does not implicitly authorize external connector requests.
 
 
+Use [OPERATIONS-RUNBOOK.md](./OPERATIONS-RUNBOOK.md) for the proposed incident, reconciliation, privacy and escalation process. It is documentation only; no alerting, helpdesk, production action or customer notification is connected.
+
 ## Customer, marketing and operations draft boundaries
 
 See [OPERATIONS-CONTRACTS.md](./OPERATIONS-CONTRACTS.md). The draft-only contracts prepare customer-support replies, marketing content with affiliate disclosure and operations change plans with mandatory rollback steps. Delivery, publication, campaign launch, deployment, migrations, secret rotation and permission changes remain disabled. The support contract rejects common direct identifiers, but human privacy review is still mandatory and the local pattern checks are not a full DLP system.
