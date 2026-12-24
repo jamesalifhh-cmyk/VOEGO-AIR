@@ -71,7 +71,6 @@ jobs:
         with:
           persist-credentials: false
           ref: main
-          persist-credentials: false
 
       - name: Set up Node.js 24
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
