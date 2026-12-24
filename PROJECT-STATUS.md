@@ -110,6 +110,8 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 
 | PR | Entrega | Estado |
 |---|---|---|
+| #26 | Adaptador de busca de voos | Workflow #762 aprovado; 442 testes; draft e não mesclada |
+| #27 | Autosuggest e busca por cidade/aeroporto | Workflow #763 aprovado; 449 testes; draft e não mesclada |
 | #28 | Refresh de tarifas por itinerário | Workflow #765 aprovado; 453 testes; draft e não mesclada |
 | #29 | Detalhes de trechos e horários locais | Workflows #732 e #740 aprovados; 457 testes; draft e não mesclada |
 | #30 | Ordenação por preço, escalas e duração | Workflows #734 e #741 aprovados; 457 testes; draft e não mesclada |
