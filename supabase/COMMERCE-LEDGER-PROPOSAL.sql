@@ -10,6 +10,31 @@
 
 BEGIN;
 
+CREATE OR REPLACE FUNCTION public.commerce_contains_common_sensitive_data(input_text text)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+SET search_path TO ''
+AS $function$
+  SELECT
+    coalesce(input_text, '') ~* '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----'
+    OR coalesce(input_text, '') ~* 'Bearer[[:space:]]+[A-Za-z0-9._~+/-]{12,}'
+    OR coalesce(input_text, '') ~* 'eyJ[A-Za-z0-9_-]{10,}[.][A-Za-z0-9_-]{10,}[.][A-Za-z0-9_-]{10,}'
+    OR coalesce(input_text, '') ~* 'AIza[0-9A-Za-z_-]{20,}'
+    OR coalesce(input_text, '') ~* 'xox[baprs]-[A-Za-z0-9-]{10,}'
+    OR coalesce(input_text, '') ~* '(sk|rk)_(live|test)_[A-Za-z0-9]{16,}'
+    OR coalesce(input_text, '') ~* 'sk-[A-Za-z0-9_-]{16,}'
+    OR coalesce(input_text, '') ~* 'github_pat_[A-Za-z0-9_]{20,}'
+    OR coalesce(input_text, '') ~* 'gh[pousr]_[A-Za-z0-9]{20,}'
+    OR coalesce(input_text, '') ~* '(AKIA|ASIA)[0-9A-Z]{16}'
+    OR coalesce(input_text, '') ~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}'
+    OR coalesce(input_text, '') ~ '[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}[-.]?[0-9]{2}'
+    OR coalesce(input_text, '') ~ '[0-9]{2}[.]?[0-9]{3}[.]?[0-9]{3}/[0-9]{4}-[0-9]{2}'
+    OR coalesce(input_text, '') ~ '([0-9][ -]?){13,19}';
+$function$;
+
+
 CREATE TABLE public.commerce_reservations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   idempotency_key text NOT NULL,
@@ -73,6 +98,12 @@ CREATE TABLE public.commerce_reservations (
       AND coalesce(provider_reference, '') !~ '[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}[-.]?[0-9]{2}'
       AND coalesce(provider_reference, '') !~ '[0-9]{2}[.]?[0-9]{3}[.]?[0-9]{3}/[0-9]{4}-[0-9]{2}'
       AND coalesce(provider_reference, '') !~ '([0-9][ -]?){13,19}'
+      AND NOT public.commerce_contains_common_sensitive_data(idempotency_key)
+      AND NOT public.commerce_contains_common_sensitive_data(product_ref)
+      AND NOT public.commerce_contains_common_sensitive_data(provider_code)
+      AND NOT public.commerce_contains_common_sensitive_data(origin)
+      AND NOT public.commerce_contains_common_sensitive_data(destination)
+      AND NOT public.commerce_contains_common_sensitive_data(provider_reference)
     )
 
 );
@@ -133,6 +164,10 @@ CREATE TABLE public.commerce_payment_intents (
       AND coalesce(provider_reference, '') !~ '[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}[-.]?[0-9]{2}'
       AND coalesce(provider_reference, '') !~ '[0-9]{2}[.]?[0-9]{3}[.]?[0-9]{3}/[0-9]{4}-[0-9]{2}'
       AND coalesce(provider_reference, '') !~ '([0-9][ -]?){13,19}'
+      AND NOT public.commerce_contains_common_sensitive_data(idempotency_key)
+      AND NOT public.commerce_contains_common_sensitive_data(description)
+      AND NOT public.commerce_contains_common_sensitive_data(provider_code)
+      AND NOT public.commerce_contains_common_sensitive_data(provider_reference)
     )
 
 );
@@ -158,6 +193,8 @@ CREATE TABLE public.commerce_provider_events (
       AND provider_event_id !~ '[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}[-.]?[0-9]{2}'
       AND provider_event_id !~ '[0-9]{2}[.]?[0-9]{3}[.]?[0-9]{3}/[0-9]{4}-[0-9]{2}'
       AND provider_event_id !~ '([0-9][ -]?){13,19}'
+      AND NOT public.commerce_contains_common_sensitive_data(provider_code)
+      AND NOT public.commerce_contains_common_sensitive_data(provider_event_id)
     ),
   CONSTRAINT commerce_provider_events_unique_provider_id
     UNIQUE (provider_code, provider_event_id),
@@ -229,6 +266,9 @@ GRANT SELECT, INSERT ON TABLE public.commerce_provider_events TO service_role;
 
 REVOKE ALL ON FUNCTION public.set_commerce_updated_at() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.set_commerce_updated_at() TO service_role;
+
+REVOKE ALL ON FUNCTION public.commerce_contains_common_sensitive_data(text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.commerce_contains_common_sensitive_data(text) TO service_role;
 
 COMMENT ON TABLE public.commerce_reservations IS
   'Server-side reservation state. Idempotency is enforced by a unique key and request SHA-256.';
