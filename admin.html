@@ -325,7 +325,7 @@ $('#forgotPasswordBtn').addEventListener('click',async()=>{
  const btn=$('#forgotPasswordBtn');btn.disabled=true;
  message($('#loginMessage'),'Solicitando link de recuperação...');
  try{
-  const recoveryRedirect=window.location.hostname.endsWith('github.io')?'https://voego-air.vercel.app/admin.html':window.location.origin+window.location.pathname;
+  const recoveryRedirect=window.location.origin+window.location.pathname;
   const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:recoveryRedirect});
   if(error)throw error;
   message($('#loginMessage'),'Se este e-mail estiver cadastrado, o link de recuperação será enviado. Verifique também o spam.','ok');

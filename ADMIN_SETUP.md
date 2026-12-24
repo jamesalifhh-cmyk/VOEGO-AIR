@@ -17,6 +17,18 @@ where email = lower('SEU_EMAIL_AQUI');
 
 4. Faça login em `/admin.html` com esse e-mail e a senha criada. Se já estava conectado antes da promoção, saia e entre novamente para renovar o token.
 
+## URL de recuperação e autenticação em dois fatores
+
+1. Em **Authentication → URL Configuration**, defina **Site URL** como `https://voego-air.github.io/`.
+2. Em **Redirect URLs**, adicione a URL exata do painel publicado: `https://voego-air.github.io/admin.html`.
+3. Remova o host legado/Vercel da allowlist quando não houver mais fluxos legítimos que dependam dele. Não habilite curingas amplos para resolver redirecionamentos.
+4. O painel solicita configuração de TOTP no primeiro acesso administrativo e exige nível de autenticação `aal2` antes de exibir o conteúdo administrativo.
+5. Se o domínio ou caminho de hospedagem mudar, atualize a allowlist do Supabase Auth para o novo endereço. O painel usa a origem e o caminho da implantação atual para o fluxo de recuperação de senha.
+
+## Reforço de segurança recomendado
+
+No Supabase, abra **Authentication → Sign In / Providers → Email** e verifique **Leaked Password Protection**. O Security Advisor reportou a proteção desativada na auditoria de 24/12/2026. A documentação atual do Supabase informa que esse recurso exige plano Pro ou superior; a organização observada está no plano Free. Portanto, a correção depende de decisão e autorização de mudança de plano/custo antes da habilitação. Nenhuma alteração de plano ou configuração foi feita.
+
 ## O que o painel administra
 
 - **Destinos:** título, slug, país, região, resumo, descrição, imagem, destaque e publicação.
