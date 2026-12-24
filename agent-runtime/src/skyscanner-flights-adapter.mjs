@@ -177,8 +177,10 @@ function normalizeResults(payload, query, sessionToken, now, searchRef = null) {
         .map((option) => {
           const price = amountToNumber(option?.price?.amount);
           const links = Array.isArray(option?.items) ? option.items : [];
-          const link = links.find((entry) => typeof entry?.deepLink === "string" && /^https:\/\//i.test(entry.deepLink));
-          return { price, deepLink: link?.deepLink || null };
+          const deepLink = links
+            .map((entry) => safeHttpsDeepLink(entry?.deepLink))
+            .find(Boolean);
+          return { price, deepLink: deepLink || null };
         })
         .filter((option) => option.deepLink)
         .sort((a, b) => (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY));
@@ -229,6 +231,24 @@ function normalizeResults(payload, query, sessionToken, now, searchRef = null) {
   return { status, snapshot, sessionToken, ...(searchRef ? { searchRef } : {}) };
 }
 
+function safeHttpsDeepLink(value) {
+  if (typeof value !== "string" || value.length > 2048 || /[\u0000-\u001f\u007f]/.test(value)) return null;
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  const hostname = url.hostname.toLowerCase();
+  if (url.protocol !== "https:" || !hostname || url.username || url.password) return null;
+  if (!hostname.includes(".") || hostname === "localhost" || hostname.endsWith(".localhost") ||
+      hostname.endsWith(".local") || hostname.endsWith(".internal") ||
+      /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname) || hostname.startsWith("[")) {
+    return null;
+  }
+  return url.href;
+}
+
 function responseHeader(response, name) {
   return response.headers?.get?.(name) || undefined;
 }
@@ -258,6 +278,9 @@ export function createSkyscannerFlightsClient({
   }
 
   async function request(url, body, signal, method = "POST") {
+    if (signal !== undefined && !(signal instanceof AbortSignal)) {
+      throw new TypeError("signal must be an AbortSignal.");
+    }
     const timeoutSignal = AbortSignal.timeout(timeoutMs);
     const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
     const response = await fetchImpl(url, {
