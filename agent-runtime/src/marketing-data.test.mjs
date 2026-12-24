@@ -356,3 +356,11 @@ test("rejects malformed report scopes, duplicate campaigns and oversized report 
   assert.throws(() => buildMarketingPerformanceReportFromReports([{ ...report, campaigns: [] }]), /between 1 and 40/);
   assert.throws(() => buildMarketingPerformanceReportFromReports([report, ...Array.from({ length: 4 }, () => report)]), /between 1 and 4/);
 });
+
+
+test("rejects direct aggregation across different source API versions", () => {
+  assert.throws(() => aggregateCampaignSnapshots([
+    snapshot(),
+    snapshot({ campaignId: "campaign_2", sourceApiVersion: "v28.0" }),
+  ]), /API version/);
+});
