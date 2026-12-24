@@ -16,7 +16,6 @@ const VERIFIED_EVENTS = new Set([
   "CANCELLED",
   "CANCELLATION_FAILED",
 ]);
-const EVENT_TYPES = new Set(Object.values(TRANSITIONS).flatMap((transitions) => Object.keys(transitions)));
 const MAX_TRACKED_PROVIDER_EVENTS = 64;
 
 const TRANSITIONS = Object.freeze({
@@ -33,6 +32,8 @@ const TRANSITIONS = Object.freeze({
   failed: Object.freeze({}),
   cancelled: Object.freeze({}),
 });
+
+const EVENT_TYPES = new Set(Object.values(TRANSITIONS).flatMap((transitions) => Object.keys(transitions)));
 
 function assertRecord(value, label) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
