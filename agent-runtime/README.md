@@ -111,6 +111,12 @@ Workflow callers may provide an `AbortSignal`. It is forwarded to the planner, A
 The manual workflow separates two approvals: `approve_paid_call` authorizes the Anthropic call; `approve_external_connectors` independently authorizes use of configured external read connectors. In the continuous review workflow, this second approval is limited to the GitHub read-only token; OpenStreetMap, Supabase and OpenSEO credentials are not injected. Both default to `false`. The runtime ignores injected handlers and connector credentials unless `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS=true` is explicitly set by the trusted execution environment. Approving the model call does not implicitly authorize external connector requests.
 
 
+Before selecting any booking supplier or payment service provider, follow [RESERVATION-PSP-ONBOARDING.md](./RESERVATION-PSP-ONBOARDING.md). It defines sandbox, idempotency, webhooks, reconciliation, privacy, approval and production-readiness gates; it does not select or authorize a provider.
+
+## Reservation and payment boundaries
+
+See [COMMERCE-CONTRACTS.md](./COMMERCE-CONTRACTS.md). Provider-neutral reservation and payment intent contracts now define minimal data, versioned state transitions, duplicate provider-event handling and fail-closed operation decisions. They are deliberately not connected to the Agent tool registry, Supabase or a supplier/PSP. Booking, checkout, capture, cancellation and refund remain disabled until providers, credentials, durable persistence, webhook verification and explicit approvals are in place. These modules reject traveler identity details and all cardholder/token fields.
+
 ## Execution audit records
 
 Every CLI execution now produces a privacy-minimized audit record with an execution identifier, status, participating department names, model identifier when available, bounded token-usage fields, start/end timestamps and duration. It never stores the original task, model response, tool payloads, credentials or raw error details. In GitHub Actions, the runtime appends the same safe record to `GITHUB_STEP_SUMMARY`; the JSON output also includes the audit metadata. The Markdown formatter independently allowlists identifiers, departments, timestamps and numeric counters, so even a malformed record cannot inject headings, links or table rows into the summary. If the summary file is unavailable, the run still returns its safe JSON audit metadata and emits only a generic warning. GitHub's own workflow retention settings govern how long the summary remains available.
