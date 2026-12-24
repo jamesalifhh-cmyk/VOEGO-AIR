@@ -64,7 +64,7 @@ O diretório `dist/` é um artefato de build; não publique manualmente a partir
 
 ## Estado das entregas
 
-As PRs de redesign, Agent, Skyscanner e publicação Pages legada permanecem em revisão. Uma PR draft pode ter CI aprovado sem que o código esteja integrado ou homologado. Reservas e pagamentos reais ainda não estão implementados. Consulte o checklist mestre `PROJECT-STATUS.md` na branch docs/project-status-checklist para evidências e bloqueios atuais.
+As PRs de redesign, Agent, Skyscanner, contratos de comércio (#48) e contratos de suporte/operações (#49), além da publicação Pages legada, permanecem em revisão. As PRs #48 e #49 preparam somente contratos de domínio e rascunhos; não habilitam reservas, pagamentos, mensagens, campanhas ou operações reais. Uma PR draft pode ter CI aprovado sem que o código esteja integrado ou homologado. Consulte o checklist mestre `PROJECT-STATUS.md` na branch `docs/project-status-checklist` e os documentos `agent-runtime/COMMERCE-CONTRACTS.md`, `agent-runtime/OPERATIONS-CONTRACTS.md` e `agent-runtime/RESERVATION-PSP-ONBOARDING.md` para evidências e bloqueios atuais.
 
 ## Fluxo de contribuição
 
