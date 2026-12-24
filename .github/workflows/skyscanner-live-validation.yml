@@ -62,6 +62,7 @@ concurrency:
 jobs:
   live_smoke:
     name: Explicitly approved Skyscanner live search and refresh
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
