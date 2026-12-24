@@ -179,3 +179,22 @@ export function calculateSnapshotPerformance(snapshot) {
     note: "ROAS usa valor de conversão atribuído pela plataforma; não representa lucro, receita conciliada nem margem.",
   });
 }
+
+
+export function buildMarketingPerformanceReport(snapshots) {
+  const groups = aggregateCampaignSnapshotsByScope(snapshots);
+  const scopes = groups.map((group) => calculateSnapshotPerformance(group));
+  return Object.freeze({
+    status: scopes.every((scope) => scope.dataQuality === "complete") ? "complete" : "partial_data",
+    campaignScopes: scopes.length,
+    campaignCount: groups.reduce((sum, group) => sum + group.campaignCount, 0),
+    scopes: Object.freeze(scopes),
+    crossScopeTotalsCombined: false,
+    profitabilityAvailable: false,
+    limitations: Object.freeze([
+      "Escopos de provedores, contas, períodos, moedas e atribuição diferentes não são somados.",
+      "ROAS representa valor de conversão atribuído pela plataforma, não lucro nem receita conciliada.",
+      "Dados ausentes e paginação incompleta precisam ser resolvidos antes de decisões de escala.",
+    ]),
+  });
+}
