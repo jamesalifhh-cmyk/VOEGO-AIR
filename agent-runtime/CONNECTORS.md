@@ -188,3 +188,8 @@ Campaign snapshot reporting can derive CTR, CPC, CPM, CPA and platform-attribute
 
 
 \`buildMarketingPerformanceReport\` produces a cross-platform report with one summary per compatible scope. It never combines Meta and Google totals or mixes currencies/accounts/attribution windows. The overall status becomes \`partial_data\` whenever a source metric is missing or pagination is incomplete.
+
+
+### Optimization review gates
+
+\`evaluateCampaignOptimization\` requires operator-supplied minimum conversion count and reporting-window length, plus explicit CPA/ROAS targets for a scale candidate. An optional maximum spend without conversions can trigger \`pause_review\`, which is only a human-review recommendation. Incomplete metrics, incomplete pagination or an undersized window return \`insufficient_data\`. The evaluator never pauses, activates or changes a budget.
