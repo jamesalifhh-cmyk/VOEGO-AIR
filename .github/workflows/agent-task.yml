@@ -151,7 +151,7 @@ jobs:
 
       - name: Execute task
         env:
-          VOEGO_AGENT_ALLOW_PAID_CALL: ${{ inputs.approve_paid_call && 'true' || 'false' }}
+          VOEGO_AGENT_ALLOW_PAID_CALLS: ${{ inputs.approve_paid_call && 'true' || 'false' }}
           VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: ${{ inputs.approve_external_connectors && 'true' || 'false' }}
           ANTHROPIC_API_KEY: ${{ inputs.approve_paid_call && inputs.provider == 'anthropic' && secrets.ANTHROPIC_API_KEY || '' }}
           OPENAI_API_KEY: ${{ inputs.approve_paid_call && inputs.provider == 'openai' && secrets.OPENAI_API_KEY || '' }}
