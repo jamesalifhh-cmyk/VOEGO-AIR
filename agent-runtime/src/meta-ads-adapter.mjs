@@ -3,6 +3,7 @@ import { normalizeCampaignSnapshot } from "./marketing-data.mjs";
 const GRAPH_HOST = "https://graph.facebook.com";
 const MAX_RESPONSE_BYTES = 256_000;
 const MAX_PERIOD_DAYS = 90;
+const MAX_CAMPAIGNS_PER_PAGE = 8;
 
 function validateAccountId(value) {
   if (typeof value !== "string" || !/^act_\d{5,20}$/.test(value)) throw new TypeError("accountId must be a valid allowlisted Meta ad account ID.");
@@ -100,8 +101,10 @@ export function createMetaAdsHandlers({
       const endMs = Date.parse(`${dateEnd}T00:00:00Z`);
       if (startMs > endMs) throw new RangeError("dateStart must not be after dateEnd.");
       if ((endMs - startMs) / 86_400_000 > MAX_PERIOD_DAYS) throw new RangeError("Reporting windows are limited to 90 days.");
-      const limit = input.limit ?? 50;
-      if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError("limit must be between 1 and 100.");
+      const limit = input.limit ?? MAX_CAMPAIGNS_PER_PAGE;
+      if (!Number.isInteger(limit) || limit < 1 || limit > MAX_CAMPAIGNS_PER_PAGE) throw new RangeError("limit must be between 1 and 8.");
+      const afterCursor = input.afterCursor;
+      if (afterCursor !== undefined && (typeof afterCursor !== "string" || !/^[A-Za-z0-9_+/=-]{1,2048}$/.test(afterCursor))) throw new TypeError("afterCursor must be a valid bounded Meta pagination cursor.");
 
       const account = await request(accountId, { fields: "currency,timezone_name" }, context.signal);
       if (typeof account.currency !== "string" || !/^[A-Z]{3}$/.test(account.currency) ||
@@ -113,15 +116,17 @@ export function createMetaAdsHandlers({
         time_range: JSON.stringify({ since: dateStart, until: dateEnd }),
         fields: "campaign_id,campaign_name,spend,impressions,clicks,actions,action_values,date_start,date_stop",
         limit,
+        ...(afterCursor === undefined ? {} : { after: afterCursor }),
       }, context.signal);
       if (!Array.isArray(insights.data)) throw new TypeError("Meta Ads insights response did not contain a data array.");
       const retrievedAt = new Date().toISOString();
-      const campaigns = insights.data.slice(0, limit).map((row) => {
+      const hasMore = Boolean(insights.paging?.next);
+      const snapshots = insights.data.slice(0, limit).map((row) => {
         if (!row || typeof row !== "object" || typeof row.campaign_id !== "string" || !row.campaign_id ||
             typeof row.campaign_name !== "string" || !row.campaign_name) {
           throw new TypeError("Meta Ads returned an invalid campaign row.");
         }
-        return normalizeCampaignSnapshot({
+        const snapshot = normalizeCampaignSnapshot({
           provider: "meta_ads",
           accountId,
           campaignId: row.campaign_id,
@@ -132,7 +137,7 @@ export function createMetaAdsHandlers({
           currency: account.currency,
           retrievedAt,
           sourceApiVersion: apiVersion,
-          paginationComplete: !insights.paging?.next,
+          paginationComplete: !hasMore,
           metrics: {
             spend: numberOrNull(row.spend),
             impressions: numberOrNull(row.impressions),
@@ -141,7 +146,19 @@ export function createMetaAdsHandlers({
             conversionValue: actionMetric(row.action_values, ["purchase", "offsite_conversion.fb_pixel_purchase", "omni_purchase"]),
           },
         });
+        return {
+          campaignId: snapshot.campaignId,
+          campaignName: snapshot.campaignName,
+          metrics: {
+            spend: snapshot.metrics.spend,
+            impressions: snapshot.metrics.impressions,
+            clicks: snapshot.metrics.clicks,
+            conversions: snapshot.metrics.conversions,
+            conversionValue: snapshot.metrics.conversionValue,
+          },
+        };
       });
+      const campaigns = snapshots;
       return {
         provider: "meta_ads",
         accountId,
@@ -151,10 +168,12 @@ export function createMetaAdsHandlers({
         periodEnd: dateEnd,
         sourceApiVersion: apiVersion,
         retrievedAt,
-        paginationComplete: !insights.paging?.next,
+        attributionWindow: null,
+        paginationComplete: !hasMore,
         campaigns,
         returned: campaigns.length,
-        hasMore: Boolean(insights.paging?.next),
+        hasMore,
+        ...(typeof insights.paging?.cursors?.after === "string" ? { nextCursor: insights.paging.cursors.after } : {}),
       };
     },
   });
