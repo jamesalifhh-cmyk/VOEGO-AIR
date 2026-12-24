@@ -371,6 +371,6 @@ test("audit summary validates specialist identifiers and never renders untrusted
     finishedAt: "2026-12-23T10:00:01.000Z",
     durationMs: 1000,
   });
-  assert.match(summary, /Especialistas \\| engineering:frontend_engineer/);
+  assert.match(summary, /\\| Especialistas \\| engineering:frontend_engineer \\|/);
   assert.doesNotMatch(summary, /bad\\|injected|unknown:source_verifier/);
 });
