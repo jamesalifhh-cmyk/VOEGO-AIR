@@ -58,6 +58,17 @@ test("reservation request validates dates and idempotency keys", () => {
   assert.throws(() => createReservationRequest({ ...reservationInput, idempotencyKey: "short" }), /invalid/);
 });
 
+test("reservation criteria and references reject common personal and payment data", () => {
+  assert.throws(
+    () => createReservationRequest({ ...reservationInput, origin: "cliente@example.com" }),
+    /must not contain e-mail/,
+  );
+  assert.throws(
+    () => createReservationRequest({ ...reservationInput, productRef: "4111111111111111" }),
+    /must not contain e-mail/,
+  );
+});
+
 test("reservation operations remain blocked without a configured provider", () => {
   const request = createReservationRequest(reservationInput);
   const decision = evaluateReservationOperation(request, "create_booking");
@@ -127,6 +138,17 @@ test("payment intent rejects all cardholder data and provider tokens", () => {
   assert.throws(
     () => createPaymentIntent({ ...paymentInput, paymentMethodToken: "secret-token" }),
     /unsupported field/,
+  );
+});
+
+test("payment references and descriptions reject common personal and payment data", () => {
+  assert.throws(
+    () => createPaymentIntent({ ...paymentInput, reservationId: "cliente@example.com" }),
+    /must not contain e-mail/,
+  );
+  assert.throws(
+    () => createPaymentIntent({ ...paymentInput, description: "Cartão 4111111111111111" }),
+    /must not contain e-mail/,
   );
 });
 
