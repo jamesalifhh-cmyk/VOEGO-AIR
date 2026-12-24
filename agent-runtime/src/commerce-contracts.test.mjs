@@ -108,6 +108,15 @@ test("payment intent accepts amounts only as integer minor units", () => {
   assert.equal(intent.executionEnabled, false);
   assert.throws(() => intent.processedProviderEventIds.push("evt-mutated"), TypeError);
   assert.throws(() => createPaymentIntent({ ...paymentInput, amountMinor: 12.34 }), /positive safe integer/);
+  const tampered = { ...intent, amountMinor: 0 };
+  assert.throws(
+    () => applyPaymentEvent(
+      tampered,
+      { type: "SESSION_CREATED", expectedVersion: 0, providerEventId: "evt-bad-amount", providerReference: "session-bad" },
+      { providerEventVerified: true },
+    ),
+    /intent amount is invalid/,
+  );
 });
 
 test("payment intent rejects all cardholder data and provider tokens", () => {
