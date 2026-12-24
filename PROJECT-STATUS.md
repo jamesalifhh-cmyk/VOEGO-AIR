@@ -109,8 +109,8 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 
 | PR | Fase | Implementação preparada | Estado real |
 |---|---:|---|---|
-| [#48 — contratos de comércio](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/48) | 8 e 9 | Máquina de estados para reservas e intenções de pagamento, controles de versão/idempotência em memória, allowlists de dados e bloqueio fechado de operações externas. | Draft aberto, empilhado sobre PR #39. Sem fornecedor/PSP, sem API real, sem banco transacional e sem execução dos testes desta etapa. |
-| [#49 — contratos de suporte e operações](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/49) | 10 | Rascunhos de atendimento, marketing com disclosure afiliado e planos operacionais com rollback obrigatório; runbook proposto de incidentes, conciliação, privacidade e escalonamento. | Draft aberto, empilhado sobre PR #48. Sem plataformas conectadas, mensagens enviadas, publicações ou execução de infraestrutura. |
+| [#48 — contratos de comércio](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/48) | 8 e 9 | Máquina de estados para reservas e intenções de pagamento, controles de versão/idempotência em memória, allowlists de dados, referências externas e bloqueio fechado de operações. | Draft aberto; head `c17fbd8196f62bf3a3d1fd69c9f48b3388850fce`; GitHub reporta mergeable. Empilhado sobre PR #39. Sem fornecedor/PSP, API real ou banco transacional; testes desta etapa não executados. |
+| [#49 — contratos de suporte e operações](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/49) | 10 | Rascunhos de atendimento, marketing com disclosure afiliado e planos operacionais com rollback obrigatório; runbook proposto de incidentes, conciliação, privacidade e escalonamento. | Draft aberto; head `e14cd4c4526deba71d4879a9add1d4a7b83e5c23`; GitHub reporta `mergeable=false` após avanço da branch-base. Atualização/rebase fica para a fase de integração. Sem plataformas conectadas, mensagens enviadas, publicações ou execução de infraestrutura. |
 
 Os arquivos de teste foram adicionados como especificações executáveis, mas permanecem sem execução conforme o escopo desta etapa. A existência de contratos não muda o estado de homologação de produção.
 
@@ -289,6 +289,6 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 
 - O trabalho desta etapa cobre preparação de contratos e documentação nas fases 1, 8, 9 e 10.
 - Por solicitação do usuário, os testes finais, testes integrados, integração/merge das PRs dependentes e homologação ponta a ponta permanecem para etapa posterior.
-- PRs #48 e #49 estão em draft e não foram mescladas. Os checks de CI dessas novas PRs ainda não aparecem como executados na consulta feita após a abertura; não declarar aprovação.
+- PRs #48 e #49 estão em draft e não foram mescladas. PR #48 reporta mergeable; PR #49 reporta `mergeable=false` depois de a branch-base avançar, e a atualização da branch está reservada para a fase de integração. Os checks de CI dos heads atuais não foram confirmados; não declarar aprovação.
 - A fase 11 permanece pendente e não deve ser marcada como concluída.
 - A Leaked Password Protection segue bloqueada pelo plano Free da organização Supabase; a documentação atual consultada informa requisito Pro ou superior. Nenhuma alteração de plano ou configuração foi realizada.
