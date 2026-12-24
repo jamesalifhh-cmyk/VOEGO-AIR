@@ -167,3 +167,8 @@ The adapter exchanges refresh credentials at \`https://oauth2.googleapis.com/tok
 The tool is available only to Marketing and Finance, only when all settings are valid, and only when \`VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS=true\` is independently approved. The Google Cloud project access level determines whether production account reporting is permitted; test access alone cannot query live production accounts. CI uses mocked OAuth and API responses only. No real Google OAuth exchange, reporting request, credential or account access was performed.
 
 The read-only connector is not a campaign manager. Creating, pausing, editing, enabling or changing budgets remains a separate future adapter and is not present in the tool catalog.
+
+
+### Execution journal and recovery inspection
+
+The runner writes one JSONL file per execution ID, containing only safe lifecycle events and metadata. \`readExecutionJournal\` validates each line and enforces 10 MB/10,000-event bounds. \`classifyExecutionRecovery\` marks executions whose latest event is \`started\` as \`interrupted_needs_review\`; it does not replay them. \`node src/runner.mjs --inspect-history <filename.jsonl>\` inspects a file from the configured journal directory (default \`.agent-history\`) and prints a privacy-safe recovery report. Artifact storage is provided by GitHub Actions with 90-day retention; this is not a durable database and does not automatically resume an interrupted task.
