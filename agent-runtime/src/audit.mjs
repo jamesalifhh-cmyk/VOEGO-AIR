@@ -125,3 +125,103 @@ export async function writeGitHubAuditSummary(record, {
   await append(summaryPath, formatAuditSummary(record), { encoding: "utf8", mode: 0o600 });
   return true;
 }
+
+
+const JOURNAL_EVENTS = new Set(["started", "finished"]);
+
+function safeJournalRecord(record) {
+  if (!record || typeof record !== "object" || Array.isArray(record)) {
+    throw new TypeError("A valid audit record is required.");
+  }
+  const executionId = safeIdentifier(record.executionId);
+  if (!executionId) throw new TypeError("A safe execution identifier is required.");
+  const status = safeIdentifier(record.status) || "unknown";
+  const departments = Array.isArray(record.departments)
+    ? [...new Set(record.departments.filter((value) => typeof value === "string" && /^[a-z_]{2,40}$/.test(value)))].slice(0, 8)
+    : [];
+  const usage = safeUsage(record.usage);
+  const startedAt = typeof record.startedAt === "string" && Number.isFinite(Date.parse(record.startedAt))
+    ? new Date(record.startedAt).toISOString()
+    : null;
+  const finishedAt = typeof record.finishedAt === "string" && Number.isFinite(Date.parse(record.finishedAt))
+    ? new Date(record.finishedAt).toISOString()
+    : null;
+  const durationMs = Number.isSafeInteger(record.durationMs) && record.durationMs >= 0 ? record.durationMs : null;
+  const modelCalls = Number.isSafeInteger(record.modelCalls) && record.modelCalls >= 0 ? record.modelCalls : null;
+  const model = safeIdentifier(record.model);
+  const estimatedCost = record.estimatedCost &&
+    record.estimatedCost.status === "estimated" &&
+    record.estimatedCost.currency === "USD" &&
+    record.estimatedCost.pricingSource === "operator_configuration" &&
+    Number.isFinite(record.estimatedCost.totalUsd) &&
+    record.estimatedCost.totalUsd >= 0
+    ? { status: "estimated", currency: "USD", totalUsd: record.estimatedCost.totalUsd, pricingSource: "operator_configuration" }
+    : undefined;
+  return {
+    executionId,
+    status,
+    departments,
+    ...(model ? { model } : {}),
+    ...(modelCalls === null ? {} : { modelCalls }),
+    ...(usage ? { usage } : {}),
+    ...(estimatedCost ? { estimatedCost } : {}),
+    ...(startedAt ? { startedAt } : {}),
+    ...(finishedAt ? { finishedAt } : {}),
+    ...(durationMs === null ? {} : { durationMs }),
+  };
+}
+
+export async function writeExecutionJournal(record, {
+  event,
+  directory = ".agent-history",
+  append = appendFile,
+  makeDirectory,
+} = {}) {
+  if (!JOURNAL_EVENTS.has(event)) throw new TypeError("Journal event must be started or finished.");
+  if (typeof directory !== "string" || directory.trim() === "") {
+    throw new TypeError("A journal directory is required.");
+  }
+  const safeRecord = safeJournalRecord(record);
+  const { mkdir } = await import("node:fs/promises");
+  await (makeDirectory ?? mkdir)(directory, { recursive: true, mode: 0o700 });
+  const { join } = await import("node:path");
+  const filePath = join(directory, safeRecord.executionId + ".jsonl");
+  const line = JSON.stringify({ event, recordedAt: new Date().toISOString(), record: safeRecord }) + String.fromCharCode(10);
+  await append(filePath, line, { encoding: "utf8", mode: 0o600 });
+  return filePath;
+}
+
+export function aggregateAuditRecords(records) {
+  if (!Array.isArray(records) || records.length > 10_000) {
+    throw new RangeError("Audit history must be an array containing at most 10000 records.");
+  }
+  const byStatus = {};
+  const usage = {
+    input_tokens: 0,
+    output_tokens: 0,
+    cache_creation_input_tokens: 0,
+    cache_read_input_tokens: 0,
+  };
+  let estimatedCostUsd = 0;
+  let pricedExecutions = 0;
+  let totalDurationMs = 0;
+  for (const record of records) {
+    const safe = safeJournalRecord(record);
+    byStatus[safe.status] = (byStatus[safe.status] ?? 0) + 1;
+    for (const [key, value] of Object.entries(safe.usage ?? {})) usage[key] += value;
+    if (safe.estimatedCost) {
+      estimatedCostUsd += safe.estimatedCost.totalUsd;
+      pricedExecutions += 1;
+    }
+    totalDurationMs += safe.durationMs ?? 0;
+  }
+  return Object.freeze({
+    totalExecutions: records.length,
+    byStatus: Object.freeze(byStatus),
+    usage: Object.freeze(usage),
+    estimatedCostUsd: pricedExecutions ? Number(estimatedCostUsd.toFixed(8)) : null,
+    pricedExecutions,
+    unpricedExecutions: records.length - pricedExecutions,
+    totalDurationMs,
+  });
+}
