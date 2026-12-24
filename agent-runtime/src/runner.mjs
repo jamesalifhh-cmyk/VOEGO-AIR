@@ -10,7 +10,7 @@ import { createSupabaseHandlersFromEnvironment } from "./supabase-adapter.mjs";
 import { createOpenSEOHandlersFromEnvironment } from "./openseo-adapter.mjs";
 import { runDepartmentWorkflow } from "./workflow-orchestrator.mjs";
 import { createDepartmentPlan } from "./workflow-planner.mjs";
-import { createAuditRecord, writeGitHubAuditSummary } from "./audit.mjs";
+import { createAuditRecord, writeGitHubAuditSummary, writeExecutionJournal } from "./audit.mjs";
 import { resolveMarketingSpecialist, getMarketingSpecialistInstruction } from "./marketing-specialists.mjs";
 import { createMetaAdsHandlersFromEnvironment } from "./meta-ads-adapter.mjs";
 import { createMetaAdLibraryHandlersFromEnvironment } from "./meta-ad-library-adapter.mjs";
@@ -312,6 +312,17 @@ export async function main(args = process.argv.slice(2), options = {}) {
   const stdout = options.stdout ?? process.stdout;
   const stderr = options.stderr ?? process.stderr;
   const startedAt = Date.now();
+  const initialAudit = createAuditRecord({
+    result: { status: "running" },
+    environment,
+    startedAt,
+    finishedAt: startedAt,
+  });
+  try {
+    await writeExecutionJournal(initialAudit, { event: "started" });
+  } catch {
+    stderr.write("Não foi possível iniciar o diário local de execução.\n");
+  }
   if (useProcessSignals) {
     process.once("SIGINT", onProcessSignal);
     process.once("SIGTERM", onProcessSignal);
@@ -325,12 +336,18 @@ export async function main(args = process.argv.slice(2), options = {}) {
       try { await writeGitHubAuditSummary(audit, { environment }); } catch {
         stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\n");
       }
+      try { await writeExecutionJournal(audit, { event: "finished" }); } catch {
+        stderr.write("Não foi possível finalizar o diário local de execução.\n");
+      }
       stderr.write("Agent interrompido por erro. Detalhes internos foram omitidos para proteger dados sensíveis.\n");
       throw new Error("Agent execution failed.");
     }
     const audit = createAuditRecord({ result, environment, pricing: readPricingConfig(environment), startedAt, finishedAt: Date.now() });
     try { await writeGitHubAuditSummary(audit, { environment }); } catch {
       stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\n");
+    }
+    try { await writeExecutionJournal(audit, { event: "finished" }); } catch {
+      stderr.write("Não foi possível finalizar o diário local de execução.\n");
     }
     const auditedResult = { ...result, audit };
     stdout.write(`${formatCliOutput(auditedResult)}\n`);
