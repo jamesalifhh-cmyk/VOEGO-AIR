@@ -50,7 +50,12 @@ export async function runTask({
   }
   const isolatedReviewerClient = reviewerClient || (modelReviewEnabled
     ? createModelClient({
-      environment: { ...environment, VOEGO_AGENT_PROVIDER: reviewProvider },
+      environment: {
+        ...environment,
+        VOEGO_AGENT_PROVIDER: reviewProvider,
+        ANTHROPIC_API_KEY: environment.ANTHROPIC_REVIEW_API_KEY || "",
+        OPENAI_API_KEY: environment.OPENAI_REVIEW_API_KEY || "",
+      },
       allowPaidCalls: true,
     })
     : undefined);
