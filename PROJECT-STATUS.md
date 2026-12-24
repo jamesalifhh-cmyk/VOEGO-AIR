@@ -141,7 +141,7 @@ A documentação de seleção de fornecedor e PSP está em `agent-runtime/RESERV
 - Projeto `iktcdnqwpkurwnmodfqc`: status `ACTIVE_HEALTHY`, PostgreSQL 17.12, região `sa-east-1`.
 - Tabelas públicas verificadas: `destinations` (4 registros), `articles` (3), `offers` (0), `newsletter_subscribers` (0) e `site_settings` (3). RLS está habilitado em todas.
 - Políticas verificadas: visitantes leem apenas destinos/artigos/ofertas publicados; configurações públicas limitadas às chaves `brand`, `contact` e `seo`; administradores precisam de `app_metadata.role=admin` e `aal2` para escrita; newsletter permite inserção com consentimento e não concede leitura pública.
-- Grants conferidos: `anon` não possui leitura de assinantes; `authenticated` não recebeu privilégios de escrita na newsletter; privilégios de escrita de conteúdo exigem autenticação e passam pelas políticas RLS.
+- Grants conferidos: `anon` e `authenticated` possuem `INSERT` na newsletter, restrito pela policy a `consent IS TRUE`; nenhum dos dois possui `SELECT` público nessa tabela. Privilégios de escrita de conteúdo exigem autenticação e passam pelas políticas RLS.
 - Migrações registradas no projeto remoto: 9. O repositório agora contém `supabase/SCHEMA-REFERENCE.md`, uma fotografia somente leitura do schema, políticas, grants, constraints, índices e triggers. Os corpos SQL das nove migrations continuam ausentes; não há ainda histórico SQL replayável/versionado e não foi feita alteração de esquema ou de dados.
 - Edge Functions: nenhuma implantada.
 - Advisors: nenhum alerta de performance ou saúde; um alerta de segurança permanece — proteção contra senhas vazadas desativada. A correção depende de configuração de Auth no painel, não disponível pelas ferramentas conectadas nesta sessão.
