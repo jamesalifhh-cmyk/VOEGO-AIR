@@ -4,8 +4,8 @@
 
 O workflow `.github/workflows/agent-continuous.yml` acrescenta duas formas de continuidade ao runtime GitHub-first:
 
-- **Execução manual:** recebe uma tarefa e exige confirmação explícita para chamadas pagas.
-- **Revisão recorrente:** agenda uma análise a cada seis horas, mas permanece desligada até que o operador defina a variável de repositório `VOEGO_AGENT_SCHEDULE_ENABLED=true`.
+- **Execução manual:** recebe uma tarefa e exige confirmações separadas para chamada paga e leitura do GitHub pelo conector somente leitura.
+- **Revisão recorrente:** agenda uma análise a cada seis horas, mas permanece desligada até que o operador configure três variáveis independentes: `VOEGO_AGENT_SCHEDULE_ENABLED=true`, `VOEGO_AGENT_SCHEDULE_PAID_CALL_APPROVED=true` e `VOEGO_AGENT_SCHEDULE_EXTERNAL_CONNECTORS_ENABLED=true`.
 
 Cada execução é um job finito do GitHub Actions, com timeout máximo de 60 minutos, testes antes da chamada ao modelo e orçamento global limitado a 33 chamadas. A revisão agendada usa no máximo 12 chamadas, quatro departamentos e não habilita conectores externos.
 
@@ -17,20 +17,20 @@ O runtime atual é de análise e planejamento. Ele não recebe permissão de esc
 
 ## Como habilitar
 
-1. Integre primeiro a PR de fundação do Agent (#9) e esta PR dependente, após revisão e CI aprovado.
+1. Integre primeiro as branches anteriores da cadeia do Agent (#9 → #33 → #36) e esta PR dependente, após revisão e CI aprovado.
 2. Cadastre `ANTHROPIC_API_KEY` como GitHub Actions secret. Nunca coloque a chave em arquivos, variáveis públicas, issues ou logs.
-3. Para habilitar somente execuções manuais, mantenha `VOEGO_AGENT_SCHEDULE_ENABLED` ausente ou diferente de `true`. Abra Actions → **VOEGO AIR Agent — continuous review** → Run workflow. Marque a aprovação de chamadas pagas apenas quando desejar autorizar aquela execução.
-4. Para habilitar revisões recorrentes, crie a variável de repositório `VOEGO_AGENT_SCHEDULE_ENABLED=true`. Isso autoriza chamadas pagas automáticas a cada seis horas, limitadas a 12 chamadas de modelo por execução. Faça isso somente depois de definir um orçamento e revisar a conta/provedor.
+3. Para uma execução manual, abra Actions → **VOEGO AIR Agent — continuous review** → Run workflow. `approve_paid_call` e `approve_external_connectors` começam false; marque cada aprovação somente quando a execução realmente precisar do respectivo recurso. A segunda aprovação libera apenas o conector GitHub read-only deste workflow.
+4. Para habilitar a agenda, configure `VOEGO_AGENT_SCHEDULE_ENABLED=true`. Separadamente, configure `VOEGO_AGENT_SCHEDULE_PAID_CALL_APPROVED=true` para autorizar o custo de IA e `VOEGO_AGENT_SCHEDULE_EXTERNAL_CONNECTORS_ENABLED=true` para autorizar leituras GitHub. Sem as três variáveis, o job agendado não inicia. A aprovação de custo deve ser mantida sob revisão de orçamento.
 5. Acompanhe cada execução em Actions. O resumo contém somente metadados de auditoria permitidos; não registra a tarefa original, respostas do modelo, payloads de ferramentas ou credenciais.
 
 ## Controles de segurança
 
 - O job só executa na branch confiável `main`; nunca executa código de uma branch de PR com segredos.
 - Checkout usa `persist-credentials: false`.
-- Token GitHub com permissões somente de leitura para conteúdo, issues e pull requests.
+- Token GitHub com permissões somente de leitura para conteúdo, issues e pull requests; só é fornecido quando as aprovações paga e de conector estão ambas ativas.
 - Segredos são injetados somente na etapa de execução aprovada.
-- Conectores externos não são habilitados neste workflow.
-- Chamadas pagas são bloqueadas por padrão na execução manual; o agendamento só funciona com a variável explícita de opt-in.
+- Este workflow não injeta credenciais de OpenStreetMap, Supabase ou OpenSEO; somente o conector GitHub read-only é opcional e separado por aprovação.
+- Chamadas pagas são bloqueadas por padrão na execução manual; a agenda exige três variáveis independentes, todas ausentes por padrão.
 - O fluxo termina em caso de erro, cancelamento, limite de tempo ou orçamento.
 - Merge, publicação, transações, billing e operações destrutivas continuam fora do escopo.
 
