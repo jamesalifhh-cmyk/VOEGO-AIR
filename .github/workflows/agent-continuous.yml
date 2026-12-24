@@ -95,6 +95,7 @@ jobs:
       - name: Execute bounded autonomous review
         env:
           VOEGO_AGENT_ALLOW_PAID_CALLS: ${{ env.AGENT_APPROVE_PAID_CALL }}
+          VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: ${{ env.AGENT_APPROVE_EXTERNAL_CONNECTORS }}
           ANTHROPIC_API_KEY: ${{ env.AGENT_APPROVE_PAID_CALL == 'true' && secrets.ANTHROPIC_API_KEY || '' }}
           GITHUB_TOKEN: ${{ env.AGENT_APPROVE_PAID_CALL == 'true' && env.AGENT_APPROVE_EXTERNAL_CONNECTORS == 'true' && secrets.GITHUB_TOKEN || '' }}
           GITHUB_REPOSITORY: ${{ github.repository }}
