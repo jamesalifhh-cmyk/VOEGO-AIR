@@ -3,6 +3,7 @@ import { normalizeTravelInventorySnapshot } from "./travel-inventory-contract.mj
 const API_BASE = "https://partners.api.skyscanner.net/apiservices/v3/flights/live/search";
 const CREATE_URL = API_BASE + "/create";
 const AUTOSUGGEST_URL = "https://partners.api.skyscanner.net/apiservices/v3/autosuggest/flights";
+const REFRESH_BASE = "https://partners.api.skyscanner.net/apiservices/v3/flights/live/itineraryrefresh";
 const MAX_POLL_ATTEMPTS = 8;
 const MAX_RESPONSE_BYTES = 2_000_000;
 const CABIN_CLASSES = new Set([
@@ -173,9 +174,9 @@ export function createSkyscannerFlightsClient({
   if (typeof apiKey !== "string" || !apiKey.trim()) throw new TypeError("SKYSCANNER_API_KEY is required.");
   if (typeof fetchImpl !== "function") throw new TypeError("A fetch implementation is required.");
 
-  async function request(url, body, signal) {
+  async function request(url, body, signal, method = "POST") {
     const response = await fetchImpl(url, {
-      method: "POST",
+      method,
       headers: { "content-type": "application/json", "x-api-key": apiKey },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal,
@@ -193,6 +194,7 @@ export function createSkyscannerFlightsClient({
   }
 
   return Object.freeze({
+    refreshItineraryPrice,
     async suggestPlaces(input = {}, { signal } = {}) {
       if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Autosuggest input must be an object.");
       const allowed = ["searchTerm", "market", "locale", "isDestination", "limit"];
@@ -265,6 +267,7 @@ export const skyscannerFlightsConfig = Object.freeze({
   apiBase: API_BASE,
   createEndpoint: CREATE_URL,
   autosuggestEndpoint: AUTOSUGGEST_URL,
+  refreshBase: REFRESH_BASE,
   maxPollAttempts: MAX_POLL_ATTEMPTS,
   maxResponseBytes: MAX_RESPONSE_BYTES,
 });
