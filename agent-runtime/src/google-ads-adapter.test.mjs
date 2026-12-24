@@ -53,7 +53,7 @@ test("reads Google Ads campaign performance with OAuth refresh and normalized cu
   });
   const handlers = createGoogleAdsHandlers({ ...config, fetchImpl });
   const result = await handlers.google_ads_campaign_insights({
-    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 100,
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8,
   });
   assert.equal(calls.length, 3);
   assert.equal(result.provider, "google_ads");
@@ -68,7 +68,7 @@ test("reads Google Ads campaign performance with OAuth refresh and normalized cu
   assert.equal(result.campaigns[0].metrics.conversions, 4.5);
   assert.equal(result.campaigns[0].metrics.conversionValue, 900.25);
   assert.match(JSON.parse(calls[2].options.body).query, /segments\.date BETWEEN '2026-12-01' AND '2026-12-07'/);
-  assert.match(JSON.parse(calls[2].options.body).query, /LIMIT 101$/);
+  assert.match(JSON.parse(calls[2].options.body).query, /LIMIT 9$/);
 });
 
 test("enforces customer allowlist and validates bounded reporting windows before OAuth", async () => {
@@ -80,6 +80,9 @@ test("enforces customer allowlist and validates bounded reporting windows before
   await assert.rejects(handlers.google_ads_campaign_insights({
     customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-01' OR 1=1", limit: 10,
   }), /real calendar date/);
+  await assert.rejects(handlers.google_ads_campaign_insights({
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 10, afterCampaignId: "1 OR 1=1",
+  }), /numeric Google Ads campaign ID cursor/);
   await assert.rejects(handlers.google_ads_campaign_insights({
     customerId: "1234567890", dateStart: "2026-01-01", dateEnd: "2026-04-10", limit: 10,
   }), /90 days/);
@@ -99,6 +102,7 @@ test("bounds campaign count and marks capped results incomplete", async () => {
   });
   assert.equal(result.returned, 1);
   assert.equal(result.hasMore, true);
+  assert.equal(result.nextAfterCampaignId, "1");
   assert.equal(result.paginationComplete, false);
   assert.equal(result.campaigns[0].paginationComplete, false);
 });
@@ -158,4 +162,27 @@ test("rejects unsuccessful OAuth responses without exposing provider details", a
   await assert.rejects(handlers.google_ads_campaign_insights({
     customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-02", limit: 10,
   }), /Google OAuth returned an unsuccessful response/);
+});
+
+
+test("uses a numeric keyset cursor to fetch the next bounded campaign page", async () => {
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url: String(url), options });
+    if (String(url) === "https://oauth2.googleapis.com/token") {
+      return jsonResponse({ access_token: "mock-google-access-token-123456789", expires_in: 3600 });
+    }
+    const query = JSON.parse(options.body).query;
+    if (query.includes("FROM customer")) return jsonResponse({ results: [{ customer: { currencyCode: "BRL", timeZone: "America/Sao_Paulo" } }] });
+    assert.match(query, /campaign\.id > 123/);
+    return jsonResponse({ results: [{ campaign: { id: "124", name: "Campaign 124" }, metrics: { impressions: "20", clicks: "2", costMicros: "1000000" } }] });
+  };
+  const handlers = createGoogleAdsHandlers({ ...config, fetchImpl });
+  const result = await handlers.google_ads_campaign_insights({
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07",
+    limit: 8, afterCampaignId: "123",
+  });
+  assert.equal(result.campaigns[0].campaignId, "124");
+  assert.equal(result.hasMore, false);
+  assert.equal(calls.length, 3);
 });
