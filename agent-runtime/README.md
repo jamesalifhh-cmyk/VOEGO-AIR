@@ -135,3 +135,8 @@ Para ativar a estimativa no registro de auditoria, configure a variável opciona
 ```
 
 As tarifas são USD por milhão de tokens. A estimativa só é anexada quando o identificador do modelo coincide exatamente e há tarifa para cada categoria de uso não zerada. Se faltar uma tarifa, o custo permanece indisponível em vez de apresentar um número incompleto. A configuração é limitada a 2.000 caracteres e não deve conter segredos. O cálculo é uma estimativa baseada na configuração do operador, não uma fatura nem confirmação do valor cobrado pelo provedor.
+
+
+### Validação interna do adaptador OpenStreetMap
+
+Os handlers do adaptador validam novamente os dados mesmo quando chamados fora do catálogo: perfil de rota limitado a `car`, `bike` ou `foot`; latitude/longitude limitadas aos intervalos geográficos válidos; e consulta de geocodificação entre 2 e 200 caracteres. Isso evita que chamadas diretas contornem as validações do catálogo e alterem o caminho da URL do serviço de rotas. Casos de regressão foram adicionados, mas permanecem sem execução até a etapa de testes finais.
