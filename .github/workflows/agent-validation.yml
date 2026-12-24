@@ -95,6 +95,7 @@ jobs:
               live_workflow = YAML.load_file("../.github/workflows/skyscanner-live-validation.yml")
               live_job = live_workflow.fetch("jobs").fetch("live_smoke")
               live_step = live_job.fetch("steps").find { |step| step["name"] == "Execute one live search and refresh" }
+              abort "Live smoke test must run only from main" unless live_job.fetch("if").include?("refs/heads/main")
               abort "Live smoke test must require both explicit approvals" unless live_step && live_step.fetch("if").include?("inputs.live_smoke_test") && live_step.fetch("if").include?("inputs.approve_external_connectors")
               abort "Live smoke test must inject the API key only in the approved step" unless live_step.fetch("env").fetch("SKYSCANNER_API_KEY").include?("secrets.SKYSCANNER_API_KEY")
               abort "Live smoke test must enable both runtime gates" unless live_step.fetch("env").fetch("VOEGO_LIVE_SMOKE_TEST") == "true" && live_step.fetch("env").fetch("VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS") == "true"
