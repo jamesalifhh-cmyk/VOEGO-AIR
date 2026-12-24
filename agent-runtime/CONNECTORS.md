@@ -58,14 +58,14 @@ The adapter checks the JWT's `authenticated` role, expected user ID and expiry b
 
 ## Skyscanner Flights Live Prices adapter
 
-`src/skyscanner-flights-adapter.mjs` implements the documented v3 `/search/create` and `/search/poll/{sessionToken}` flow. The runtime exposes `skyscanner_flights_search` only to the Travel department, and only when both conditions are true:
+`src/skyscanner-flights-adapter.mjs` implements the documented v3 `/search/create`, `/search/poll/{sessionToken}` and itinerary refresh flow. The runtime exposes `skyscanner_flights_search` only to the Travel department, and only when both conditions are true:
 
 - `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS=true` (the independent connector approval gate).
 - `SKYSCANNER_API_KEY` is configured in the server-side environment.
 
 The manual Agent workflow injects `SKYSCANNER_API_KEY` only after `approve_external_connectors=true`; it is not available to the static website, other departments, or job-level environment. Skyscanner's API requires a commercial application and approval. An environment secret alone does not prove that the account has API access.
 
-The Travel-only `skyscanner_autosuggest_places` tool resolves city and airport names to official Skyscanner entity IDs. The `skyscanner_flights_search` tool accepts exactly one IATA code or entity ID per endpoint, dates, passenger counts, cabin, market, locale and currency. It bounds polling to eight attempts and returns the shared normalized travel inventory contract. The response's `liveAvailabilityVerified` and `pricesVerified` flags remain false: users must revalidate the fare and availability with the supplier before checkout. This adapter cannot book, change, cancel or pay.
+The Travel-only `skyscanner_autosuggest_places` tool resolves city and airport names to official Skyscanner entity IDs. The `skyscanner_flights_search` tool accepts exactly one IATA code or entity ID per endpoint, dates, passenger counts, cabin, market, locale and currency. It bounds polling to eight attempts and returns the shared normalized travel inventory contract plus a short-lived opaque `searchRef`. The `skyscanner_refresh_prices` tool accepts only that `searchRef` and an itinerary ID returned by the same search; the original supplier session token stays server-side. It uses the documented itinerary refresh create/poll endpoints with a bounded polling loop. Refreshed quotes are time-stamped and do not guarantee continued availability or a final checkout price. This adapter cannot book, change, cancel or pay.
 
 CI uses a mocked HTTP response and verifies that the API key is injected only after the external connector approval. No live Skyscanner API call is performed by tests.
 \n## Security model
