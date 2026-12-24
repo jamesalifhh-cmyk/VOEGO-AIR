@@ -11,7 +11,7 @@ import { createOpenSEOHandlersFromEnvironment } from "./openseo-adapter.mjs";
 import { runDepartmentWorkflow } from "./workflow-orchestrator.mjs";
 import { createDepartmentPlan } from "./workflow-planner.mjs";
 import { createAuditRecord, inspectExecutionHistory, writeGitHubAuditSummary, writeExecutionJournal } from "./audit.mjs";
-import { resolveMarketingSpecialist, getMarketingSpecialistInstruction } from "./marketing-specialists.mjs";
+import { calculateMarketingMetrics, createCreativeBriefBatch, createMarketingCampaignBlueprint, resolveMarketingSpecialist, getMarketingSpecialistInstruction } from "./marketing-specialists.mjs";
 import { createMetaAdsHandlersFromEnvironment } from "./meta-ads-adapter.mjs";
 import { createMetaAdLibraryHandlersFromEnvironment } from "./meta-ad-library-adapter.mjs";
 import { createGoogleAdsHandlersFromEnvironment } from "./google-ads-adapter.mjs";
@@ -48,6 +48,43 @@ export async function runTask({
 
   const externalConnectorsApproved = environment.VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS === "true";
   const externalHandlers = {};
+  if (routing.department === "marketing") {
+    externalHandlers.marketing_local = {
+      marketing_create_campaign_blueprint: (input) => createMarketingCampaignBlueprint(input),
+      marketing_create_creative_brief_batch: (input) => {
+        const batch = createCreativeBriefBatch(input);
+        const offset = input.offset ?? 0;
+        const pageSize = input.pageSize ?? 4;
+        const briefs = batch.briefs.slice(offset, offset + pageSize).map((brief) => ({
+          id: brief.id,
+          angle: brief.angle,
+          channel: brief.channel,
+          format: brief.format,
+          aspectRatio: brief.aspectRatio,
+          hypothesis: brief.hypothesis,
+          hookTemplate: brief.hookTemplate,
+          proofRequirement: brief.proofRequirement,
+          callToAction: brief.callToAction,
+        }));
+        const nextOffset = offset + briefs.length;
+        return {
+          status: batch.status,
+          brand: batch.brand,
+          targetCount: batch.targetCount,
+          returned: briefs.length,
+          hasMore: nextOffset < batch.targetCount,
+          ...(nextOffset < batch.targetCount ? { nextOffset } : {}),
+          briefs,
+          productionAuthorized: false,
+          publicationAuthorized: false,
+        };
+      },
+    };
+  } else if (routing.department === "finance") {
+    externalHandlers.marketing_local = {
+      marketing_calculate_metrics: (input) => calculateMarketingMetrics(input),
+    };
+  }
   let configuredSupabaseTables = supabaseTables;
   if (externalConnectorsApproved) {
     const osmHandlers = createOpenStreetMapHandlersFromEnvironment(environment, connectorOptions?.openstreetmap);
