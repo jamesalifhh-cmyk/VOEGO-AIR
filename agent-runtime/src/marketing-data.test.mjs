@@ -146,7 +146,7 @@ test("keeps missing and zero-denominator campaign metrics null", () => {
 });
 
 test("rejects malformed performance snapshot metrics", () => {
-  assert.throws(() => calculateSnapshotPerformance({ metrics: { spend: -1 } }), /finite non-negative/);
+  assert.throws(() => calculateSnapshotPerformance({ paginationComplete: true, metrics: { spend: -1 } }), /finite non-negative/);
   assert.throws(() => calculateSnapshotPerformance(null), /normalized campaign snapshot/);
 });
 
@@ -172,7 +172,6 @@ test("builds a cross-platform report without combining unrelated currencies or p
 });
 
 test("marks a performance report partial when a source metric or pagination is incomplete", () => {
-  const { buildMarketingPerformanceReport } = requireMarketingData();
   const report = buildMarketingPerformanceReport([
     snapshot({ paginationComplete: false, metrics: { spend: 100, impressions: null, clicks: 10, conversions: 2, conversionValue: 200 } }),
   ]);
