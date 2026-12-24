@@ -208,7 +208,8 @@ test("does not expose repository tools to finance tasks", async () => {
       return { text: "Análise financeira.", model: "mock", usage: null };
     } },
   });
-  assert.equal(request.tools, undefined);
+  assert.ok(request.tools.some((tool) => tool.name === "marketing_calculate_metrics"));
+  assert.equal(request.tools.some((tool) => tool.name.startsWith("github_")), false);
 });
 
 test("does not activate injected external connectors without independent connector approval", async () => {
@@ -296,7 +297,7 @@ test("connector tools remain scoped to the requested department in the model loo
       return { text: "Pesquisa pronta.", model: "mock", usage: null };
     } },
   });
-  assert.deepEqual(request.tools.map((tool) => tool.name), ["openseo_site_overview", "openseo_keyword_research"]);
+  assert.deepEqual(request.tools.map((tool) => tool.name), ["marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "openseo_site_overview", "openseo_keyword_research"]);
 });
 
 test("executes an injected OpenStreetMap connector through the composed Agent tool loop", async () => {
@@ -991,7 +992,8 @@ test("exposes Meta Ads Insights only after the independent external-connector ap
       return { text: "Análise pronta.", model: "mock", usage: null };
     } },
   });
-  assert.equal(requestWithoutApproval.tools, undefined);
+  assert.equal(requestWithoutApproval.tools.some((tool) => tool.name === "meta_ads_campaign_insights"), false);
+  assert.ok(requestWithoutApproval.tools.some((tool) => tool.name === "marketing_create_campaign_blueprint"));
 
   let requestWithApproval;
   await runTask({
@@ -1066,7 +1068,8 @@ test("Google Ads tools require independent connector approval and complete serve
     environment,
     client: { createMessage: async (payload) => { requestWithoutApproval = payload; return { text: "Sem conectores.", model: "mock", usage: null }; } },
   });
-  assert.equal(requestWithoutApproval.tools, undefined);
+  assert.equal(requestWithoutApproval.tools.some((tool) => tool.name === "google_ads_campaign_insights"), false);
+  assert.ok(requestWithoutApproval.tools.some((tool) => tool.name === "marketing_create_creative_brief_batch"));
 
   let requestWithApproval;
   await runTask({
