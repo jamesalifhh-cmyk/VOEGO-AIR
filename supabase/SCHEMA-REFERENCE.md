@@ -207,3 +207,57 @@ O Supabase reportou estas nove versões aplicadas, em ordem:
 6. Após cada DDL aprovado, verificar o resultado com consultas read-only e os Advisors do Supabase.
 
 **Escopo realizado:** inspeção de metadados, tabelas, constraints, índices, triggers, policies, grants, histórico de migrations e plano da organização. Nenhuma escrita SQL, migration, alteração de Auth ou mudança de plano foi executada.
+
+## Atualização de catálogo — expressões RLS e privilégios (24/12/2026)
+
+A consulta read-only recuperou as expressões completas das 17 policies e os grants por role. O arquivo [SCHEMA-SNAPSHOT.sql](./SCHEMA-SNAPSHOT.sql) registra o DDL observado para as cinco tabelas, constraints, índices auxiliares, função, quatro triggers, policies e privilégios de tabela. O snapshot não contém dados e não substitui os nove arquivos históricos.
+
+### Expressões de autorização observadas
+
+A condição administrativa comum é:
+
+```sql
+((SELECT auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin'
+AND ((SELECT auth.jwt()) ->> 'aal') = 'aal2'
+```
+
+| Tabela | Policy | Comando | Roles | USING | WITH CHECK |
+|---|---|---|---|---|---|
+| articles | admins delete articles | DELETE | authenticated | condição administrativa | — |
+| articles | admins insert articles | INSERT | authenticated | — | condição administrativa |
+| articles | admins update articles | UPDATE | authenticated | condição administrativa | condição administrativa |
+| articles | published articles and admins can read | SELECT | anon, authenticated | status='published' OR condição administrativa | — |
+| destinations | admins delete destinations | DELETE | authenticated | condição administrativa | — |
+| destinations | admins insert destinations | INSERT | authenticated | — | condição administrativa |
+| destinations | admins update destinations | UPDATE | authenticated | condição administrativa | condição administrativa |
+| destinations | published destinations and admins can read | SELECT | anon, authenticated | status='published' OR condição administrativa | — |
+| newsletter_subscribers | Public can subscribe to newsletter | INSERT | anon, authenticated | — | consent IS TRUE |
+| offers | admins delete offers | DELETE | authenticated | condição administrativa | — |
+| offers | admins insert offers | INSERT | authenticated | — | condição administrativa |
+| offers | admins update offers | UPDATE | authenticated | condição administrativa | condição administrativa |
+| offers | published offers and admins can read | SELECT | anon, authenticated | status='published' OR condição administrativa | — |
+| site_settings | admins delete site settings | DELETE | authenticated | condição administrativa | — |
+| site_settings | admins insert site settings | INSERT | authenticated | — | condição administrativa |
+| site_settings | admins update site settings | UPDATE | authenticated | condição administrativa | condição administrativa |
+| site_settings | public and admins can read site settings | SELECT | anon, authenticated | key IN ('brand','contact','seo') OR condição administrativa | — |
+
+Todas as cinco tabelas estão com RLS habilitado e FORCE ROW LEVEL SECURITY desabilitado. As políticas de UPDATE contêm simultaneamente USING e WITH CHECK.
+
+### Grants por tabela
+
+| Tabela | anon | authenticated | service_role |
+|---|---|---|---|
+| articles | SELECT | SELECT, INSERT, UPDATE, DELETE | SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER |
+| destinations | SELECT | SELECT, INSERT, UPDATE, DELETE | SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER |
+| newsletter_subscribers | INSERT | INSERT | SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER |
+| offers | SELECT | SELECT, INSERT, UPDATE, DELETE | SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER |
+| site_settings | SELECT | SELECT, INSERT, UPDATE, DELETE | SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER |
+
+A função public.set_updated_at() possui EXECUTE para PUBLIC, anon, authenticated e service_role; owner observado: postgres. O snapshot explicita esses grants.
+
+### Limites do snapshot
+
+- A contagem das policies foi conferida diretamente em pg_policies: 17.
+- O snapshot foi montado a partir dos metadados vivos, não do conteúdo histórico das migrations.
+- Os nomes/versões das nove migrations permanecem intactos; o snapshot não falsifica autoria, datas ou intenção das migrations originais.
+- Ainda falta restaurar o arquivo em um projeto descartável/homologação e comparar os catálogos. Essa validação pertence à etapa posterior de integração/testes finais e não foi executada.
