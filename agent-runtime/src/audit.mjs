@@ -279,8 +279,13 @@ export function formatExecutionRecoveryReport(report) {
     "- Total executions: " + report.totalExecutions,
     "- Interrupted executions: " + report.interruptedExecutions,
     "- Automatic replay: disabled",
+    "- Estimated model cost (USD): " + (report.ledger?.estimatedCostUsd === null || report.ledger?.estimatedCostUsd === undefined ? "not configured" : report.ledger.estimatedCostUsd.toFixed(8)),
+    "- Priced executions: " + (report.ledger?.pricedExecutions ?? 0),
+    "- Unpriced executions: " + (report.ledger?.unpricedExecutions ?? report.totalExecutions),
+    "- Input tokens: " + (report.ledger?.usage?.input_tokens ?? 0),
+    "- Output tokens: " + (report.ledger?.usage?.output_tokens ?? 0),
     "",
-    "| Execution | Started at (UTC) | Departments | Required action |",
+    "| Execution | Started at (UTC) | Departments | Required action |";
     "|---|---|---|---|",
     ...(rows.length ? rows : ["| None | — | — | No manual recovery needed |"]),
     "",
@@ -303,10 +308,12 @@ export async function inspectExecutionHistory(fileName, {
   const filePath = join(directory, fileName);
   const entries = await readExecutionJournal(filePath, read ? { read } : {});
   const recovery = classifyExecutionRecovery(entries);
+  const ledger = aggregateAuditRecords(entries);
   return Object.freeze({
     fileName,
     recovery,
-    markdown: formatExecutionRecoveryReport(recovery),
+    ledger,
+    markdown: formatExecutionRecoveryReport({ ...recovery, ledger }),
   });
 }
 
