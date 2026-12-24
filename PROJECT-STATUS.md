@@ -313,3 +313,11 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - PR #49 foi ampliada no head `2dc625325c341a84bef79896b21a3a0dafbb7228`: os rascunhos de marketing e planos operacionais também rejeitam padrões comuns de dados pessoais/pagamento em campos textuais. O README e os contratos documentam que essa filtragem não é DLP completa.
 - PR #48 permanece aberta, draft e mergeable, empilhada sobre PR #39. PR #49 permanece aberta, draft e não mergeable porque sua base é a PR #48 que avançou; não fazer rebase nesta etapa reservada à integração.
 - Não foram executados testes unitários/finais, chamadas de fornecedores, alterações de produção, merges, deploys nem operações financeiras.
+
+
+## Diagnóstico dos checks de preview da PR #45 — 24/12/2026
+
+- O workflow GitHub Actions `Site quality checks` do head `4fd27af1e7ec49de94cca61442c302267cb0cc91` concluiu com sucesso no run `51643222695`.
+- Os checks Netlify dos previews do site e o preview Vercel do projeto `voego-air` reportaram sucesso.
+- O check Vercel do projeto separado `voego-air-agent` falhou no estágio de inicialização do build, antes de compilar: `NOW_SANDBOX_WORKER_ROOTDIR_NOT_EXIST`. O log confirma que a configuração do projeto Vercel aponta Root Directory `agent-runtime`, diretório ausente na branch `fix/remove-maintenance-stamp`, que contém apenas a correção da homepage.
+- Isso é incompatibilidade da configuração externa do projeto auxiliar, não falha do código do site nem dos checks GitHub Pages. O projeto oficial usa GitHub Pages; não alterar o Root Directory ou transformar Vercel em hospedagem primária sem decisão arquitetural expressa.
