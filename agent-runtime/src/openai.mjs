@@ -120,7 +120,12 @@ export function createOpenAIClient(options = {}) {
       if (typeof apiKey !== "string" || apiKey.trim() === "") throw new Error("OPENAI_API_KEY is not configured.");
       if (!Array.isArray(messages) || messages.length === 0 || messages.length > MAX_MESSAGES) throw new TypeError(`Provide between 1 and ${MAX_MESSAGES} conversation messages.`);
       validateTools(tools);
-      const inputCharacters = (typeof system === "string" ? system.length : 0) + messages.reduce((sum, message) => sum + (typeof message?.content === "string" ? message.content.length : JSON.stringify(message?.content ?? "").length), 0);
+      const inputCharacters = (typeof system === "string" ? system.length : 0) + messages.reduce((sum, message) => {
+        const content = Array.isArray(message?.providerState)
+          ? JSON.stringify(message.providerState)
+          : typeof message?.content === "string" ? message.content : JSON.stringify(message?.content ?? "");
+        return sum + content.length;
+      }, 0);
       if (inputCharacters > MAX_INPUT_CHARACTERS) throw new RangeError(`Combined system and message input is limited to ${MAX_INPUT_CHARACTERS} characters per request.`);
       if (signal?.aborted) throw signal.reason ?? new Error("Operation aborted.");
       const controller = new AbortController();
