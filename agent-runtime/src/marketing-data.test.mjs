@@ -178,5 +178,6 @@ test("marks a performance report partial when a source metric or pagination is i
   ]);
   assert.equal(report.status, "partial_data");
   assert.equal(report.scopes[0].dataQuality, "partial");
+  assert.equal(report.scopes[0].paginationComplete, false);
   assert.equal(report.scopes[0].calculated.ctrPercent, null);
 });
