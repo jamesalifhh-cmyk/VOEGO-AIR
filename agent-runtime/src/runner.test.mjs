@@ -1498,3 +1498,94 @@ test("exposes Skyscanner autosuggest to Travel only after connector approval", a
   assert.equal(result.status, "completed");
   assert.equal(result.toolCalls, 1);
 });
+
+
+test("Agent can refresh a selected Skyscanner itinerary without receiving supplier session tokens", async () => {
+  const seen = [];
+  let modelCalls = 0;
+  const searchPayload = {
+    sessionToken: "server-only-session-token",
+    status: "RESULT_STATUS_COMPLETE",
+    content: { results: {
+      itineraries: {
+        flight1: {
+          legIds: ["leg1"],
+          pricingOptions: [{
+            price: { amount: "1250.00" },
+            items: [{ deepLink: "https://www.skyscanner.net/transport/flights/gru/lis/" }],
+          }],
+        },
+      },
+      legs: { leg1: { originPlaceId: "origin", destinationPlaceId: "destination", marketingCarrierIds: ["carrier"] } },
+      places: { origin: { iata: "GRU" }, destination: { iata: "LIS" } },
+      carriers: { carrier: { name: "Test Air" } },
+    } },
+  };
+  const result = await runTask({
+    task: "Pesquisar e atualizar a tarifa do voo selecionado",
+    requestedDepartment: "travel",
+    allowPaidCall: true,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
+      SKYSCANNER_API_KEY: "server-only-test-key",
+    },
+    connectorOptions: {
+      skyscanner: {
+        fetchImpl: async (url, options) => {
+          seen.push({ url, method: options.method, body: options.body ? JSON.parse(options.body) : undefined });
+          if (url.endsWith("/search/create")) return {
+            ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(searchPayload),
+          };
+          if (url.endsWith("/itineraryrefresh/create/server-only-session-token")) return {
+            ok: true, status: 200, headers: { get: () => null },
+            text: async () => JSON.stringify({ refreshSessionToken: "server-only-refresh-token", status: "RESULT_STATUS_INCOMPLETE" }),
+          };
+          if (url.endsWith("/itineraryrefresh/poll/server-only-refresh-token")) return {
+            ok: true, status: 200, headers: { get: () => null },
+            text: async () => JSON.stringify({
+              status: "RESULT_STATUS_COMPLETE",
+              content: { results: { itineraries: {
+                flight1: { pricingOptions: [{
+                  price: { amount: "1240.00", updateStatus: "PRICE_UPDATE_STATUS_UPDATED" },
+                  items: [{ deepLink: "https://www.skyscanner.net/transport/flights/gru/lis/refreshed/" }],
+                }] },
+              } } },
+            }),
+          };
+          throw new Error("Unexpected Skyscanner endpoint.");
+        },
+      },
+    },
+    client: { createMessage: async (payload) => {
+      modelCalls += 1;
+      const serialized = JSON.stringify(payload);
+      assert.equal(serialized.includes("server-only-session-token"), false);
+      assert.equal(serialized.includes("server-only-refresh-token"), false);
+      if (modelCalls === 1) return {
+        text: "",
+        content: [{ type: "tool_use", id: "search-1", name: "skyscanner_flights_search", input: {
+          originIata: "GRU", destinationIata: "LIS", outboundDate: "2027-05-10",
+        } }],
+        model: "mock", usage: null,
+      };
+      if (modelCalls === 2) {
+        const toolResult = payload.messages.at(-1).content;
+        const data = JSON.parse(toolResult[0].content);
+        assert.equal(data.searchRef.length, 36);
+        return {
+          text: "",
+          content: [{ type: "tool_use", id: "refresh-1", name: "skyscanner_refresh_prices", input: {
+            searchRef: data.searchRef,
+            itineraryId: "skyscanner-flight1",
+          } }],
+          model: "mock", usage: null,
+        };
+      }
+      return { text: "Tarifa atualizada.", content: [{ type: "text", text: "Tarifa atualizada." }], model: "mock", usage: null };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.toolCalls, 2);
+  assert.deepEqual(seen.map((call) => call.method), ["POST", "POST", "GET"]);
+});

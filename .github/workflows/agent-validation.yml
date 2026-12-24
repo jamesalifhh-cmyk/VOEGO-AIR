@@ -14,7 +14,9 @@ on:
       - agent/specialist-registry
       - agent/operational-readiness
       - feat/skyscanner-flights-adapter
+      - feat/skyscanner-refresh-prices
       - feat/skyscanner-autosuggest
+      - feat/skyscanner-flight-details
   pull_request:
     branches:
       - main
@@ -24,6 +26,8 @@ on:
       - agent/operational-readiness
       - agent/travel-inventory-contract
       - feat/skyscanner-flights-adapter
+      - feat/skyscanner-autosuggest
+      - feat/skyscanner-refresh-prices
   workflow_dispatch: {}
 
 permissions:

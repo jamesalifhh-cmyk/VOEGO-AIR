@@ -17,10 +17,12 @@ Este módulo define o formato interno para normalizar resultados de fornecedores
 - `POST /search/create` inicia a pesquisa e `POST /search/poll/{sessionToken}` coleta resultados progressivos.
 - Autenticação por `x-api-key`, exclusivamente no servidor, via variável `SKYSCANNER_API_KEY`.
 - A ferramenta de autosuggest resolve nomes de cidades/aeroportos para entity IDs oficiais; a pesquisa aceita um IATA ou entity ID por ponta da rota. Datas, passageiros, crianças, classe, mercado, idioma e moeda são validados antes da chamada.
-- Até oito consultas de polling, com intervalo configurável e suporte a AbortSignal.
+- Até oito consultas de polling da busca e até oito consultas de atualização individual de tarifa, com intervalo configurável e suporte a AbortSignal.
+- Cada busca gera um `searchRef` opaco; o token original do fornecedor e a relação entre itinerários ficam em memória no servidor por até uma hora. A atualização aceita somente um ID de itinerário pertencente àquela sessão.
+- A atualização usa `POST /itineraryrefresh/create/{sessionToken}` e `GET /itineraryrefresh/poll/{refreshSessionToken}`. O resultado informa preços e links retornados pelo fornecedor, sem prometer disponibilidade contínua ou checkout final.
 - Respostas são convertidas ao contrato de inventário; links de reserva precisam ser HTTPS.
 - O adaptador não reserva, não cobra e não confirma disponibilidade final. Os indicadores `liveAvailabilityVerified` e `pricesVerified` continuam `false`.
-- O token da sessão é opaco e não é escrito em logs; erros externos não propagam o corpo de resposta nem a chave.
+- O token da sessão é opaco, permanece no servidor e não é escrito em logs; a referência de busca exposta ao agente não revela esse token. Erros externos não propagam o corpo de resposta nem a chave.
 - Testes usam fetch simulado e não fazem chamadas externas.
 
 ### Configuração

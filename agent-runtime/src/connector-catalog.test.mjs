@@ -7,7 +7,7 @@ function makeHandlers(overrides = {}) {
     openstreetmap: { osm_geocode: async ({ query }) => [{ displayName: query }], osm_route: async ({ profile }) => ({ profile, distanceMeters: 1200 }) },
     openseo: { openseo_site_overview: async () => ({ clicks: 12 }), openseo_keyword_research: async ({ topic }) => ({ topic, opportunities: 3 }) },
     supabase: { supabase_list_allowed_tables: async () => ["safe_table"], supabase_read_table: async ({ table, columns, limit }) => ({ table, columns, limit, rows: [] }) },
-    travel_local: { travel_prepare_search: async (input) => ({ status: "search_link_prepared", type: input.type, bookingCreated: false, paymentTaken: false }), skyscanner_autosuggest_places: async (input) => ({ status: "suggestions_ready", suggestions: [{ entityId: "27544008", name: input.searchTerm }] }), skyscanner_flights_search: async (input) => ({ status: "inventory_normalized", origin: input.originIata || input.originEntityId, liveAvailabilityVerified: false, bookingCreated: false, paymentTaken: false }) },
+    travel_local: { travel_prepare_search: async (input) => ({ status: "search_link_prepared", type: input.type, bookingCreated: false, paymentTaken: false }), skyscanner_autosuggest_places: async (input) => ({ status: "suggestions_ready", suggestions: [{ entityId: "27544008", name: input.searchTerm }] }), skyscanner_flights_search: async (input) => ({ status: "inventory_normalized", origin: input.originIata || input.originEntityId, liveAvailabilityVerified: false, bookingCreated: false, paymentTaken: false }), skyscanner_refresh_prices: async (input) => ({ status: "complete", searchRef: input.searchRef, itineraryId: input.itineraryId, bookingCreated: false, paymentTaken: false }) },
     marketing_local: { marketing_reconcile_revenue: async (input) => {
       const { buildRevenueReconciliation } = await import("./marketing-reconciliation.mjs");
       return buildRevenueReconciliation(input);
@@ -17,7 +17,7 @@ function makeHandlers(overrides = {}) {
 }
 
 test("catalog contains only bounded read capabilities", () => {
-  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "skyscanner_autosuggest_places", "skyscanner_flights_search", "travel_prepare_search", "marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_evaluate_campaign_optimization", "marketing_build_performance_report", "marketing_reconcile_revenue", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
+  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "skyscanner_autosuggest_places", "skyscanner_flights_search", "skyscanner_refresh_prices", "travel_prepare_search", "marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_evaluate_campaign_optimization", "marketing_build_performance_report", "marketing_reconcile_revenue", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
   assert.equal(connectorCatalog.some((x) => /write|delete|update|execute_sql/i.test(x.name)), false);
 });
 test("travel search preparation is local, Travel-only and never books or pays", async () => {
@@ -437,4 +437,20 @@ test("Skyscanner flight tool accepts one entity ID per endpoint and rejects ambi
     destinationIata: "LIS",
     outboundDate: "2027-05-10",
   }, "travel"), /exactly one IATA code or entity ID/);
+});
+
+test("Skyscanner price refresh is Travel-only and bound to a search reference", async () => {
+  const registry = createConnectorRegistry({ handlers: makeHandlers() });
+  assert.ok(registry.listTools("travel").some((tool) => tool.name === "skyscanner_refresh_prices"));
+  assert.equal(registry.listTools("finance").some((tool) => tool.name === "skyscanner_refresh_prices"), false);
+  const result = await registry.execute("skyscanner_refresh_prices", {
+    searchRef: "00000000-0000-4000-8000-000000000000",
+    itineraryId: "skyscanner-itinerary1",
+  }, "travel");
+  assert.equal(result.data.status, "complete");
+  await assert.rejects(registry.execute("skyscanner_refresh_prices", {
+    searchRef: "00000000-0000-4000-8000-000000000000",
+    itineraryId: "skyscanner-itinerary1",
+    sessionToken: "arbitrary",
+  }, "travel"), /unsupported fields/);
 });

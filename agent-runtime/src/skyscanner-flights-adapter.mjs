@@ -1,8 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { normalizeTravelInventorySnapshot } from "./travel-inventory-contract.mjs";
 
 const API_BASE = "https://partners.api.skyscanner.net/apiservices/v3/flights/live/search";
 const CREATE_URL = API_BASE + "/create";
 const AUTOSUGGEST_URL = "https://partners.api.skyscanner.net/apiservices/v3/autosuggest/flights";
+const REFRESH_BASE = "https://partners.api.skyscanner.net/apiservices/v3/flights/live/itineraryrefresh";
+const MAX_REFRESH_POLL_ATTEMPTS = 8;
+const SEARCH_SESSION_TTL_MS = 60 * 60 * 1000;
 const MAX_POLL_ATTEMPTS = 8;
 const MAX_RESPONSE_BYTES = 2_000_000;
 const CABIN_CLASSES = new Set([
@@ -116,7 +120,7 @@ function titleFor(itinerary, content, query) {
     (query.inboundDate ? " · ida e volta" : " · só ida");
 }
 
-function normalizeResults(payload, query, sessionToken, now) {
+function normalizeResults(payload, query, sessionToken, now, searchRef = null) {
   const content = payload?.content?.results;
   const itineraries = content?.itineraries;
   const items = [];
@@ -158,7 +162,7 @@ function normalizeResults(payload, query, sessionToken, now) {
     },
     items,
   }, { now: now() });
-  return { status, snapshot, sessionToken };
+  return { status, snapshot, sessionToken, ...(searchRef ? { searchRef } : {}) };
 }
 
 function responseHeader(response, name) {
@@ -173,9 +177,21 @@ export function createSkyscannerFlightsClient({
   if (typeof apiKey !== "string" || !apiKey.trim()) throw new TypeError("SKYSCANNER_API_KEY is required.");
   if (typeof fetchImpl !== "function") throw new TypeError("A fetch implementation is required.");
 
-  async function request(url, body, signal) {
+  const searchSessions = new Map();
+
+  function rememberItineraries(searchRef, payload) {
+    const session = searchSessions.get(searchRef);
+    if (!session) return;
+    const itineraries = payload?.content?.results?.itineraries;
+    if (!itineraries || typeof itineraries !== "object" || Array.isArray(itineraries)) return;
+    for (const id of Object.keys(itineraries)) {
+      if (typeof id === "string" && id.length > 0 && id.length <= 128) session.itineraryIds.set("skyscanner-" + id, id);
+    }
+  }
+
+  async function request(url, body, signal, method = "POST") {
     const response = await fetchImpl(url, {
-      method: "POST",
+      method,
       headers: { "content-type": "application/json", "x-api-key": apiKey },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal,
@@ -236,15 +252,98 @@ export function createSkyscannerFlightsClient({
       if (typeof payload?.sessionToken !== "string" || !payload.sessionToken.trim()) {
         throw new SkyscannerApiError("Skyscanner did not return a search session token.", 502);
       }
-      return normalizeResults(payload, query, payload.sessionToken, now);
+      const searchRef = randomUUID();
+      searchSessions.set(searchRef, {
+        sessionToken: payload.sessionToken,
+        itineraryIds: new Map(),
+        currency: query.currency,
+        expiresAt: now() + SEARCH_SESSION_TTL_MS,
+      });
+      rememberItineraries(searchRef, payload);
+      return normalizeResults(payload, query, payload.sessionToken, now, searchRef);
     },
 
-    async pollSearch(sessionToken, input, { signal } = {}) {
+    async pollSearch(sessionToken, input, { signal, searchRef = null } = {}) {
       const token = safeText(sessionToken, "sessionToken", 4096);
       if (!/^[A-Za-z0-9_+/=-]+$/.test(token)) throw new TypeError("sessionToken contains unsupported characters.");
       const query = validateSearch(input);
       const payload = await request(API_BASE + "/poll/" + encodeURIComponent(token), undefined, signal);
-      return normalizeResults(payload, query, token, now);
+      if (searchRef && searchSessions.has(searchRef)) rememberItineraries(searchRef, payload);
+      return normalizeResults(payload, query, token, now, searchRef);
+    },
+
+    async refreshItinerary(input, { signal, maxPolls = MAX_REFRESH_POLL_ATTEMPTS, pollIntervalMs = 500, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Refresh input must be an object.");
+      const allowed = ["searchRef", "itineraryId"];
+      if (Object.keys(input).some((key) => !allowed.includes(key))) throw new TypeError("Refresh input contains unsupported fields.");
+      const searchRef = safeText(input.searchRef, "searchRef", 36);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(searchRef)) throw new TypeError("searchRef is invalid.");
+      const itineraryId = safeText(input.itineraryId, "itineraryId", 140);
+      const session = searchSessions.get(searchRef);
+      if (!session || session.expiresAt <= now()) {
+        searchSessions.delete(searchRef);
+        throw new RangeError("Search reference is unknown or expired; run a new flight search.");
+      }
+      const providerItineraryId = session.itineraryIds.get(itineraryId);
+      if (!providerItineraryId) throw new RangeError("Itinerary does not belong to this search session.");
+      if (!Number.isInteger(maxPolls) || maxPolls < 0 || maxPolls > MAX_REFRESH_POLL_ATTEMPTS) throw new RangeError("maxPolls must be between 0 and 8.");
+      if (!Number.isInteger(pollIntervalMs) || pollIntervalMs < 0 || pollIntervalMs > 5000) throw new RangeError("pollIntervalMs must be between 0 and 5000.");
+
+      const createPayload = await request(
+        REFRESH_BASE + "/create/" + encodeURIComponent(session.sessionToken),
+        { itineraryId: providerItineraryId },
+        signal,
+      );
+      const refreshToken = createPayload?.refreshSessionToken ?? createPayload?.refreshToken;
+      if (typeof refreshToken !== "string" || !refreshToken.trim()) {
+        throw new SkyscannerApiError("Skyscanner did not return a refresh session token.", 502);
+      }
+
+      let payload = createPayload;
+      for (let attempt = 0; payload?.status !== "RESULT_STATUS_COMPLETE" && payload?.status !== "RESULT_STATUS_FAILED" && attempt < maxPolls; attempt += 1) {
+        if (pollIntervalMs) await sleep(pollIntervalMs);
+        payload = await request(
+          REFRESH_BASE + "/poll/" + encodeURIComponent(safeText(refreshToken, "refreshSessionToken", 4096)),
+          undefined,
+          signal,
+          "GET",
+        );
+      }
+      const refreshedItineraries = payload?.content?.results?.itineraries;
+      const refreshed = refreshedItineraries && typeof refreshedItineraries === "object"
+        ? refreshedItineraries[providerItineraryId] ?? Object.values(refreshedItineraries)[0]
+        : null;
+      const prices = (Array.isArray(refreshed?.pricingOptions) ? refreshed.pricingOptions : [])
+        .map((option) => {
+          const amount = amountToNumber(option?.price?.amount);
+          const item = (Array.isArray(option?.items) ? option.items : [])
+            .find((entry) => typeof entry?.deepLink === "string" && /^https:\/\//i.test(entry.deepLink));
+          if (amount === null || !item) return null;
+          return {
+            amount,
+            currency: session.currency,
+            unit: typeof option?.price?.unit === "string" ? option.price.unit : null,
+            updateStatus: typeof option?.price?.updateStatus === "string" ? option.price.updateStatus : null,
+            deepLink: item.deepLink,
+          };
+        })
+        .filter(Boolean)
+        .sort((left, right) => left.amount - right.amount)
+        .slice(0, 10);
+      const status = payload?.status === "RESULT_STATUS_COMPLETE" ? "complete"
+        : payload?.status === "RESULT_STATUS_FAILED" ? "failed" : "running";
+      return {
+        status,
+        provider: "Skyscanner",
+        searchRef,
+        itineraryId,
+        retrievedAt: new Date(now()).toISOString(),
+        prices,
+        refreshComplete: status === "complete",
+        liveAvailabilityVerified: false,
+        bookingCreated: false,
+        paymentTaken: false,
+      };
     },
 
     async searchUntilComplete(input, { signal, maxPolls = MAX_POLL_ATTEMPTS, pollIntervalMs = 500, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
@@ -253,7 +352,7 @@ export function createSkyscannerFlightsClient({
       let result = await this.createSearch(input, { signal });
       for (let attempt = 0; result.status === "running" && attempt < maxPolls; attempt += 1) {
         if (pollIntervalMs) await sleep(pollIntervalMs);
-        result = await this.pollSearch(result.sessionToken, input, { signal });
+        result = await this.pollSearch(result.sessionToken, input, { signal, searchRef: result.searchRef });
       }
       return { ...result, pollingComplete: result.status === "complete", pollLimitReached: result.status === "running" };
     },
@@ -265,6 +364,8 @@ export const skyscannerFlightsConfig = Object.freeze({
   apiBase: API_BASE,
   createEndpoint: CREATE_URL,
   autosuggestEndpoint: AUTOSUGGEST_URL,
+  refreshBase: REFRESH_BASE,
+  maxRefreshPollAttempts: MAX_REFRESH_POLL_ATTEMPTS,
   maxPollAttempts: MAX_POLL_ATTEMPTS,
   maxResponseBytes: MAX_RESPONSE_BYTES,
 });
