@@ -2,7 +2,7 @@ const MAX_SOURCE_CHARACTERS = 8_000;
 const MAX_REVIEW_CHARACTERS = 4_000;
 
 function extractUserContext(messages) {
-  return messages
+  const text = messages
     .filter((message) => message?.role === "user")
     .map((message) => {
       if (typeof message.content === "string") return message.content;
@@ -15,6 +15,21 @@ function extractUserContext(messages) {
     .filter(Boolean)
     .join("\n")
     .slice(0, MAX_SOURCE_CHARACTERS);
+  return redactCommonSensitiveData(text);
+}
+
+function redactCommonSensitiveData(value) {
+  if (typeof value !== "string") return "";
+  return value
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, "[REDACTED_AUTH_TOKEN]")
+    .replace(/\bsk-[A-Za-z0-9_-]{16,}\b/g, "[REDACTED_API_KEY]")
+    .replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/gi, "[REDACTED_GITHUB_TOKEN]")
+    .replace(/\bgh[pousr]_[A-Za-z0-9]{20,}\b/gi, "[REDACTED_GITHUB_TOKEN]")
+    .replace(/\bAKIA[0-9A-Z]{16}\b/g, "[REDACTED_AWS_KEY]")
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[REDACTED_EMAIL]")
+    .replace(/\b\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2}\b/g, "[REDACTED_CPF]")
+    .replace(/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/g, "[REDACTED_CNPJ]")
+    .replace(/\b(?:\d[ -]?){13,19}\b/g, "[REDACTED_CARD]");
 }
 
 function hasToolCalls(response) {
@@ -43,7 +58,7 @@ function mergeUsage(primary, reviewer) {
 
 /**
  * Wraps a primary model with one isolated, read-only reviewer.
- * The reviewer receives only the user's text and the primary's final text.
+ * The reviewer receives only redacted user text and the redacted primary final text.
  * It never receives tool definitions, tool results, credentials, or execution handles.
  */
 export function createCollaborativeModelClient({
@@ -68,7 +83,7 @@ export function createCollaborativeModelClient({
       const primary = await primaryClient.createMessage(request);
       if (!enabled || hasToolCalls(primary)) return primary;
 
-      const candidate = boundedText(primary?.text, MAX_SOURCE_CHARACTERS);
+      const candidate = redactCommonSensitiveData(boundedText(primary?.text, MAX_SOURCE_CHARACTERS));
       if (!candidate.trim()) return { ...primary, review: { status: "skipped", reason: "empty_primary_response" } };
 
       const context = extractUserContext(request.messages ?? []);
