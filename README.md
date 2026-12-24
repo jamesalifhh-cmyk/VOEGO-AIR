@@ -22,6 +22,7 @@ Plataforma de inspiração e planejamento de viagens, com site estático, CMS ad
 | `assets/` | Estilos, imagens, ícones e recursos compartilhados |
 | `admin.html` | Painel administrativo Supabase |
 | `ADMIN_SETUP.md` | Preparação segura do primeiro administrador |
+| `supabase/SCHEMA-REFERENCE.md` | Fotografia somente leitura do schema remoto, RLS, grants e migrations observadas |
 | `scripts/validate_site.py` | Verificações de HTML, SEO, acessibilidade, PWA e referências |
 | `.github/workflows/` | CI e automações do GitHub |
 | `agent-runtime-claude/` | Runtime do agente e integrações em evolução |
