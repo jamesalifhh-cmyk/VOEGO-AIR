@@ -133,3 +133,12 @@ Specialist instructions inherit the global safety prompt and Marketing departmen
 The pure metrics module validates finite non-negative inputs and computes CTR, CPC, CPM, CPA, ROAS, net revenue and contribution after variable costs and media spend. Undefined denominators yield null. It does not infer currency, attribution or data provenance. The creative test planner treats a 30–40 asset first batch as an optional planning reference and returns no production or publication authorization.
 
 This foundation does not claim that Meta Ads, Google Ads, Ad Library, image/video/voice generation or sales-platform integrations are connected. Each integration must be independently provisioned, permission-checked, mocked in tests and then explicitly validated before operational use.
+
+
+## Execution journal and recovery boundary
+
+A privacy-minimized JSONL journal records a start event before a manual run and a terminal event after completion or handled failure. The record excludes task text, model output, tool payloads, credentials and raw errors. The GitHub Actions manual workflow uploads the journal as a run-specific artifact with a 90-day retention request; actual retention remains subject to GitHub repository and organization policy. If a run is interrupted after its start event, the artifact can help identify it as incomplete.
+
+This does not create a persistent daemon, durable database, automatic resume, or exactly-once execution guarantee. No task payload is stored for replay. An operator reviews the failed/interrupted GitHub run and manually starts a new attempt, which has a distinct run-attempt identifier. The journal is opt-in and only enabled in the approved manual workflow.
+
+The cost ledger aggregates only model usage and USD estimates calculated from explicit operator-supplied pricing for the exact reported model. Unknown prices are counted as unpriced; no provider rates are embedded or inferred. These values are estimates, not billing records.
