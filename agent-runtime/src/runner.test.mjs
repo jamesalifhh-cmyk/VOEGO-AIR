@@ -1101,3 +1101,30 @@ test("Marketing exposes local creative and campaign planning tools without exter
   assert.equal(names.includes("google_ads_campaign_insights"), false);
   assert.equal(names.includes("meta_ads_campaign_insights"), false);
 });
+
+
+test("CLI inspects a downloaded execution journal without starting an Agent task", async () => {
+  let output = "";
+  let requestedPath;
+  const record = {
+    executionId: "cli-history.1",
+    status: "running",
+    departments: ["marketing"],
+    startedAt: "2026-12-23T10:00:00.000Z",
+    finishedAt: "2026-12-23T10:00:00.000Z",
+    durationMs: 0,
+  };
+  const result = await main(["--inspect-history", "cli-history.1.jsonl"], {
+    environment: { VOEGO_AGENT_JOURNAL_DIR: ".agent-history" },
+    readHistory: async (path) => {
+      requestedPath = path;
+      return JSON.stringify({ event: "started", recordedAt: "2026-12-23T10:00:00.000Z", record }) + "\n";
+    },
+    stdout: { write: (value) => { output += value; return true; } },
+    stderr: { write: () => true },
+  });
+  assert.equal(requestedPath, ".agent-history/cli-history.1.jsonl");
+  assert.equal(result.status, "history_inspected");
+  assert.equal(result.recovery.interruptedExecutions, 1);
+  assert.match(output, /interrupted/);
+});
