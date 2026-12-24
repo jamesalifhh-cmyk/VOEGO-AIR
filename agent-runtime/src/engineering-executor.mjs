@@ -84,6 +84,17 @@ export async function executeEngineeringProposal({
     commits.push({ path: file.path, commitSha: file.commitSha });
   }
 
+  if (signal?.aborted) {
+    return {
+      status: "cancelled",
+      branch,
+      baseSha: created.baseSha,
+      commits,
+      writesPerformed: commits.length > 0,
+      pullRequestCreated: false,
+    };
+  }
+
   const warningText = validated.warnings.length
     ? validated.warnings.map((warning) => `- ${escapeMarkdown(warning)}`).join("\n")
     : "- Nenhum alerta estático identificado; CI e revisão humana continuam obrigatórios.";
