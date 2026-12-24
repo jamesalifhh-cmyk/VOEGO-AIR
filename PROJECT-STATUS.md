@@ -654,3 +654,12 @@ O fluxo real continua bloqueado até aprovação comercial/credencial Skyscanner
 - Documentação `agent-runtime/ENGINEERING-AUTOMATION.md` atualizada para registrar o contrato entre workflow e runtime.
 - Commits desta correção: workflow `c0cdc59a77953464c94417ef8d398b0dbbca0dee`; documentação `9013fb5975b94249330ab96b902c3c642e300c2e`.
 - PR #39 head após as alterações: `9013fb5975b94249330ab96b902c3c642e300c2e`; continua draft/open e não mergeável segundo a leitura da API. Nenhum teste foi executado nesta correção, por permanecerem reservados os testes finais. Nenhuma chamada paga ou conector externo foi acionado.
+
+
+## Hardening do adaptador OpenStreetMap — 24/12/2026
+
+- Revisão encontrou que a validação de perfil/coordinates existia no catálogo, mas os handlers exportados podiam ser chamados diretamente sem a mesma proteção.
+- O adaptador agora valida perfil estritamente em `car|bike|foot`, latitude entre -90 e 90, longitude entre -180 e 180 e consulta de geocodificação de 2–200 caracteres antes de qualquer requisição.
+- Adicionados casos de regressão em `openstreetmap-adapter.test.mjs` para perfil com path traversal, coordenadas fora do intervalo e consulta vazia.
+- Commits: adaptador `1212546d5402e6cfdf9d9256f767983039aeb07e`; casos de regressão `7e71b5f388eb3d491d20650e70498a41332ef91d`; documentação `0de8ea277a30bdd403b225e8e48745f72c99afc5`.
+- PR #39 head verificado nesta atualização: `7e71b5f388eb3d491d20650e70498a41332ef91d`. Testes não executados; integração permanece reservada.
