@@ -121,8 +121,8 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 
 | PR | Fase | Implementação preparada | Estado real |
 |---|---:|---|---|
-| [#48 — contratos de comércio](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/48) | 8 e 9 | Máquinas de estado, allowlists, hardening de privacidade e proposta SQL para reservas, payment intents e ledger append-only com hashes/idempotência. | Draft aberto; head `2ff95887741432dc42072c06db0cf4892d6df700`; base PR #39. SQL não aplicado; adapter transacional, fornecedor/PSP e testes continuam pendentes. |
-| [#49 — contratos de suporte e operações](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/49) | 10 | Rascunhos de atendimento, marketing afiliado e planos operacionais com rollback; runbook de incidentes, conciliação, privacidade e escalonamento. | Draft aberto; head `2dc625325c341a84bef79896b21a3a0dafbb7228`; `mergeable=false` após avanço da base #48. Rebase reservado à integração; plataformas externas não conectadas. |
+| [#48 — contratos de comércio](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/48) | 8 e 9 | Máquinas de estado, allowlists, hardening de privacidade e proposta SQL para reservas, payment intents e ledger append-only com hashes/idempotência. | Draft aberto; head `e989cf2fadae9d1be0fe90ac80b5c13d41632e77`; base PR #39. SQL não aplicado; adapter transacional, fornecedor/PSP e testes continuam pendentes. |
+| [#49 — contratos de suporte e operações](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/49) | 10 | Rascunhos de atendimento, marketing afiliado e planos operacionais com rollback; runbook de incidentes, conciliação, privacidade e escalonamento. | Draft aberto; head `84d65903d8abe928ae08f08806031ab911c4dd4b`; `mergeable=false` após avanço da base #48. Rebase reservado à integração; plataformas externas não conectadas. |
 
 Os arquivos de teste foram adicionados como especificações executáveis, mas permanecem sem execução conforme o escopo desta etapa. A existência de contratos não muda o estado de homologação de produção.
 
@@ -309,7 +309,7 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 ## Retomada de execução — auditoria e preparação de schema — 24/12/2026
 
 - Reconsulta ao GitHub confirmou o estado atual do repositório legado: PR #40 (head `61acc53c4cb10ca633f7789133aae8590c8125aa`), #41 (head `2d87e1f8f93da448cf7c9e2359c593fe6d0b05ba`) e #42 (branch do checklist) continuam abertas, draft e sem merge.
-- PR #48 continua aberta/draft/mergeable, head `2ff95887741432dc42072c06db0cf4892d6df700`; PR #49 continua aberta/draft, head `2dc625325c341a84bef79896b21a3a0dafbb7228`, com `mergeable=false` por avanço da base. A atualização/rebase da branch pertence à integração e não foi executada.
+- PR #48 continua aberta/draft/mergeable, head `e989cf2fadae9d1be0fe90ac80b5c13d41632e77`; PR #49 continua aberta/draft, head `84d65903d8abe928ae08f08806031ab911c4dd4b`, com `mergeable=false` por avanço da base. A atualização/rebase da branch pertence à integração e não foi executada.
 - Consulta read-only atual confirmou cinco tabelas, 17 policies, 26 constraints de negócio/PK/UNIQUE (sem contar os NOT NULL internos), 13 índices, quatro triggers, a função `public.set_updated_at()`, grants por role e nove migrations remotas.
 - Novo artefato `supabase/SCHEMA-SNAPSHOT.sql`: DDL do schema público observado, com tabelas, constraints, índices normalizados, função, triggers, RLS, policies e grants. O artefato é um snapshot de catálogo, não migração histórica nem backup de dados; sua aplicação foi deliberadamente evitada.
 - `supabase/SCHEMA-REFERENCE.md` agora contém expressões RLS detalhadas, matriz de grants e limitações do snapshot.
@@ -322,7 +322,7 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 ## Atualização de hardening dos contratos — 24/12/2026
 
 - PR #48 foi ampliada no head `a95368a563405409f4f58cfbb8e91336d863a4f4`: validações auxiliares rejeitam padrões comuns de e-mail, CPF/CNPJ e cartões em referências, localizadores, descrições, chaves de idempotência, IDs de eventos e códigos selecionados. Novos casos de regressão foram especificados no arquivo de teste; não foram executados.
-- PR #49 foi ampliada no head `2dc625325c341a84bef79896b21a3a0dafbb7228`: os rascunhos de marketing e planos operacionais também rejeitam padrões comuns de dados pessoais/pagamento em campos textuais. O README e os contratos documentam que essa filtragem não é DLP completa.
+- PR #49 foi ampliada no head `84d65903d8abe928ae08f08806031ab911c4dd4b`: os rascunhos de marketing e planos operacionais também rejeitam padrões comuns de dados pessoais/pagamento em campos textuais. O README e os contratos documentam que essa filtragem não é DLP completa.
 - PR #48 permanece aberta, draft e mergeable, empilhada sobre PR #39. PR #49 permanece aberta, draft e não mergeable porque sua base é a PR #48 que avançou; não fazer rebase nesta etapa reservada à integração.
 - Não foram executados testes unitários/finais, chamadas de fornecedores, alterações de produção, merges, deploys nem operações financeiras.
 
@@ -409,7 +409,7 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 
 ### Proposta de persistência de reservas e pagamentos
 
-- PR #48 head atual: `2ff95887741432dc42072c06db0cf4892d6df700`; continua draft/open.
+- PR #48 head atual: `e989cf2fadae9d1be0fe90ac80b5c13d41632e77`; continua draft/open.
 - Adicionado `supabase/COMMERCE-LEDGER-PROPOSAL.sql` com DDL aditivo proposto para `commerce_reservations`, `commerce_payment_intents` e `commerce_provider_events`.
 - Chaves idempotentes têm unicidade e hash SHA-256 do pedido; eventos têm unicidade por fornecedor/ID e hash do payload, sem armazenamento de payload bruto. Constraints protegem estado, versão, valores monetários e padrões comuns de e-mail, CPF/CNPJ e cartão.
 - RLS habilitado, sem policies públicas. Privilégios padrão revogados inclusive de `service_role`, seguido de concessão mínima: SELECT/INSERT/UPDATE para reservas/intents e SELECT/INSERT para ledger append-only.
@@ -476,8 +476,8 @@ A varredura estrutural após as correções conferiu as branches atuais, sem dis
 - PR #24 — `345718de822638a12c3a01d7614fc59435e8f343`, draft/open, base #23; rebase reservado à integração.
 - PR #31 — `b218ac743c559ffe121ab495cf9cdc6fca62bcf5`, draft/open, base ranking de voos; atualização de base reservada.
 - PR #32 — `dee25f4ca572f2b90bff8d9cf23f57a2c1d666a4`, draft/open, base #31; atualização de base reservada.
-- PR #48 — `2ff95887741432dc42072c06db0cf4892d6df700`, draft/open, base #39; contratos e proposta SQL não aplicada.
-- PR #49 — `2dc625325c341a84bef79896b21a3a0dafbb7228`, draft/open, base #48; atualização de base reservada.
+- PR #48 — `e989cf2fadae9d1be0fe90ac80b5c13d41632e77`, draft/open, base #39; contratos e proposta SQL não aplicada.
+- PR #49 — `84d65903d8abe928ae08f08806031ab911c4dd4b`, draft/open, base #48; atualização de base reservada.
 - PR #42 (este checklist) — head `b677eda40709116351a376fa76050d266c3a3f0c`, draft/open/mergeable.
 
 ### Repositório oficial GitHub Pages
@@ -507,3 +507,11 @@ Essas PRs continuam em draft e não foram integradas. Os resultados de CI anteri
 - A versão reforçada do `validate_workflows.py` está nas branches #2–#6. Heads atuais: #2 `8a37aed4a5511b84af53564cff0e828e804c84d7`; #3 `0b1dadbe0fa9b8bf8bb82757ac0a31137e5b38bc`; #4 `af3ad2ee97b8920b6bdcc3d3c400f741836bd2bf`; #5 `db7d4957d50f4f1047ed29982e534f1d70cc9e3c`; #6 `853ce2f9f0e57d8e19f65a3d3778c486c93f1ef6`.
 - A verificação estrutural encontrou cinco checkouts, todos isolados, em cada uma das cinco branches; sem Actions externas sem SHA completo, sem duplicações e sem gates ausentes.
 - O validador e os workflows não foram executados depois desta mudança. Nenhuma integração ocorreu.
+
+
+## Hardening de credenciais nos contratos comerciais e operacionais — 24/12/2026
+
+- PR #48 head atual e989cf2fadae9d1be0fe90ac80b5c13d41632e77. Os contratos de reservas/pagamentos e a proposta SQL passaram a detectar padrões de Bearer, JWT, Google, Slack, Stripe, GitHub, AWS AKIA/ASIA e PEM, além de dados pessoais/pagamento.
+- O DDL proposto define helper imutável public.commerce_contains_common_sensitive_data(text), com search_path vazio e EXECUTE concedido somente a service_role; doze constraints o usam nos campos sensíveis. O teste estático verifica a função, ACL e referências.
+- PR #49 head atual 84d65903d8abe928ae08f08806031ab911c4dd4b. Os contratos de suporte, marketing e operações agora verificam os mesmos formatos conhecidos em campos textuais.
+- As novas especificações não foram executadas; o SQL continua proposta não aplicada e as PRs permanecem draft. Nenhuma chamada real ou integração ocorreu.
