@@ -329,3 +329,8 @@ O Agent de Viagens dispõe da ferramenta local `travel_prepare_search` para mont
 Access to Skyscanner Travel APIs requires a commercial application and approval by Skyscanner Partnerships. Until an approved key is provisioned, the adapter remains unconfigured. Tests use a mocked fetch implementation and never call Skyscanner. Live prices and availability are not represented as confirmed; all results require a fresh revalidation before checkout. The adapter does not book or charge.
 
 See [TRAVEL-INVENTORY-CONTRACT.md](./TRAVEL-INVENTORY-CONTRACT.md) for configuration and the documented request flow.
+
+
+### Timeout e validação de deep links do Skyscanner
+
+Cada chamada do adaptador recebe timeout HTTP próprio de 30 segundos por padrão, configurável entre 1 e 120 segundos e combinado ao `AbortSignal` do chamador. Os deep links são convertidos por `URL` e rejeitados quando não usam HTTPS, carregam credenciais embutidas ou apontam para hosts locais/IP. O adaptador continua sem confirmar disponibilidade final, reservar ou cobrar. Os testes desses controles foram adicionados, mas não executados nesta etapa.
