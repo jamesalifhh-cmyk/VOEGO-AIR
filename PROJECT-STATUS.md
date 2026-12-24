@@ -146,6 +146,15 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - Uma execução anterior do validador geral falhou por exigir exatamente um `h1` enquanto a homepage de manutenção tem dois; a execução mais recente no head atualizado passou. Não foi necessário alterar a homepage principal.
 - O catálogo Supabase é opcional e resiliente: em falha de conexão/consulta, os cards estáticos permanecem. Nenhuma gravação ou acesso a dados privados foi adicionado.
 
+## Snapshot tipado do Supabase e catálogo CMS — 24/12/2026
+
+- Tipos TypeScript gerados diretamente do schema remoto `public` e adicionados em `supabase/database.types.ts` na branch de redesign.
+- `supabase/README.md` registra a identificação do projeto, tabelas públicas, histórico remoto das nove migrações e a ressalva de que os corpos SQL originais não foram recuperados; nenhum SQL foi inventado.
+- O validador da prévia verifica a presença das cinco tabelas tipadas e a proveniência do histórico.
+- Catálogo remoto: quatro destinos publicados (Lisboa, Paris, Rio de Janeiro e Tóquio), todos com resumo e imagem HTTPS; nenhum registro foi alterado.
+- A consulta CMS da prévia retorna apenas conteúdo publicado, até cinco itens, usando chave publishable e RLS.
+- Head mais recente da PR #8: `b4ed8081297075b0f9af902ac4bcda9e5a560638`. Workflows #51509025227 (prévia) e #51509025138 (qualidade geral) concluídos com sucesso. PR continua draft e não mesclada.
+
 ## Critério de progresso
 
 Não publicar percentual global baseado apenas em arquivos criados ou testes isolados. Atualizar cada fase conforme merge, validação integrada, acesso real aos fornecedores e homologação operacional forem comprovados.
