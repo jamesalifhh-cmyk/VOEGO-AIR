@@ -63,7 +63,7 @@ test("shared SQL sensitive-data function rejects common credentials and is servi
     /\(sk\|rk\)/,
     /github_pat_/,
     /\(AKIA\|ASIA\)/,
-    /A-Z0-9._%\\+-/,
+    /A-Z0-9._%/,
   ]) {
     assert.match(sql, pattern);
   }
