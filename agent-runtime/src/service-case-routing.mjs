@@ -75,7 +75,9 @@ export function createServiceCasePlan({ request, urgency } = {}) {
     ? rule.steps
     : [{ department: "customer_support", specialistId: "support_triage", purpose: "classificação inicial e coleta mínima de contexto" }];
   const emergencySignal = /emerg[eê]ncia|risco imediato|amea[cç]a|perigo imediato|preciso de socorro/i.test(normalizedRequest);
-  const effectiveUrgency = urgency ?? (emergencySignal ? "high" : rule?.urgency ?? "normal");
+  const effectiveUrgency = emergencySignal
+    ? (urgency === "critical" ? "critical" : "high")
+    : urgency ?? rule?.urgency ?? "normal";
 
   const plannedSteps = steps.map((step, index) => {
     const specialist = resolveDepartmentSpecialist(
