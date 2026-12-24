@@ -316,3 +316,8 @@ node src/runner.mjs --task "Preciso de ajuda com reembolso" --plan-service-case 
 ```
 
 This feature only returns a proposed department/specialist sequence. It does not store the source request in its plan, send customer messages, query reservation systems, confirm availability, make bookings, change or cancel reservations, issue refunds, or make payments. Every step requires approval before any external action. The rules are conservative keyword routing, not a substitute for human triage or verified provider records.
+
+
+### Preparação de pesquisa de viagens
+
+O Agent de Viagens dispõe da ferramenta local `travel_prepare_search` para montar links de pesquisa de passagens, hospedagem, experiências e aluguel de veículos. Ela valida datas e ocupação, não realiza chamadas a fornecedores e não depende da aprovação de conectores externos. O link abre uma pesquisa no Google Travel/Search; preço e disponibilidade permanecem não verificados. A ferramenta não cria reservas nem processa pagamentos. A integração direta com inventário de fornecedores continua separada e depende de contratos, credenciais próprias, validação jurídica/privacidade e aprovação humana. Consulte [CONNECTORS.md](./CONNECTORS.md).
