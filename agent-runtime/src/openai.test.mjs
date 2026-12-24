@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createOpenAIClient, openAIDefaults } from "./openai.mjs";
+import { runAgentLoop } from "./agent-loop.mjs";
 
 function mockResponse(payload, status = 200) {
   return {
@@ -139,4 +140,56 @@ test("preserves refusal text returned by the Responses API", async () => {
   });
   const result = await client.createMessage({ messages: [{ role: "user", content: "test" }] });
   assert.equal(result.text, "Não posso ajudar com essa solicitação.");
+});
+
+
+test("preserves opaque reasoning items across Responses API tool turns", async () => {
+  const reasoning = {
+    type: "reasoning",
+    id: "rs_test",
+    summary: [],
+    encrypted_content: "opaque-provider-state",
+  };
+  const functionCall = {
+    type: "function_call",
+    id: "fc_test",
+    call_id: "call_test",
+    name: "lookup",
+    arguments: "{}",
+  };
+  let requestCount = 0;
+  let secondInput;
+  const client = createOpenAIClient({
+    apiKey: "test-key",
+    allowPaidCalls: true,
+    fetchImpl: async (_url, options) => {
+      requestCount += 1;
+      const body = JSON.parse(options.body);
+      if (requestCount === 1) {
+        return mockResponse({ model: "gpt-6.2-sol", status: "completed", output: [reasoning, functionCall] });
+      }
+      secondInput = body.input;
+      return mockResponse({
+        model: "gpt-6.2-sol",
+        status: "completed",
+        output: [{ type: "message", role: "assistant", content: [{ type: "output_text", text: "Pesquisa concluída." }] }],
+      });
+    },
+  });
+  const result = await runAgentLoop({
+    client,
+    toolRegistry: {
+      listTools: () => [{ name: "lookup", description: "Lookup", input_schema: { type: "object", properties: {}, additionalProperties: false } }],
+      execute: async () => ({ data: { ok: true } }),
+    },
+    system: "Use ferramentas com segurança.",
+    task: "Faça uma pesquisa.",
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(requestCount, 2);
+  assert.deepEqual(secondInput, [
+    reasoning,
+    functionCall,
+    { type: "function_call_output", call_id: "call_test", output: '{"ok":true}' },
+  ]);
 });
