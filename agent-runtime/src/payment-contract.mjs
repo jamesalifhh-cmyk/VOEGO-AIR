@@ -129,6 +129,9 @@ export function applyPaymentEvent(intent, event, context = {}) {
   if (!Number.isSafeInteger(intent.version) || intent.version < 0) {
     throw new TypeError("Payment intent version is invalid.");
   }
+  if (!Number.isSafeInteger(intent.amountMinor) || intent.amountMinor < 1) {
+    throw new TypeError("Payment intent amount is invalid.");
+  }
   if (!Array.isArray(intent.processedProviderEventIds) ||
       intent.processedProviderEventIds.some((id) => typeof id !== "string")) {
     throw new TypeError("Payment provider event history is invalid.");
