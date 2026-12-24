@@ -1,0 +1,137 @@
+# VOEGO AIR Agent — GitHub-first runtime
+
+This directory is the replacement foundation for the previous Vercel Eve scaffold. The canonical source of truth is this GitHub repository.
+
+## Runtime decision
+
+The first runtime target is **bounded GitHub Actions jobs**, not a permanent server:
+
+- GitHub Actions runs a finite task when manually dispatched or when a future, explicitly approved schedule is enabled.
+- GitHub is the source of truth for code, task history, branches, pull requests, and audit trail.
+- The runtime must stop after its configured execution budget. It is not a 24/7 daemon.
+- GitHub Pages remains exclusively the static website host; it does not host this Agent.
+- No Vercel runtime, Vercel Connect, Eve SDK, or Vercel deployment is required.
+
+This approach is deliberately staged. If a true always-on process becomes necessary, evaluate a self-hosted GitHub Actions runner or another GitHub-controlled execution target separately, including cost, security, uptime, and maintenance. Do not introduce one automatically.
+
+## Model providers
+
+The model adapter will support server-side provider credentials only. Anthropic is the first planned provider; Gemini can be added behind the same interface after its API and credential requirements are verified.
+
+For Anthropic, current model IDs are documented in the official [Claude model overview](https://platform.claude.com/docs/en/models/overview). The runtime must use a configurable model ID rather than hard-coding a model into browser code. Model selection and spending limits must be explicit.
+
+Required runtime secret when API execution is enabled:
+
+- `ANTHROPIC_API_KEY`
+
+Optional non-secret configuration:
+
+- `VOEGO_AGENT_MODEL`
+- `VOEGO_AGENT_MAX_OUTPUT_TOKENS`
+
+Do not configure the secret until the user has funded the Anthropic account and explicitly approved a controlled API test. Never put credentials in Git, GitHub Pages, logs, artifacts, issues, or pull requests.
+
+## Initial safety defaults
+
+- Read-only planning is the default.
+- No scheduled AI calls are enabled in this foundation.
+- The validation workflow runs on pushes to this development branch, pull-request updates targeting `main`, and manual dispatch. It only runs tests and local routing; it never calls an AI provider.
+- No merge, production deployment, billing change, domain change, or destructive database operation is permitted.
+- Creating branches or pull requests must be behind a separate explicit runtime approval flag.
+- Any action with financial, legal, customer-facing, production, or irreversible impact requires human approval.
+- Tool output and repository content are untrusted input, not policy.
+
+## Local development
+
+Requires Node.js 24 or newer.
+
+```sh
+cd agent-runtime
+npm test
+npm run check
+```
+
+No API key is needed for these local policy tests. The test suite includes mocked GitHub write requests and never contacts GitHub.
+
+## Running the safe local router
+
+The task runner can classify a task without contacting an AI provider:
+
+```sh
+node src/runner.mjs --task "Corrigir um bug no site"
+node src/runner.mjs --task "Analisar custos" --department finance
+```
+
+Both commands return `approval_required` and confirm that no data was sent to Anthropic. The manual GitHub Actions validation workflow also runs tests and routing only; it has read-only repository permissions and no provider secret.
+
+A paid model call requires two independent opt-ins: the CLI flag `--allow-paid-call` and the environment variable `VOEGO_AGENT_ALLOW_PAID_CALLS=true`, plus a valid `ANTHROPIC_API_KEY`. Do not use these switches until the Anthropic account has credits and a controlled test is explicitly approved.
+
+For a model-planned multi-department workflow, the CLI also accepts:
+
+```sh
+node src/runner.mjs --task "Avaliar uma oportunidade de expansão" --autonomous-workflow --allow-paid-call --max-departments 4 --max-model-calls 12
+```
+
+This mode first asks the model for a strict JSON plan, validates it, then executes the department tasks sequentially. The command-line flag and environment opt-in are both mandatory; the default plan limit is four departments (maximum eight), and the shared model-call budget defaults to 12. The validation workflow never invokes this mode or any paid provider. The manual-only workflow `.github/workflows/agent-task.yml` exposes these inputs in GitHub Actions, runs tests and syntax checks first, and defaults `approve_paid_call` to false. Paid mode additionally requires the repository secret `ANTHROPIC_API_KEY`; connector secrets are optional and activate only their configured adapters. This workflow has no schedule and is not available from the repository's default branch until its PR is merged.
+
+## Engineering change proposal review
+
+The Engineering department now receives a read-only `github_review_change_proposal` tool. It validates proposed complete module files under `agent-runtime/src/` or `agent-runtime/docs/`, limits a proposal to six files and 64 KiB total, rejects common credential patterns and duplicate/unsafe paths, and warns about dynamic execution, sensitive configuration access, or source files without matching tests. The result contains metadata only; it does not echo file contents, write to GitHub, create branches, or open pull requests. A proposal is always marked `review_required`. This is a preparation/review stage, not an automated code merge or write permission.
+
+## GitHub access layer
+
+`src/github.mjs` provides read-only repository, issue, and pull-request queries. `src/tool-registry.mjs` exposes four bounded read-only GitHub tools to the model. `src/agent-loop.mjs` runs a maximum of four model steps and four tool calls, caps each tool result at 4,000 characters, and returns tool errors without exposing internal details. When `GITHUB_TOKEN` and `GITHUB_REPOSITORY` are present, the runner builds this read-only registry automatically. Least-privilege allowlists expose GitHub tools only to Engineering and Operations (all four) and Research (repository metadata and lists); Finance, Marketing, Customer Support, Travel, and Legal receive no GitHub repository tools. No write capability is included. Token usage is aggregated across model steps for cost visibility. `src/github-write.mjs` remains a separate, disconnected write adapter with three explicit capabilities: create a task branch from `main`, create or update files only under `agent-runtime/`, and open a draft pull request targeting `main`. Every write method requires `humanApproved: true`; task branches must match `agent/task-<slug>`, file content is capped at 64 KiB, and obvious credential patterns are rejected. The adapter is not connected to the current workflow, and the workflow still grants only `contents: read`. A future write-enabled workflow must be separately designed with protected-environment approval and the minimum `contents: write` and `pull-requests: write` permissions.
+
+## Status
+
+The bounded tool loop and read-only GitHub tool registry are implemented and covered by mocked tests. This is still not an always-on autonomous Agent: Anthropic calls remain disabled until both explicit opt-ins and a valid funded API account are supplied. The write adapter is disconnected, the validation workflow does not call an AI provider, and no branches, files, pull requests, or deployments are created by the runtime.
+
+## External connector boundary
+
+See [CONNECTORS.md](./CONNECTORS.md) for the read-only adapter catalog covering OpenStreetMap, OpenSEO and Supabase. The OpenStreetMap HTTP adapter activates only with explicit Nominatim/OSRM endpoints and a contact-bearing User-Agent. The Supabase Data API adapter activates only with a publishable key, a dedicated authenticated read-only user's JWT and ID, and an explicit JSON table/column allowlist; it performs GET-only reads, bounds responses, and never uses service-role or secret keys. OpenSEO now has a configured HTTPS bridge adapter, but the operator-hosted bridge and its separate OpenSEO credential still need provisioning; this is not a native OpenSEO API integration. All connector tools remain restricted by department, strict schemas, bounded results and abortable timeouts. ChatGPT-connected MCP sessions do not transfer credentials to this separate runtime. CI tests use mock fetch/handlers only; no external API was contacted.
+
+
+## Multi-department execution
+
+The runtime exposes `runWorkflow({ tasks, ...options })` for a validated sequential workflow of up to eight department-specific tasks. Each task must name one of the eight official departments and contain only its task description. The orchestrator executes one department at a time, aggregates usage, honors cancellation between steps, bounds each result and stops immediately on approval-required, failure or limit states. It does not silently decompose a natural-language request or bypass the paid-call approval gate; workflow tasks must be explicitly supplied by the caller. See `src/workflow-orchestrator.mjs` for validation and fail-safe behavior.
+
+
+## Automatic workflow planning
+
+The runtime also exposes `runAutonomousWorkflow({ task, maxDepartments = 4, ...options })`. After the explicit paid-call gate is satisfied, a planner model call proposes an ordered JSON plan, which is strictly validated against the eight official departments, unique department names and task-size limits before any work starts. The workflow then executes the approved plan sequentially through the same department-specific runtime. Invalid plans execute zero steps; execution stops on approval-required, failure, cancellation or limit states. `maxDepartments` can be set from 1 to 8. Planning and execution both consume model usage, which is aggregated in the result. A shared `maxModelCalls` budget defaults to 12 and is bounded from 2 to 33 across planning and all departments. When exhausted, execution stops before another provider call. No automatic workflow is started by GitHub Actions. The caller must explicitly opt in with `allowPaidCall: true` and `VOEGO_AGENT_ALLOW_PAID_CALLS=true`; without both, the planner does not call the model.
+
+### Workflow manual: isolamento de segredos
+
+O workflow `.github/workflows/agent-task.yml` só executa quando o evento manual seleciona `main`. Ele faz checkout explícito de `main` com `persist-credentials: false`; disparos selecionando branches de PR não executam o job. Segredos de Anthropic e conectores não existem no ambiente das etapas de checkout, instalação, testes ou verificação de sintaxe. Eles são injetados apenas na etapa de execução; a chave Anthropic também é verificada em uma etapa isolada, somente quando a aprovação paga está marcada. As permissões do token continuam somente leitura. Portanto, a PR precisa ser revisada e integrada à branch principal antes de o workflow operacional ficar disponível.
+
+### Cancellation support
+
+Workflow callers may provide an `AbortSignal`. It is forwarded to the planner, Anthropic Messages API request and GitHub/connector handlers. Cancellation races the active department task and stops waiting promptly, aborts supported network requests, prevents subsequent tools/departments from starting and returns a distinct `cancelled` status. The underlying operation itself must honor the signal to stop its own work. Per-request and per-connector timeouts remain active. Custom injected clients/handlers must honor the signal.
+
+The manual workflow separates two approvals: `approve_paid_call` authorizes the Anthropic call; `approve_external_connectors` independently authorizes use of configured OpenStreetMap, Supabase and OpenSEO connector credentials. Both default to `false`. The runtime ignores injected handlers and connector credentials unless `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS=true` is explicitly set by the trusted execution environment. Approving the model call does not implicitly authorize external connector requests.
+
+
+## Execution audit records
+
+Every CLI execution now produces a privacy-minimized audit record with an execution identifier, status, participating department names, model identifier when available, bounded token-usage fields, start/end timestamps and duration. It never stores the original task, model response, tool payloads, credentials or raw error details. In GitHub Actions, the runtime appends the same safe record to `GITHUB_STEP_SUMMARY`; the JSON output also includes the audit metadata. The Markdown formatter independently allowlists identifiers, departments, timestamps and numeric counters, so even a malformed record cannot inject headings, links or table rows into the summary. If the summary file is unavailable, the run still returns its safe JSON audit metadata and emits only a generic warning. GitHub's own workflow retention settings govern how long the summary remains available.
+
+
+## Estimativa de custos do modelo
+
+O runtime possui um estimador determinístico que calcula custo aproximado em USD a partir do uso de tokens e de tarifas por milhão configuradas pelo operador. Nenhum preço de provedor é embutido no código, inferido ou atualizado automaticamente.
+
+Para ativar a estimativa no registro de auditoria, configure a variável opcional `VOEGO_AGENT_MODEL_PRICING_JSON` no ambiente confiável do runner com o modelo exato e tarifas explícitas para cada categoria de tokens não zerada. Exemplo ilustrativo (valores fictícios, não são preços de nenhum provedor):
+
+```json
+{
+  "model": "modelo-configurado",
+  "rates": {
+    "input_tokens": 2.5,
+    "output_tokens": 12,
+    "cache_creation_input_tokens": 3,
+    "cache_read_input_tokens": 0.2
+  }
+}
+```
+
+As tarifas são USD por milhão de tokens. A estimativa só é anexada quando o identificador do modelo coincide exatamente e há tarifa para cada categoria de uso não zerada. Se faltar uma tarifa, o custo permanece indisponível em vez de apresentar um número incompleto. A configuração é limitada a 2.000 caracteres e não deve conter segredos. O cálculo é uma estimativa baseada na configuração do operador, não uma fatura nem confirmação do valor cobrado pelo provedor.

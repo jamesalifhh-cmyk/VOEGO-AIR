@@ -1,0 +1,122 @@
+import { DEPARTMENTS } from "./departments.mjs";
+
+const MAX_RESULT_CHARACTERS = 4_000;
+const SECRET_KEY = /(?:authorization|api[_-]?key|access[_-]?token|refresh[_-]?token|session[_-]?token|id[_-]?token|client[_-]?secret|password|secret|service[_-]?role|private[_-]?key|credential|cookie|^jwt$|^token$)/i;
+
+const DEFINITIONS = Object.freeze([
+  { name: "osm_geocode", connector: "openstreetmap", description: "Resolve a place name into geographic candidates.", departments: ["engineering", "operations", "travel", "research"], input_schema: { type: "object", properties: { query: { type: "string", minLength: 2, maxLength: 200 } }, required: ["query"], additionalProperties: false }, validate(input) { exactKeys(input, ["query"]); requireString(input.query, "query", 2, 200); } },
+  { name: "osm_route", connector: "openstreetmap", description: "Calculate a route between coordinate pairs.", departments: ["engineering", "operations", "travel", "research"], input_schema: { type: "object", properties: { start: { type: "object", properties: { lat: { type: "number", minimum: -90, maximum: 90 }, lon: { type: "number", minimum: -180, maximum: 180 } }, required: ["lat", "lon"], additionalProperties: false }, end: { type: "object", properties: { lat: { type: "number", minimum: -90, maximum: 90 }, lon: { type: "number", minimum: -180, maximum: 180 } }, required: ["lat", "lon"], additionalProperties: false }, profile: { type: "string", enum: ["car", "bike", "foot"] } }, required: ["start", "end", "profile"], additionalProperties: false }, validate(input) { exactKeys(input, ["start", "end", "profile"]); validateCoordinates(input.start, "start"); validateCoordinates(input.end, "end"); if (!["car", "bike", "foot"].includes(input.profile)) throw new TypeError("profile must be car, bike or foot."); } },
+  { name: "openseo_site_overview", connector: "openseo", description: "Read a configured site's SEO overview.", departments: ["engineering", "marketing", "operations", "research"], input_schema: { type: "object", properties: {}, additionalProperties: false }, validate(input) { exactKeys(input, []); } },
+  { name: "openseo_keyword_research", connector: "openseo", description: "Research search intent and keyword opportunities for a topic.", departments: ["marketing", "operations", "research"], input_schema: { type: "object", properties: { topic: { type: "string", minLength: 2, maxLength: 120 } }, required: ["topic"], additionalProperties: false }, validate(input) { exactKeys(input, ["topic"]); requireString(input.topic, "topic", 2, 120); } },
+  { name: "supabase_list_allowed_tables", connector: "supabase", description: "List only table names explicitly allowlisted by the operator.", departments: ["engineering", "operations"], input_schema: { type: "object", properties: {}, additionalProperties: false }, validate(input) { exactKeys(input, []); } },
+  { name: "supabase_read_table", connector: "supabase", description: "Read bounded allowlisted columns from an allowlisted table; arbitrary SQL is not supported.", departments: ["engineering", "operations"], input_schema: { type: "object", properties: { table: { type: "string", minLength: 1, maxLength: 63 }, columns: { type: "array", minItems: 1, maxItems: 12, items: { type: "string", minLength: 1, maxLength: 63, pattern: "^[a-zA-Z_][a-zA-Z0-9_]{0,62}$" } }, limit: { type: "integer", minimum: 1, maximum: 20 } }, required: ["table", "columns", "limit"], additionalProperties: false }, validate(input, config) { exactKeys(input, ["table", "columns", "limit"]); requireString(input.table, "table", 1, 63); if (!Array.isArray(input.columns) || input.columns.length < 1 || input.columns.length > 12 || input.columns.some((c) => typeof c !== "string" || !/^[a-zA-Z_][a-zA-Z0-9_]{0,62}$/.test(c)) || new Set(input.columns).size !== input.columns.length) throw new TypeError("columns must contain 1–12 unique safe column names."); if (!Number.isInteger(input.limit) || input.limit < 1 || input.limit > 20) throw new RangeError("limit must be between 1 and 20."); const allowed = config.supabaseTables?.[input.table]; if (!Array.isArray(allowed)) throw new Error("The requested Supabase table is not allowlisted."); if (input.columns.some((c) => !allowed.includes(c))) throw new Error("One or more Supabase columns are not allowlisted."); } },
+]);
+
+function exactKeys(input, allowed) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Tool input must be a JSON object.");
+  if (Object.keys(input).some((key) => !allowed.includes(key))) throw new TypeError("Tool input contains unsupported fields.");
+  if (allowed.some((key) => !Object.hasOwn(input, key))) throw new TypeError("Tool input is missing required fields.");
+}
+function requireString(value, name, min, max) {
+  if (typeof value !== "string" || value.trim().length < min || value.length > max) throw new TypeError(`${name} must contain between ${min} and ${max} characters.`);
+}
+function validateCoordinates(value, name) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== 2 || !Number.isFinite(value.lat) || !Number.isFinite(value.lon) || value.lat < -90 || value.lat > 90 || value.lon < -180 || value.lon > 180) throw new TypeError(`${name} must contain valid latitude and longitude coordinates.`);
+}
+const SECRET_VALUE_PATTERNS = [
+  /\bAKIA[0-9A-Z]{16}\b/g,
+  /\bAIza[0-9A-Za-z_-]{30,}\b/g,
+  /\bxox[baprs]-[A-Za-z0-9-]{20,}\b/gi,
+  /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g,
+  /\bBearer\s+[A-Za-z0-9._~+\/-]+=*/gi,
+  /\bsk-(?:proj|svcacct)-[A-Za-z0-9_-]{20,}\b/gi,
+  /\bsk-[A-Za-z0-9]{32,}\b/gi,
+  /\bsk-ant-[A-Za-z0-9_-]{10,}/gi,
+  /\bgh[pousr]_[A-Za-z0-9]{20,}/gi,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}/gi,
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
+  /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|session[_-]?token|id[_-]?token|client[_-]?secret|service[_-]?role[_-]?key|password|secret|credential|jwt|cookie|token)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,"'}]+)/gi,
+];
+
+function redactSensitiveString(value) {
+  return SECRET_VALUE_PATTERNS.reduce(
+    (text, pattern) => text.replace(pattern, (match, key) => typeof key === "string" ? `${key}=[REDACTED]` : "[REDACTED]"),
+    value,
+  );
+}
+
+function redactSensitiveKeys(value) {
+  if (typeof value === "string") return redactSensitiveString(value);
+  if (Array.isArray(value)) return value.map(redactSensitiveKeys);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, SECRET_KEY.test(key) ? "[REDACTED]" : redactSensitiveKeys(item)]));
+}
+function boundedResult(value) {
+  let serialized;
+  try { serialized = JSON.stringify(redactSensitiveKeys(value)); } catch { throw new TypeError("Connector returned a non-serializable result."); }
+  if (serialized === undefined || serialized.length > MAX_RESULT_CHARACTERS) throw new RangeError("Connector result exceeds the 4000-character limit.");
+  return JSON.parse(serialized);
+}
+async function withTimeout(handler, input, timeoutMs, parentSignal) {
+  if (parentSignal?.aborted) throw parentSignal.reason ?? new Error("Operation aborted.");
+  const controller = new AbortController();
+  let rejectAbort;
+  const aborted = new Promise((_, reject) => { rejectAbort = reject; });
+  const onAbort = () => {
+    const reason = parentSignal.reason ?? new Error("Operation aborted.");
+    controller.abort(reason);
+    rejectAbort(reason);
+  };
+  parentSignal?.addEventListener("abort", onAbort, { once: true });
+  let timer;
+  let timedOut = false;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      const error = new Error("Connector request timed out.");
+      controller.abort(error);
+      reject(error);
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([
+      Promise.resolve().then(() => {
+        if (controller.signal.aborted) throw controller.signal.reason ?? new Error("Operation aborted.");
+        return handler(input, { timeoutMs, signal: controller.signal });
+      }),
+      timeout,
+      aborted,
+    ]);
+  } catch (error) {
+    if (parentSignal?.aborted) throw parentSignal.reason ?? new Error("Operation aborted.");
+    if (timedOut) throw new Error("Connector request timed out.");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    parentSignal?.removeEventListener("abort", onAbort);
+  }
+}
+
+export function createConnectorRegistry({ handlers = {}, supabaseTables = {}, timeoutMs = 8_000 } = {}) {
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 30_000) throw new RangeError("timeoutMs must be between 100 and 30000.");
+  const config = { supabaseTables };
+  const available = DEFINITIONS.filter((definition) => typeof handlers[definition.connector]?.[definition.name] === "function");
+  return Object.freeze({
+    listTools(department) {
+      if (!DEPARTMENTS.includes(department)) throw new RangeError("Unknown department.");
+      return available.filter((d) => d.departments.includes(department)).map(({ name, description, input_schema }) => ({ name, description, input_schema }));
+    },
+    async execute(name, input = {}, department, context = {}) {
+      if (!DEPARTMENTS.includes(department)) throw new RangeError("Unknown department.");
+      const definition = DEFINITIONS.find((d) => d.name === name);
+      if (!definition || !definition.departments.includes(department)) throw new Error("Connector tool is not available to this department.");
+      const handler = handlers[definition.connector]?.[name];
+      if (typeof handler !== "function") throw new Error("Connector is not configured for this runtime.");
+      definition.validate(input, config);
+      const result = await withTimeout(handler, input, timeoutMs, context.signal);
+      return Object.freeze({ status: "success", connector: definition.connector, data: boundedResult(result) });
+    },
+  });
+}
+
+export const connectorCatalog = Object.freeze(DEFINITIONS.map(({ name, connector, departments }) => Object.freeze({ name, connector, departments: [...departments] })));

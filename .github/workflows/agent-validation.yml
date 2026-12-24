@@ -1,0 +1,103 @@
+name: Agent runtime validation
+
+on:
+  push:
+    branches:
+      - agent/github-actions-runtime
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voego-agent-validation-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Test Agent foundation without paid API calls
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: agent-runtime
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Validate manual Agent workflow YAML syntax and independent connector approval
+        run: |
+          ruby -e '
+            require "yaml"
+            workflow = YAML.load_file("../.github/workflows/agent-task.yml")
+            execute = workflow.fetch("jobs").fetch("execute").fetch("steps").find { |step| step["name"] == "Execute task" }
+            abort "Missing independent external connector approval gate" unless execute && execute.fetch("env").fetch("VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS").include?("inputs.approve_external_connectors")
+            abort "Paid-call approval must remain independent" unless execute.fetch("env").fetch("VOEGO_AGENT_ALLOW_PAID_CALL").include?("inputs.approve_paid_call")
+            abort "Task text must not be injected into job-level environment" if workflow.fetch("jobs").fetch("execute").fetch("env", {}).key?("AGENT_TASK")
+            abort "Task must be read from the event payload at execution time" unless execute.fetch("run").include?("GITHUB_EVENT_PATH")
+            pricing = execute.fetch("env").fetch("VOEGO_AGENT_MODEL_PRICING_JSON")
+            abort "Model pricing must come from an optional repository variable, not a secret" unless pricing.include?("vars.VOEGO_AGENT_MODEL_PRICING_JSON") && !pricing.include?("secrets.")
+            abort "Model pricing must not be exposed at job scope" if workflow.fetch("jobs").fetch("execute").fetch("env", {}).key?("VOEGO_AGENT_MODEL_PRICING_JSON")
+          '
+
+      - name: Validate immutable actions and checkout credential isolation
+        run: |
+          ruby -e '
+            require "yaml"
+            paths = Dir.glob("../.github/workflows/*.{yml,yaml}")
+            abort "No GitHub workflow files found" if paths.empty?
+            paths.each do |path|
+              raw = File.read(path)
+              checkouts = raw.scan(/^\s*uses:\s*actions\/checkout@/).length
+              persisted = raw.scan(/^\s+persist-credentials:\s*false\s*$/).length
+              abort "#{path}: every checkout must have exactly one persist-credentials: false" unless checkouts == persisted
+              workflow = YAML.load_file(path) || {}
+              workflow.fetch("jobs", {}).each do |job_name, job|
+                (job["steps"] || []).each do |step|
+                  ref = step["uses"]
+                  next unless ref && !ref.start_with?("./", "docker://")
+                  abort "#{path}:#{step["name"]} must pin external Actions to a full 40-character SHA" unless ref.match?(/\A[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}\z/)
+                  if ref.start_with?("actions/checkout@")
+                    abort "#{path}:#{step["name"]} must disable persisted credentials" unless step.fetch("with", {})["persist-credentials"] == false
+                  end
+                end
+              end
+            end
+          '
+
+      - name: Validate GitHub write adapter safety boundaries
+        run: |
+          ruby -e '
+            source = File.read("src/github-write.mjs")
+            abort "GitHub write operations must require explicit approval" unless source.scan("requireApproval(humanApproved)").length >= 3
+            abort "GitHub writes must remain scoped to agent-runtime" unless source.include?(%q{ALLOWED_PATH_PREFIX = "agent-runtime/"})
+            abort "GitHub requests must retain bounded timeouts" unless source.include?("timeoutMs = 10_000") && source.include?("AbortSignal.timeout(timeoutMs)")
+            abort "GitHub requests must propagate caller cancellation" unless source.include?("AbortSignal.any([signal, timeoutSignal])")
+            abort "Pull requests must remain drafts targeting main" unless source.include?(%q{base: "main"}) && source.include?("draft: true")
+          '
+      - name: Validate task routing without calling an AI provider
+        env:
+          TASK: "Corrigir um bug no site VOEGO AIR"
+          DEPARTMENT: "automatic"
+          VOEGO_AGENT_ALLOW_PAID_CALLS: "false"
+        run: |
+          if [ "$DEPARTMENT" = "automatic" ]; then
+            node src/runner.mjs --task "$TASK"
+          else
+            node src/runner.mjs --task "$TASK" --department "$DEPARTMENT"
+          fi

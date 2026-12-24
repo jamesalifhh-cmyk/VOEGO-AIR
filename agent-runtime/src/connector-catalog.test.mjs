@@ -1,0 +1,165 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createConnectorRegistry, connectorCatalog } from "./connector-catalog.mjs";
+
+function makeHandlers(overrides = {}) {
+  return {
+    openstreetmap: { osm_geocode: async ({ query }) => [{ displayName: query }], osm_route: async ({ profile }) => ({ profile, distanceMeters: 1200 }) },
+    openseo: { openseo_site_overview: async () => ({ clicks: 12 }), openseo_keyword_research: async ({ topic }) => ({ topic, opportunities: 3 }) },
+    supabase: { supabase_list_allowed_tables: async () => ["safe_table"], supabase_read_table: async ({ table, columns, limit }) => ({ table, columns, limit, rows: [] }) },
+    ...overrides,
+  };
+}
+
+test("catalog contains only bounded read capabilities", () => {
+  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
+  assert.equal(connectorCatalog.some((x) => /write|delete|update|execute_sql/i.test(x.name)), false);
+});
+test("OSM is available to travel/research but not finance", () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers() });
+  assert.ok(r.listTools("travel").some((x) => x.name === "osm_geocode"));
+  assert.ok(r.listTools("research").some((x) => x.name === "osm_route"));
+  assert.equal(r.listTools("finance").length, 0);
+});
+test("OpenSEO is restricted to relevant departments", () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers() });
+  assert.ok(r.listTools("marketing").some((x) => x.name === "openseo_keyword_research"));
+  assert.equal(r.listTools("legal").length, 0);
+});
+test("Supabase tools are restricted to engineering and operations", () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers() });
+  assert.equal(r.listTools("research").some((x) => x.name.startsWith("supabase_")), false);
+  assert.equal(r.listTools("engineering").some((x) => x.name === "supabase_read_table"), true);
+});
+test("executes validated OSM requests", async () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers() });
+  const result = await r.execute("osm_geocode", { query: "Guarulhos" }, "travel");
+  assert.equal(result.data[0].displayName, "Guarulhos");
+  assert.equal(result.connector, "openstreetmap");
+});
+test("rejects unexpected fields, invalid coordinates and cross-department calls", async () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers() });
+  await assert.rejects(r.execute("osm_geocode", { query: "Paris", token: "x" }, "travel"), /unsupported fields/);
+  await assert.rejects(r.execute("osm_route", { start: { lat: 100, lon: 0 }, end: { lat: 0, lon: 0 }, profile: "car" }, "travel"), /valid latitude/);
+  await assert.rejects(r.execute("osm_geocode", { query: "Paris" }, "finance"), /not available/);
+});
+test("Supabase requires explicit table and column allowlists", async () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers(), supabaseTables: { safe_table: ["id", "status"] } });
+  const result = await r.execute("supabase_read_table", { table: "safe_table", columns: ["id"], limit: 10 }, "engineering");
+  assert.equal(result.data.limit, 10);
+  await assert.rejects(r.execute("supabase_read_table", { table: "users", columns: ["email"], limit: 10 }, "engineering"), /not allowlisted/);
+  await assert.rejects(r.execute("supabase_read_table", { table: "safe_table", columns: ["password"], limit: 10 }, "engineering"), /not allowlisted/);
+});
+test("redacts secret-like result keys and credential patterns embedded in strings", async () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers({ openstreetmap: { osm_geocode: async () => ({
+    api_key: "hidden",
+    nested: [{ token: "nested-secret-token", client_secret: "nested-client-secret", session_token: "nested-session-token" }],
+    identity: { id_token: "identity-token-value", jwt: "jwt-value", cookie: "session-cookie-value" },
+    label: "safe",
+    debug: "Authorization: Bearer abc.def.ghi",
+    providerMessage: "request failed: sk-ant-1234567890abcdefghijkl",
+    config: "access_token=private-token-value",
+    clientConfig: "client_secret=client-secret-value-123456",
+    sessionConfig: "session_token=session-secret-value-123456",
+    serviceConfig: "service_role_key=service-role-value-123456",
+    credentials: "password: \"private value with spaces\"",
+    jwt: "eyJabcdefghijk.abcdefghijk.abcdefghijk",
+    openaiProject: "sk-proj-12345678901234567890123456789012",
+    openaiService: "sk-svcacct-12345678901234567890123456789012",
+    openaiLegacy: "sk-12345678901234567890123456789012",
+    aws: "AKIA1234567890ABCDEF",
+    google: "AIza1234567890abcdefghijklmnopqrstuv",
+    slack: "xoxb-12345678901234567890-abcdefghijkl",
+    privateKey: "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----",
+  }) } }) });
+  const result = await r.execute("osm_geocode", { query: "Lisbon" }, "travel");
+  assert.equal(result.data.api_key, "[REDACTED]");
+  assert.deepEqual(result.data.nested, [{ token: "[REDACTED]", client_secret: "[REDACTED]", session_token: "[REDACTED]" }]);
+  assert.deepEqual(result.data.identity, { id_token: "[REDACTED]", jwt: "[REDACTED]", cookie: "[REDACTED]" });
+  assert.equal(result.data.label, "safe");
+  assert.doesNotMatch(JSON.stringify(result.data), /abc\.def\.ghi|sk-ant-1234567890abcdefghijkl|private-token-value|client-secret-value-123456|service-role-value-123456|session-secret-value-123456|eyJabcdefghijk|sk-proj-12345678901234567890123456789012|sk-svcacct-12345678901234567890123456789012|sk-12345678901234567890123456789012|AKIA1234567890ABCDEF|AIza1234567890abcdefghijklmnopqrstuv|xoxb-12345678901234567890-abcdefghijkl|BEGIN PRIVATE KEY|MIIEvQIBADANBgkqhkiG9w0BAQEFAASC/);
+  assert.equal(result.data.debug, "Authorization: [REDACTED]");
+  assert.match(result.data.config, /access_token=\[REDACTED\]/);
+  assert.equal(result.data.credentials, "[REDACTED]");
+  const huge = createConnectorRegistry({ handlers: makeHandlers({ openstreetmap: { osm_geocode: async () => ({ text: "x".repeat(5000) }) } }) });
+  await assert.rejects(huge.execute("osm_geocode", { query: "Lisbon" }, "travel"), /4000-character limit/);
+});
+test("enforces handler timeout, aborts the handler and validates timeout configuration", async () => {
+  let signal;
+  const r = createConnectorRegistry({
+    handlers: makeHandlers({
+      openstreetmap: {
+        osm_geocode: (_input, context) => {
+          signal = context.signal;
+          return new Promise((resolve, reject) => {
+            context.signal.addEventListener("abort", () => reject(context.signal.reason), { once: true });
+          });
+        },
+      },
+    }),
+    timeoutMs: 100,
+  });
+  await assert.rejects(r.execute("osm_geocode", { query: "Tokyo" }, "travel"), /timed out/);
+  assert.equal(signal.aborted, true);
+  assert.throws(() => createConnectorRegistry({ timeoutMs: 50 }), /between 100 and 30000/);
+});
+test("exposes no tools until server-side handlers are injected", () => {
+  const r = createConnectorRegistry();
+  assert.equal(r.listTools("engineering").length, 0);
+  assert.equal(r.listTools("travel").length, 0);
+});
+test("rejects unknown departments", () => {
+  const r = createConnectorRegistry({ handlers: makeHandlers() });
+  assert.throws(() => r.listTools("sales"), /Unknown department/);
+});
+
+test("publishes strict nested JSON schemas for coordinates and Supabase columns", () => {
+  const registry = createConnectorRegistry({ handlers: makeHandlers(), supabaseTables: { safe_table: ["id"] } });
+  const route = registry.listTools("travel").find((tool) => tool.name === "osm_route");
+  assert.deepEqual(route.input_schema.properties.start.required, ["lat", "lon"]);
+  assert.equal(route.input_schema.properties.start.additionalProperties, false);
+  assert.equal(route.input_schema.properties.start.properties.lat.minimum, -90);
+  const supabase = registry.listTools("engineering").find((tool) => tool.name === "supabase_read_table");
+  assert.equal(supabase.input_schema.properties.columns.items.pattern, "^[a-zA-Z_][a-zA-Z0-9_]{0,62}$");
+});
+
+test("propagates caller cancellation into a connector handler and settles immediately", async () => {
+  const controller = new AbortController();
+  let handlerSignal;
+  const registry = createConnectorRegistry({
+    timeoutMs: 10_000,
+    handlers: makeHandlers({
+      openstreetmap: {
+        osm_geocode: (_input, context) => {
+          handlerSignal = context.signal;
+          return new Promise((_, reject) => {
+            context.signal.addEventListener("abort", () => reject(context.signal.reason), { once: true });
+          });
+        },
+      },
+    }),
+  });
+  const pending = registry.execute("osm_geocode", { query: "Guarulhos" }, "travel", { signal: controller.signal });
+  await new Promise((resolve) => setImmediate(resolve));
+  controller.abort(new Error("Workflow cancelled."));
+  await assert.rejects(pending, /Workflow cancelled/);
+  assert.equal(handlerSignal.aborted, true);
+});
+
+test("does not start a connector handler when cancellation precedes its invocation", async () => {
+  const controller = new AbortController();
+  controller.abort(new Error("Already cancelled."));
+  let calls = 0;
+  const registry = createConnectorRegistry({
+    handlers: makeHandlers({
+      openstreetmap: {
+        osm_geocode: async () => { calls += 1; return []; },
+      },
+    }),
+  });
+  await assert.rejects(
+    registry.execute("osm_geocode", { query: "Guarulhos" }, "travel", { signal: controller.signal }),
+    /Already cancelled/,
+  );
+  assert.equal(calls, 0);
+});
