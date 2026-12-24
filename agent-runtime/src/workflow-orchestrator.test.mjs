@@ -4,6 +4,7 @@ import { runDepartmentWorkflow } from "./workflow-orchestrator.mjs";
 
 test("executes up to eight department tasks sequentially and aggregates usage", async () => {
   const order = [];
+  const specialistIds = { research: "source_verifier", marketing: "copywriter", finance: "financial_controller" };
   const tasks = [
     { department: "research", task: "Pesquisar mercado" },
     { department: "marketing", task: "Preparar campanha" },
@@ -13,13 +14,14 @@ test("executes up to eight department tasks sequentially and aggregates usage", 
     tasks,
     executeTask: async (task, context) => {
       order.push([task.department, context.index]);
-      return { status: "completed", result: `Concluído: ${task.department}`, usage: { input_tokens: 10, output_tokens: 2, api_key: "must-not-leak", other: { nested: true } } };
+      return { status: "completed", specialistId: specialistIds[task.department], result: `Concluído: ${task.department}`, usage: { input_tokens: 10, output_tokens: 2, api_key: "must-not-leak", other: { nested: true } } };
     },
   });
   assert.deepEqual(order, [["research", 0], ["marketing", 1], ["finance", 2]]);
   assert.equal(result.status, "completed");
   assert.equal(result.completedSteps, 3);
   assert.deepEqual(result.usage, { input_tokens: 30, output_tokens: 6 });
+  assert.deepEqual(result.steps.map((step) => step.specialistId), ["source_verifier", "copywriter", "financial_controller"]);
 });
 
 test("stops immediately when a department requires approval", async () => {
