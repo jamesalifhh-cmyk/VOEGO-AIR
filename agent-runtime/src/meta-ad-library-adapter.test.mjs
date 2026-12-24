@@ -25,18 +25,20 @@ test("searches the official archive with bounded fields and a dedicated token", 
         ad_creative_link_titles: ["Planeje sua viagem"],
         ad_snapshot_url: "https://www.facebook.com/ads/library/?id=ad_1",
         publisher_platforms: ["facebook", "instagram"],
-      }], paging: {} });
+      }], paging: { next: "https://graph.facebook.com/next", cursors: { after: "cursor_next_123" } } });
     },
   });
   const result = await handlers.meta_ad_library_search({
-    searchTerms: "viagem internacional", country: "BR", adType: "ALL", mediaType: "VIDEO", limit: 10,
+    searchTerms: "viagem internacional", country: "BR", adType: "ALL", mediaType: "VIDEO", limit: 4,
   });
   assert.equal(request.options.method, "GET");
   assert.ok(request.options.headers.Authorization.startsWith("Bearer "));
   assert.equal(request.url.pathname, "/v27.0/ads_archive");
   assert.equal(request.url.searchParams.get("ad_active_status"), "ALL");
   assert.equal(request.url.searchParams.get("search_terms"), "viagem internacional");
+  assert.equal(request.url.searchParams.get("limit"), "4");
   assert.equal(result.ads[0].pageName, "Travel Example");
+  assert.equal(result.nextCursor, "cursor_next_123");
   assert.equal(result.evidenceNote.includes("não comprovam gasto"), true);
 });
 
@@ -45,6 +47,8 @@ test("enforces country allowlists, query limits and bounded enums", async () => 
   await assert.rejects(() => handlers.meta_ad_library_search({ searchTerms: "tourism", country: "US" }), /not allowlisted/);
   await assert.rejects(() => handlers.meta_ad_library_search({ searchTerms: "x".repeat(101), country: "BR" }), /1–100 characters/);
   await assert.rejects(() => handlers.meta_ad_library_search({ searchTerms: "tourism", country: "BR", mediaType: "UNKNOWN" }), /Unsupported Ad Library mediaType/);
+  await assert.rejects(() => handlers.meta_ad_library_search({ searchTerms: "tourism", country: "BR", limit: 5 }), /between 1 and 4/);
+  await assert.rejects(() => handlers.meta_ad_library_search({ searchTerms: "tourism", country: "BR", afterCursor: "x&limit=500" }), /valid bounded Meta pagination cursor/);
 });
 
 test("rejects invalid configuration and does not activate without all settings", () => {
@@ -67,4 +71,22 @@ test("redacts provider errors and respects cancellation", async () => {
   controller.abort(new Error("cancelled"));
   const handlers = createMetaAdLibraryHandlers({ ...config, fetchImpl: async () => response({ data: [] }) });
   await assert.rejects(() => handlers.meta_ad_library_search({ searchTerms: "travel", country: "BR" }, { signal: controller.signal }), /cancelled/);
+});
+
+
+test("uses a bounded cursor to fetch the next Ad Library page", async () => {
+  let request;
+  const handlers = createMetaAdLibraryHandlers({
+    ...config,
+    fetchImpl: async (url) => {
+      request = new URL(url);
+      return response({ data: [{ id: "ad_2", page_name: "Example" }], paging: {} });
+    },
+  });
+  const result = await handlers.meta_ad_library_search({
+    searchTerms: "travel", country: "BR", adType: "ALL", mediaType: "ALL", limit: 4, afterCursor: "cursor_123",
+  });
+  assert.equal(request.searchParams.get("after"), "cursor_123");
+  assert.equal(result.ads[0].id, "ad_2");
+  assert.equal(result.hasMore, false);
 });
