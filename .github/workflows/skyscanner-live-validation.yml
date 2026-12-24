@@ -1,6 +1,6 @@
 name: Skyscanner live smoke test
 
-run-name: Skyscanner live smoke test (\${{ inputs.origin_iata }}-\${{ inputs.destination_iata }})
+run-name: Skyscanner live smoke test (${{ inputs.origin_iata }}-${{ inputs.destination_iata }})
 
 on:
   workflow_dispatch:
@@ -66,32 +66,32 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Refuse live requests without both approvals
-        if: \${{ inputs.live_smoke_test != true || inputs.approve_external_connectors != true }}
+        if: ${{ inputs.live_smoke_test != true || inputs.approve_external_connectors != true }}
         run: echo "No Skyscanner request was made. Both live_smoke_test and approve_external_connectors must be explicitly enabled."
 
       - name: Checkout repository
-        if: \${{ inputs.live_smoke_test == true && inputs.approve_external_connectors == true }}
+        if: ${{ inputs.live_smoke_test == true && inputs.approve_external_connectors == true }}
         uses: actions/checkout@v5
 
       - name: Set up Node.js
-        if: \${{ inputs.live_smoke_test == true && inputs.approve_external_connectors == true }}
+        if: ${{ inputs.live_smoke_test == true && inputs.approve_external_connectors == true }}
         uses: actions/setup-node@v5
         with:
           node-version: 24
 
       - name: Execute one live search and refresh
-        if: \${{ inputs.live_smoke_test == true && inputs.approve_external_connectors == true }}
+        if: ${{ inputs.live_smoke_test == true && inputs.approve_external_connectors == true }}
         working-directory: agent-runtime
         env:
-          SKYSCANNER_API_KEY: \${{ secrets.SKYSCANNER_API_KEY }}
+          SKYSCANNER_API_KEY: ${{ secrets.SKYSCANNER_API_KEY }}
           VOEGO_LIVE_SMOKE_TEST: "true"
           VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true"
-          VOEGO_SKYSCANNER_ORIGIN_IATA: \${{ inputs.origin_iata }}
-          VOEGO_SKYSCANNER_DESTINATION_IATA: \${{ inputs.destination_iata }}
-          VOEGO_SKYSCANNER_OUTBOUND_DATE: \${{ inputs.outbound_date }}
-          VOEGO_SKYSCANNER_INBOUND_DATE: \${{ inputs.inbound_date }}
-          VOEGO_SKYSCANNER_ADULTS: \${{ inputs.adults }}
-          VOEGO_SKYSCANNER_MARKET: \${{ inputs.market }}
-          VOEGO_SKYSCANNER_LOCALE: \${{ inputs.locale }}
-          VOEGO_SKYSCANNER_CURRENCY: \${{ inputs.currency }}
+          VOEGO_SKYSCANNER_ORIGIN_IATA: ${{ inputs.origin_iata }}
+          VOEGO_SKYSCANNER_DESTINATION_IATA: ${{ inputs.destination_iata }}
+          VOEGO_SKYSCANNER_OUTBOUND_DATE: ${{ inputs.outbound_date }}
+          VOEGO_SKYSCANNER_INBOUND_DATE: ${{ inputs.inbound_date }}
+          VOEGO_SKYSCANNER_ADULTS: ${{ inputs.adults }}
+          VOEGO_SKYSCANNER_MARKET: ${{ inputs.market }}
+          VOEGO_SKYSCANNER_LOCALE: ${{ inputs.locale }}
+          VOEGO_SKYSCANNER_CURRENCY: ${{ inputs.currency }}
         run: node src/skyscanner-live-smoke.mjs
