@@ -44,9 +44,19 @@ export async function runTask({
   if (signal?.aborted) return { status: "cancelled", department: routing.department, routingConfidence: routing.confidence, message: "Execução cancelada antes da chamada ao modelo." };
   const primaryClient = client || createModelClient({ environment, allowPaidCalls: true });
   const modelReviewEnabled = environment.VOEGO_AGENT_ENABLE_MODEL_REVIEW === "true";
+  const reviewProvider = environment.VOEGO_AGENT_REVIEW_PROVIDER;
+  if (modelReviewEnabled && reviewProvider === (environment.VOEGO_AGENT_PROVIDER || "anthropic")) {
+    throw new Error("The review provider must differ from the primary provider.");
+  }
+  const isolatedReviewerClient = reviewerClient || (modelReviewEnabled
+    ? createModelClient({
+      environment: { ...environment, VOEGO_AGENT_PROVIDER: reviewProvider },
+      allowPaidCalls: true,
+    })
+    : undefined);
   const modelClient = createCollaborativeModelClient({
     primaryClient,
-    reviewerClient,
+    reviewerClient: isolatedReviewerClient,
     enabled: modelReviewEnabled,
   });
   const departmentTools = getDepartmentGitHubTools(routing.department);
@@ -200,6 +210,9 @@ export async function runAutonomousWorkflow({ task, maxDepartments = 4, maxModel
   const environment = options.environment ?? process.env;
   if (!Number.isInteger(maxModelCalls) || maxModelCalls < 2 || maxModelCalls > 33) {
     throw new RangeError("maxModelCalls must be between 2 and 33.");
+  }
+  if (environment.VOEGO_AGENT_ENABLE_MODEL_REVIEW === "true") {
+    return { status: "configuration_blocked", message: "A revisão cruzada está disponível somente para tarefas unitárias nesta versão; o fluxo multiárea permanece bloqueado para evitar exceder o orçamento de chamadas." };
   }
   if (!options.allowPaidCall || environment.VOEGO_AGENT_ALLOW_PAID_CALLS !== "true") {
     return {
