@@ -13,7 +13,7 @@ O recurso `skyscanner_connector_status` é uma verificação local: informa se a
 3. Depois da aprovação, cadastrar `SKYSCANNER_API_KEY` como secret do ambiente de execução no GitHub. Nunca colocar a chave em código, HTML, Git, issues, logs, artefatos públicos ou conversas.
 4. Manter `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS` desativado por padrão e habilitá-lo apenas em uma execução operacional aprovada.
 5. Conferir `skyscanner_connector_status`. O resultado `ready_for_operator_test` indica apenas presença da chave e do gate; ainda não é prova de acesso real.
-6. Só então realizar um teste real de pesquisa com rota, datas exatas e intenção explícita do usuário, respeitando a aprovação e os limites do parceiro.
+6. Só então realizar um teste real de pesquisa com rota, datas exatas e intenção explícita do usuário, respeitando a aprovação e os limites do parceiro. O workflow manual `Skyscanner live smoke test` exige duas confirmações independentes (`live_smoke_test` e `approve_external_connectors`) e executa uma busca e uma atualização de tarifa; sem ambas, nenhuma requisição é feita.
 7. Validar a tarifa selecionada com `skyscanner_refresh_prices` antes de encaminhar o viajante ao deep link de reserva.
 8. Monitorar respostas HTTP, limites de uso, precisão de preço e conversão de deep links sem registrar credenciais ou tokens de sessão.
 
