@@ -147,7 +147,6 @@ function normalizeResults(payload, query, sessionToken, now) {
       providerName: "Skyscanner",
       retrievedAt: new Date(now()).toISOString(),
       sourceUrl: "https://developers.skyscanner.net/api/flights-live-pricing",
-      requestId: sessionToken,
     },
     items,
   }, { now: now() });
@@ -198,7 +197,7 @@ export function createSkyscannerFlightsClient({
 
     async pollSearch(sessionToken, input, { signal } = {}) {
       const token = safeText(sessionToken, "sessionToken", 4096);
-      if (!/^[A-Za-z0-9_-]+(?:-[A-Za-z0-9_-]+)*$/.test(token)) throw new TypeError("sessionToken contains unsupported characters.");
+      if (!/^[A-Za-z0-9_+/=-]+$/.test(token)) throw new TypeError("sessionToken contains unsupported characters.");
       const query = validateSearch(input);
       const payload = await request(API_BASE + "/poll/" + encodeURIComponent(token), undefined, signal);
       return normalizeResults(payload, query, token, now);
