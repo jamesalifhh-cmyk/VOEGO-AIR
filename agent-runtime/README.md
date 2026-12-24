@@ -208,3 +208,6 @@ The Marketing department receives three deterministic local tools even when exte
 
 
 Campaign snapshots are aggregated only within matching provider/account/date/timezone/currency/attribution/API-version scopes. \`calculateSnapshotPerformance\` derives CTR, CPC, CPM, CPA and attributed ROAS while preserving nulls for missing inputs and zero denominators. Platform-attributed ROAS is not presented as reconciled revenue or profit.
+
+
+The same history inspection report also includes the privacy-safe execution ledger: token totals and cost estimates only when explicit operator-configured rates match the recorded model. Missing pricing is shown as unconfigured; the estimate is not a provider invoice.
