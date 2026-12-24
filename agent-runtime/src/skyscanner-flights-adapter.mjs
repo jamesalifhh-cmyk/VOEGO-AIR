@@ -100,7 +100,7 @@ function titleFor(itinerary, content, query) {
   const places = content.places || {};
   const carriers = content.carriers || {};
   const origin = places[first?.originPlaceId]?.iata || query.origin;
-  const destination = places[last?.destinationPlaceId]?.iata || query.destination;
+  const destination = places[first?.destinationPlaceId]?.iata || query.destination;
   const carrierIds = [...new Set(legs.flatMap((leg) => leg.marketingCarrierIds || []))];
   const names = carrierIds.map((id) => carriers[id]?.name).filter(Boolean);
   const route = origin + " → " + destination;
