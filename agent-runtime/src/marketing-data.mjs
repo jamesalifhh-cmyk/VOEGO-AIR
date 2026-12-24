@@ -17,6 +17,11 @@ function validDate(value, field) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)?$/.test(value) || !Number.isFinite(Date.parse(value))) {
     throw new TypeError(`${field} must be an ISO date or UTC timestamp.`);
   }
+  const calendarDate = value.slice(0, 10);
+  const parsedCalendarDate = new Date(`${calendarDate}T00:00:00Z`);
+  if (parsedCalendarDate.toISOString().slice(0, 10) !== calendarDate) {
+    throw new TypeError(`${field} must contain a real calendar date.`);
+  }
   return value;
 }
 
