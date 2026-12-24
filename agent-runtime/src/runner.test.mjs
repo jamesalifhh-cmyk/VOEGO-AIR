@@ -1039,3 +1039,60 @@ test("does not write a reviewed proposal unless repository-write approval is exp
   assert.equal("engineeringExecution" in result, false);
   assert.deepEqual(calls, ["proposal"]);
 });
+
+
+
+test("fails closed without repository writes when Engineering submits multiple proposals", async () => {
+  const writes = [];
+  const proposal = (name) => ({
+    title: name,
+    summary: "A bounded engineering proposal for a single task.",
+    changes: [{ path: "agent-runtime/src/single-proposal.mjs", content: "export const safe = true;\n" }],
+  });
+  let modelCalls = 0;
+  let outcome;
+  try {
+    outcome = await runTask({
+      task: "Implementar uma melhoria no runtime do Agent",
+      requestedDepartment: "engineering",
+      allowPaidCall: true,
+      allowRepositoryWrites: true,
+      environment: {
+        VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+        VOEGO_AGENT_ALLOW_REPOSITORY_WRITES: "true",
+        GITHUB_TOKEN: "test-token",
+        GITHUB_REPOSITORY: "owner/repo",
+      },
+      githubReadClient: {},
+      githubWriteClient: {
+        createTaskBranch: async () => { writes.push("branch"); return { branch: "agent/task-test", baseSha: "main-sha" }; },
+        writeAgentFile: async () => { writes.push("write"); return { path: "agent-runtime/src/single-proposal.mjs", commitSha: "commit" }; },
+        openDraftPullRequest: async () => { writes.push("pull"); return { number: 78, url: "https://github.com/owner/repo/pull/78", draft: true, base: "main", head: "agent/task-test" }; },
+      },
+      client: {
+        createMessage: async () => {
+          modelCalls += 1;
+          if (modelCalls === 1 || modelCalls === 2) {
+            return {
+              content: [{ type: "tool_use", id: `proposal-${modelCalls}`, name: "github_review_change_proposal", input: proposal(`Proposal ${modelCalls}`) }],
+              text: "",
+              model: "test-model",
+              usage: { input_tokens: 10, output_tokens: 5 },
+            };
+          }
+          return {
+            content: [{ type: "text", text: "Final response after proposal review." }],
+            text: "Final response after proposal review.",
+            model: "test-model",
+            usage: { input_tokens: 8, output_tokens: 4 },
+          };
+        },
+      },
+    });
+  } catch (error) {
+    outcome = { status: "error", message: error.message };
+  }
+  assert.ok(["proposal_rejected", "error"].includes(outcome.status));
+  assert.deepEqual(writes, []);
+  assert.match(outcome.message, /more than one|Only one|Mais de uma/i);
+});
