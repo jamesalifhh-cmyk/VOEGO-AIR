@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { appendFile } from "node:fs/promises";
 import { estimateModelCost } from "./cost-estimator.mjs";
+import { DEPARTMENTS } from "./departments.mjs";
 
 const USAGE_FIELDS = new Set([
   "input_tokens",
@@ -28,6 +29,34 @@ function safeUsage(usage) {
     USAGE_FIELDS.has(key) && Number.isSafeInteger(value) && value >= 0,
   );
   return entries.length ? Object.fromEntries(entries) : null;
+}
+
+function safeSpecialists(specialists) {
+  if (!Array.isArray(specialists)) return [];
+  const seen = new Set();
+  const safe = [];
+  for (const entry of specialists) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const department = entry.department;
+    const specialistId = entry.specialistId;
+    if (!DEPARTMENTS.includes(department) || typeof specialistId !== "string" || !/^[a-z][a-z0-9_]{1,63}$/.test(specialistId)) continue;
+    const key = `${department}:${specialistId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    safe.push({ department, specialistId });
+    if (safe.length === 8) break;
+  }
+  return safe;
+}
+
+function collectSpecialists(result) {
+  const candidates = [
+    { department: result?.department, specialistId: result?.specialistId },
+    ...(Array.isArray(result?.steps)
+      ? result.steps.map((step) => ({ department: step?.department, specialistId: step?.specialistId }))
+      : []),
+  ];
+  return safeSpecialists(candidates);
 }
 
 function estimateCostSafely({ usage, model, pricing }) {
@@ -58,6 +87,7 @@ export function createAuditRecord({ result, environment = process.env, startedAt
     executionId,
     status,
     departments: collectDepartments(result),
+    ...(collectSpecialists(result).length ? { specialists: collectSpecialists(result) } : {}),
     ...(model ? { model } : {}),
     ...(Number.isInteger(result.modelCalls) && result.modelCalls >= 0 ? { modelCalls: result.modelCalls } : {}),
     ...(usage ? { usage } : {}),
@@ -75,6 +105,9 @@ export function formatAuditSummary(record) {
   const departments = Array.isArray(record.departments)
     ? [...new Set(record.departments.filter((value) => typeof value === "string" && /^[a-z_]{2,40}$/.test(value)))].slice(0, 8).join(", ")
     : "";
+  const specialists = safeSpecialists(record.specialists)
+    .map((entry) => `${entry.department}:${entry.specialistId}`)
+    .join(", ");
   const usage = safeUsage(record.usage);
   const usageText = usage
     ? Object.entries(usage).map(([key, value]) => `${key}: ${value}`).join(" · ")
@@ -103,6 +136,7 @@ export function formatAuditSummary(record) {
     `| Identificador | ${safeIdentifier(record.executionId) || "Não informado"} |`,
     `| Estado | ${safeIdentifier(record.status) || "unknown"} |`,
     `| Departamentos | ${departments || "Não identificado"} |`,
+    `| Especialistas | ${specialists || "Não identificado"} |`,
     `| Modelo | ${safeIdentifier(record.model) || "Não informado"} |`,
     `| Chamadas de modelo | ${modelCalls} |`,
     `| Uso de tokens | ${usageText} |`,
@@ -140,6 +174,7 @@ function safeJournalRecord(record) {
     ? [...new Set(record.departments.filter((value) => typeof value === "string" && /^[a-z_]{2,40}$/.test(value)))].slice(0, 8)
     : [];
   const usage = safeUsage(record.usage);
+  const specialists = safeSpecialists(record.specialists);
   const startedAt = typeof record.startedAt === "string" && Number.isFinite(Date.parse(record.startedAt))
     ? new Date(record.startedAt).toISOString()
     : null;
@@ -161,6 +196,7 @@ function safeJournalRecord(record) {
     executionId,
     status,
     departments,
+    ...(specialists.length ? { specialists } : {}),
     ...(model ? { model } : {}),
     ...(modelCalls === null ? {} : { modelCalls }),
     ...(usage ? { usage } : {}),
