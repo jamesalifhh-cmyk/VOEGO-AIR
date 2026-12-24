@@ -312,6 +312,32 @@ test("marks cross-platform reports partial when any source page or metric is inc
   assert.deepEqual(report.scopes[0].missingMetrics, ["conversions"]);
 });
 
+test("accepts connector-native null attribution and cursors while preserving incomplete pagination", () => {
+  const result = buildMarketingPerformanceReportFromReports([{
+    provider: "meta_ads",
+    accountId: "act_123",
+    currency: "BRL",
+    accountTimezone: "America/Sao_Paulo",
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-07",
+    retrievedAt: "2026-12-23T10:00:00.000Z",
+    attributionWindow: null,
+    sourceApiVersion: "v27.0",
+    paginationComplete: true,
+    hasMore: true,
+    nextCursor: "opaque-cursor",
+    campaigns: [{
+      campaignId: "meta_1",
+      campaignName: "VOEGO Meta",
+      paginationComplete: false,
+      metrics: { spend: 100, impressions: 1000, clicks: 20, conversions: 2, conversionValue: 300 },
+    }],
+  }]);
+  assert.equal(result.status, "partial_data");
+  assert.equal(result.scopes[0].paginationComplete, false);
+  assert.equal(result.scopes[0].attributionWindow, null);
+});
+
 test("rejects malformed report scopes, duplicate campaigns and oversized report batches", () => {
   const report = {
     provider: "meta_ads",
