@@ -1,4 +1,5 @@
 import { createModelClient } from "./model-provider.mjs";
+import { createCollaborativeModelClient } from "./model-collaboration.mjs";
 import { getDepartmentGitHubTools, getDepartmentInstruction, routeDepartment } from "./departments.mjs";
 import { runAgentLoop } from "./agent-loop.mjs";
 import { createGitHubReadClient } from "./github.mjs";
@@ -31,7 +32,7 @@ const SYSTEM_PROMPT = [
 
 export async function runTask({
   task, requestedDepartment, marketingSpecialist, financeSpecialist, operationsSpecialist, supportSpecialist, travelSpecialist, legalSpecialist, researchSpecialist, engineeringSpecialist, allowPaidCall = false, client, toolRegistry,
-  connectorHandlers, supabaseTables, environment = process.env, connectorOptions, signal,
+  connectorHandlers, supabaseTables, environment = process.env, connectorOptions, signal, reviewerClient,
 } = {}) {
   if (typeof task !== "string" || task.trim() === "") throw new TypeError("A non-empty task is required.");
   if (task.length > 5000) throw new RangeError("Task descriptions are limited to 5000 characters.");
@@ -41,7 +42,13 @@ export async function runTask({
   }
 
   if (signal?.aborted) return { status: "cancelled", department: routing.department, routingConfidence: routing.confidence, message: "Execução cancelada antes da chamada ao modelo." };
-  const modelClient = client || createModelClient({ environment, allowPaidCalls: true });
+  const primaryClient = client || createModelClient({ environment, allowPaidCalls: true });
+  const modelReviewEnabled = environment.VOEGO_AGENT_ENABLE_MODEL_REVIEW === "true";
+  const modelClient = createCollaborativeModelClient({
+    primaryClient,
+    reviewerClient,
+    enabled: modelReviewEnabled,
+  });
   const departmentTools = getDepartmentGitHubTools(routing.department);
   const registries = [];
   if (departmentTools.length > 0 && environment.GITHUB_TOKEN && environment.GITHUB_REPOSITORY) {
