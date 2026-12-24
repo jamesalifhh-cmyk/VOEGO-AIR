@@ -11,7 +11,8 @@ This module defines explicit, server-side adapters. It does not inherit ChatGPT 
 | Supabase | List operator-allowlisted tables and read operator-allowlisted columns | Engineering, Operations |
 | Meta Ads Insights | Read campaign-level reporting and account currency/timezone | Marketing, Finance |
 | Meta Ad Library | Search bounded public archive metadata | Marketing, Research |
-| Google Ads | Read campaign reporting through OAuth and fixed GAQL queries | Marketing, Finance |\n| Skyscanner | Live flight search through Flights Live Prices v3 | Travel (only) |
+| Google Ads | Read campaign reporting through OAuth and fixed GAQL queries | Marketing, Finance |
+| Skyscanner | Live flight search through Flights Live Prices v3 | Travel (only) |
 
 ## OpenStreetMap adapter
 
@@ -68,7 +69,8 @@ The manual Agent workflow injects `SKYSCANNER_API_KEY` only after `approve_exter
 The tool accepts IATA origin/destination, dates, passenger counts, cabin, market, locale and currency. It bounds polling to eight attempts and returns the shared normalized travel inventory contract. The response's `liveAvailabilityVerified` and `pricesVerified` flags remain false: users must revalidate the fare and availability with the supplier before checkout. This adapter cannot book, change, cancel or pay.
 
 CI uses a mocked HTTP response and verifies that the API key is injected only after the external connector approval. No live Skyscanner API call is performed by tests.
-\n## Security model
+
+## Security model
 
 - OpenStreetMap is enabled only when all three explicit environment settings are present; Supabase only when all five settings are present and its table allowlist is valid; OpenSEO only when both bridge settings are present.
 - Fixed schemas reject extra input properties and bound inputs.
