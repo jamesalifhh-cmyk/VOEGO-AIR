@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createAuditRecord, formatAuditSummary, writeGitHubAuditSummary } from "./audit.mjs";
+import { aggregateAuditRecords, classifyExecutionRecovery, createAuditRecord, formatAuditSummary, formatExecutionRecoveryReport, inspectExecutionHistory, readExecutionJournal, writeExecutionJournal, writeGitHubAuditSummary } from "./audit.mjs";
 
 test("creates a bounded audit record without task or response payloads", () => {
   const record = createAuditRecord({
