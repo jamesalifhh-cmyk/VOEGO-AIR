@@ -233,3 +233,37 @@ test("history aggregation rejects oversized or malformed inputs", () => {
   assert.throws(() => aggregateAuditRecords(null), /at most 10000/);
   assert.throws(() => aggregateAuditRecords([{ executionId: "../bad" }]), /safe execution identifier/);
 });
+
+
+test("ledger collapses started and finished journal events into one execution", () => {
+  const started = createAuditRecord({
+    result: { status: "running" },
+    environment: { GITHUB_RUN_ID: "journal-run", GITHUB_RUN_ATTEMPT: "1" },
+    startedAt: 1000, finishedAt: 1000,
+  });
+  const finished = createAuditRecord({
+    result: { status: "completed", usage: { input_tokens: 20 } },
+    environment: { GITHUB_RUN_ID: "journal-run", GITHUB_RUN_ATTEMPT: "1" },
+    executionId: started.executionId,
+    startedAt: 1000, finishedAt: 1500,
+  });
+  const summary = aggregateAuditRecords([
+    { event: "started", record: started },
+    { event: "finished", record: finished },
+  ]);
+  assert.equal(summary.totalExecutions, 1);
+  assert.deepEqual(summary.byStatus, { completed: 1 });
+  assert.equal(summary.usage.input_tokens, 20);
+  assert.equal(summary.totalDurationMs, 500);
+});
+
+test("ledger retains interrupted runs that have a start event but no finish event", () => {
+  const started = createAuditRecord({
+    result: { status: "running" },
+    environment: { GITHUB_RUN_ID: "interrupted-run", GITHUB_RUN_ATTEMPT: "1" },
+    startedAt: 1000, finishedAt: 1000,
+  });
+  const summary = aggregateAuditRecords([{ event: "started", record: started }]);
+  assert.equal(summary.totalExecutions, 1);
+  assert.deepEqual(summary.byStatus, { running: 1 });
+});
