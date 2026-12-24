@@ -223,3 +223,12 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 ## Critério de progresso
 
 Não publicar percentual global baseado apenas em arquivos criados ou testes isolados. Atualizar cada fase conforme merge, validação integrada, acesso real aos fornecedores e homologação operacional forem comprovados.
+
+## Correção prioritária da homepage — 24/12/2026
+
+- PR #43 (fix/homepage-maintenance-and-analytics-consent) criada em branch isolada a partir de main.
+- Remove a camada de manutenção em tela cheia que bloqueava a homepage e mantém um aviso discreto de preparação.
+- O Google Analytics deixa de carregar automaticamente; o script só é inserido após consentimento explícito, com opções de aceitar e recusar e persistência da escolha no navegador.
+- scripts/validate_site.py ganhou verificações de regressão para impedir o retorno do overlay e do carregamento incondicional de analytics.
+- Head atual: 0daeabf9268f15879ef749091dd6e7abfdf25bd0. O status combinado reporta apenas verificações Vercel com falha por limite de build do plano; não há execução GitHub Actions associada ao head consultado.
+- PR #43 permanece draft, aberta e não mesclada. Nenhuma publicação foi feita.
