@@ -482,7 +482,7 @@ A varredura estrutural após as correções conferiu as branches atuais, sem dis
 
 ### Repositório oficial GitHub Pages
 
-- PR #2 documentação — `2aed313de221b3b55845b2723598124d7feb227b`, draft/open/mergeable.
+- PR #2 documentação — `3a09b3e90ee4a257ef9a714ef10c9b5d5cd2bbd9`, draft/open/mergeable.
 - PR #3 selo de manutenção — `3b3d648c6fbc9efd3bab623cc3098acce4bdcce7`, draft/open/mergeable.
 - PR #4 validador de âncoras/mailto — `d83d56724faa74a25616eb511e9be40ec5057585`, draft/open/mergeable.
 - PR #5 domínio oficial da extensão — `5b6dcc34df4fd71514eaed523ca2bc5607e587c7`, draft/open/mergeable.
@@ -491,3 +491,11 @@ A varredura estrutural após as correções conferiu as branches atuais, sem dis
 As PRs #3–#5 do site foram alinhadas ao baseline de segurança da PR #6: Actions externas pinadas, todos os checkouts com exatamente um `persist-credentials: false`, smoke test Claude limitado a `main` com aprovação paga independente e validador estático executado pelo workflow de qualidade. A varredura estrutural leu quatro workflows por branch e encontrou cinco checkouts isolados, sem Actions externas sem SHA.
 
 Essas PRs continuam em draft e não foram integradas. Os resultados de CI anteriores não cobrem os commits mais recentes; nenhum teste foi executado depois das últimas alterações. Não houve merge, publicação adicional ou chamada paga.
+
+
+### Verificação final da documentação oficial
+
+- A branch da PR #2 foi atualizada com o baseline completo de segurança da PR #6 e com uma tabela de heads atuais e contagens verificadas.
+- Head da PR #2: `3a09b3e90ee4a257ef9a714ef10c9b5d5cd2bbd9`; a atualização posterior do inventário ficou no commit de documentação `c57f84411717f1fabaefdec5cdcc1f7682cb9f64`.
+- As cinco branches oficiais (#2–#6) têm quatro workflows, cinco checkouts isolados, SHA completo em todas as Actions externas e smoke test pago com as duas aprovações. A validação foi estrutural por leitura, não CI.
+- Não houve merge ou publicação.
