@@ -213,6 +213,13 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - PR #41 (README) recebeu correção de precisão; head `48fc25b` passou no workflow #51509709199.
 - PR #42 (checklist) foi atualizado com evidências recentes; head `d6fe30d` aguarda workflow #51510018722.
 
+## Proteção adicional do teste real Skyscanner — 24/12/2026
+
+- O workflow manual `.github/workflows/skyscanner-live-validation.yml` agora só pode executar em `refs/heads/main`, além das duas aprovações independentes já existentes.
+- O validador CI exige o bloqueio por branch, ambas as aprovações, segredo injetado somente na etapa final e gates repetidos no runner.
+- Workflow #51510153631 aprovado no head `6116560a69e2b4e969eb2a73a24a347e30111694`; a execução de push #51510144436 também passou.
+- Nenhuma chamada real Skyscanner foi executada. PR #32 permanece draft, aberta e não mesclada.
+
 ## Critério de progresso
 
 Não publicar percentual global baseado apenas em arquivos criados ou testes isolados. Atualizar cada fase conforme merge, validação integrada, acesso real aos fornecedores e homologação operacional forem comprovados.
