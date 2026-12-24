@@ -91,3 +91,33 @@ test("limits reviewer output to 4000 characters", async () => {
   const result = await client.createMessage({ messages: [{ role: "user", content: "Revise." }] });
   assert.equal(result.text.length, primaryResponse.text.length + "\n\nRevisão independente (consultiva; nenhuma ação executada):\n".length + 4000);
 });
+
+
+test("redacts common personal data and credentials before forwarding review context", async () => {
+  let reviewerPayload = "";
+  const sensitivePrimary = {
+    ...primaryResponse,
+    text: "Resposta: cliente@example.com, CPF 123.456.789-09 e cartão 4111 1111 1111 1111.",
+  };
+  const client = createCollaborativeModelClient({
+    enabled: true,
+    primaryClient: { createMessage: async () => sensitivePrimary },
+    reviewerClient: { createMessage: async (request) => {
+      reviewerPayload = request.messages[0].content;
+      return { text: "Revisão concluída." };
+    } },
+  });
+  const result = await client.createMessage({
+    messages: [{
+      role: "user",
+      content: "Contato cliente@example.com, token Bearer ghp_abcdefghijklmnopqrstuvwxyz123456 e chave sk-abcdefghijklmnopqrstuvwxyz123456.",
+    }],
+  });
+  assert.match(reviewerPayload, /\[REDACTED_EMAIL\]/);
+  assert.match(reviewerPayload, /\[REDACTED_GITHUB_TOKEN\]/);
+  assert.match(reviewerPayload, /\[REDACTED_API_KEY\]/);
+  assert.match(reviewerPayload, /\[REDACTED_CPF\]/);
+  assert.match(reviewerPayload, /\[REDACTED_CARD\]/);
+  assert.doesNotMatch(reviewerPayload, /cliente@example\.com|123\.456\.789-09|4111 1111 1111 1111|ghp_abcdefghijklmnopqrstuvwxyz123456|sk-abcdefghijklmnopqrstuvwxyz123456/);
+  assert.match(result.text, /cliente@example\.com/);
+});
