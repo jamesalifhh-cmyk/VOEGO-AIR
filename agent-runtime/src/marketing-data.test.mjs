@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aggregateCampaignSnapshots, normalizeCampaignSnapshot } from "./marketing-data.mjs";
+import { aggregateCampaignSnapshots, aggregateCampaignSnapshotsByScope, normalizeCampaignSnapshot } from "./marketing-data.mjs";
 
 const snapshot = (overrides = {}) => ({
   provider: "meta_ads",
@@ -73,4 +73,48 @@ test("bounds aggregation batch size and rejects empty input", () => {
 
 test("rejects duplicate campaign IDs to prevent double counting", () => {
   assert.throws(() => aggregateCampaignSnapshots([snapshot(), snapshot()]), /Duplicate campaign identifiers/);
+});
+
+
+test("aggregates Meta and Google snapshots into separate source and currency scopes", () => {
+  const meta = snapshot();
+  const google = snapshot({
+    provider: "google_ads",
+    accountId: "1234567890",
+    campaignId: "google_1",
+    campaignName: "VOEGO Google Search",
+    sourceApiVersion: "v26",
+  });
+  const usd = snapshot({
+    provider: "google_ads",
+    accountId: "9876543210",
+    campaignId: "google_2",
+    currency: "USD",
+    sourceApiVersion: "v26",
+  });
+  const groups = aggregateCampaignSnapshotsByScope([meta, google, usd]);
+  assert.equal(groups.length, 3);
+  assert.deepEqual(groups.map((group) => group.provider), ["meta_ads", "google_ads", "google_ads"]);
+  assert.deepEqual(groups.map((group) => group.currency), ["BRL", "BRL", "USD"]);
+  assert.equal(groups[0].metrics.spend, 100);
+  assert.equal(groups[1].metrics.spend, 100);
+});
+
+test("aggregates same-source pages but never combines attribution or API-version scopes", () => {
+  const first = snapshot();
+  const second = snapshot({ campaignId: "campaign_2", paginationComplete: false });
+  const otherAttribution = snapshot({ campaignId: "campaign_3", attributionWindow: "1d_click" });
+  const otherVersion = snapshot({ campaignId: "campaign_4", sourceApiVersion: "v28.0" });
+  const groups = aggregateCampaignSnapshotsByScope([first, second, otherAttribution, otherVersion]);
+  assert.equal(groups.length, 3);
+  assert.equal(groups[0].campaignCount, 2);
+  assert.equal(groups[0].paginationComplete, false);
+  assert.equal(groups[1].attributionWindow, "1d_click");
+  assert.equal(groups[2].campaignCount, 1);
+});
+
+test("scope aggregation rejects invalid or duplicate snapshots and remains bounded", () => {
+  assert.throws(() => aggregateCampaignSnapshotsByScope([]), /between 1 and 500/);
+  assert.throws(() => aggregateCampaignSnapshotsByScope([snapshot(), snapshot()]), /Duplicate campaign identifiers/);
+  assert.throws(() => aggregateCampaignSnapshotsByScope(Array.from({ length: 501 }, () => snapshot())), /between 1 and 500/);
 });
