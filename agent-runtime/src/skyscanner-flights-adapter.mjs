@@ -205,9 +205,10 @@ function normalizeResults(payload, query, sessionToken, now, searchRef = null) {
       if (legs.length === 0 || legs.some((leg) => leg[field] === null)) return Number.POSITIVE_INFINITY;
       return legs.reduce((total, leg) => total + leg[field], 0);
     };
-    const stopDifference = metric(left, "stopCount") - metric(right, "stopCount");
+    const compareMetric = (leftValue, rightValue) => leftValue === rightValue ? 0 : leftValue < rightValue ? -1 : 1;
+    const stopDifference = compareMetric(metric(left, "stopCount"), metric(right, "stopCount"));
     if (stopDifference !== 0) return stopDifference;
-    const durationDifference = metric(left, "durationMinutes") - metric(right, "durationMinutes");
+    const durationDifference = compareMetric(metric(left, "durationMinutes"), metric(right, "durationMinutes"));
     if (durationDifference !== 0) return durationDifference;
     return left.id.localeCompare(right.id);
   });
