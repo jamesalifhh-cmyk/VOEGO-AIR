@@ -137,6 +137,16 @@ export async function runTask({
     research: researchSpecialist,
   };
   const specialist = resolveDepartmentSpecialist(routing.department, task, requestedSpecialists[routing.department]);
+  const specialistResultKey = {
+    engineering: "engineeringSpecialist",
+    finance: "financeSpecialist",
+    marketing: "marketingSpecialist",
+    customer_support: "supportSpecialist",
+    travel: "travelSpecialist",
+    legal: "legalSpecialist",
+    operations: "operationsSpecialist",
+    research: "researchSpecialist",
+  }[routing.department];
   const system = [SYSTEM_PROMPT, getDepartmentInstruction(routing.department), specialist.instruction].join("\n\n");
   let response;
   try {
@@ -151,26 +161,8 @@ export async function runTask({
   return {
     status: response.status || "completed", department: routing.department,
     routingConfidence: routing.confidence,
-    [{
-      engineering: "engineeringSpecialist",
-      finance: "financeSpecialist",
-      marketing: "marketingSpecialist",
-      customer_support: "supportSpecialist",
-      travel: "travelSpecialist",
-      legal: "legalSpecialist",
-      operations: "operationsSpecialist",
-      research: "researchSpecialist",
-    }[routing.department]]: specialist.id,
-    [({
-      engineering: "engineeringSpecialist",
-      finance: "financeSpecialist",
-      marketing: "marketingSpecialist",
-      customer_support: "supportSpecialist",
-      travel: "travelSpecialist",
-      legal: "legalSpecialist",
-      operations: "operationsSpecialist",
-      research: "researchSpecialist",
-    }[routing.department]) + "Name"]: specialist.name,
+    [specialistResultKey]: specialist.id,
+    [`${specialistResultKey}Name`]: specialist.name,
     model: response.model, usage: response.usage,
     ...(response.steps === undefined ? {} : { steps: response.steps, toolCalls: response.toolCalls }),
     result: response.text,
