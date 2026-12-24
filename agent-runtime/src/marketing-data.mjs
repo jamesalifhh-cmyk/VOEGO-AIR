@@ -144,6 +144,7 @@ export function calculateSnapshotPerformance(snapshot) {
       !snapshot.metrics || typeof snapshot.metrics !== "object" || Array.isArray(snapshot.metrics)) {
     throw new TypeError("A normalized campaign snapshot or aggregate is required.");
   }
+  if (typeof snapshot.paginationComplete !== "boolean") throw new TypeError("Snapshot paginationComplete must be a boolean.");
   const normalizedMetrics = Object.fromEntries(["spend", "impressions", "clicks", "conversions", "conversionValue"].map((field) => {
     const value = snapshot.metrics[field];
     if (value !== null && value !== undefined && (typeof value !== "number" || !Number.isFinite(value) || value < 0)) {
@@ -170,10 +171,11 @@ export function calculateSnapshotPerformance(snapshot) {
     periodStart: snapshot.periodStart ?? null,
     periodEnd: snapshot.periodEnd ?? null,
     attributionWindow: snapshot.attributionWindow ?? null,
+    paginationComplete: snapshot.paginationComplete,
     metrics: Object.freeze(normalizedMetrics),
     calculated: Object.freeze(calculated),
     missingMetrics: Object.freeze(missingMetrics),
-    dataQuality: missingMetrics.length === 0 ? "complete" : "partial",
+    dataQuality: missingMetrics.length === 0 && snapshot.paginationComplete ? "complete" : "partial",
     revenueBasis: "platform_attributed_conversion_value",
     profitabilityAvailable: false,
     note: "ROAS usa valor de conversão atribuído pela plataforma; não representa lucro, receita conciliada nem margem.",
