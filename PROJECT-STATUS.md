@@ -167,9 +167,24 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 ## Documentação de arquitetura e onboarding — 24/12/2026
 
 - PR #41 adiciona `README.md` na raiz com arquitetura atual, estrutura, comandos locais, limites de segurança e distinção entre branches de desenvolvimento e produção.
-- PR #41 está aberta, draft, CI #51509388018 aprovado e não mesclada.
+- PR #41 está aberta, draft e ainda aguarda CI #51509388018; não mesclada.
 - PRs #25, #40 e #41 permanecem draft e não mescladas. PR #25 e #40 estão mergeable; CI #51509273674 e #51509190917 passaram, respectivamente.
 - Nenhuma dessas mudanças foi publicada em produção.
+
+## Hardening adicional do Agent — 24/12/2026
+
+- PR #39 agora falha fechado quando o modelo envia mais de uma proposta de engenharia na mesma tarefa: a proposta anterior é descartada e nenhuma branch, gravação ou PR é criada.
+- Teste de regressão comprova ausência de operações de escrita para múltiplas propostas.
+- Workflow #51509533381 passou: 216 testes, 0 falhas, sintaxe JavaScript, gates de aprovação, permissões e isolamento de secrets aprovados.
+- PR #39 continua draft, aberta e não mesclada; a cadeia #9 → #33 → #36 → #39 continua sem integração na branch principal.
+- PR #42 adiciona o checklist mestre de 12 fases à raiz; CI #51509454203 aprovado. PR segue draft e não mesclada.
+
+## Revalidação final da prévia CMS — 24/12/2026
+
+- PR #8 head `a82c0ce69b5fa61ba3052f58c0a9ead498f54027` validado por workflow #51509780168 (push) e #51509789028 (pull request), ambos aprovados.
+- Workflow #51509789159 também passou nas verificações gerais do site.
+- O teste adicional comprova que até a criação do cliente Supabase ocorre dentro do bloco de fallback; se a inicialização do SDK falhar, o catálogo estático permanece disponível sem rejeição não tratada.
+- PR #8 continua draft, aberta e não mesclada. Nenhuma alteração foi publicada.
 
 ## Critério de progresso
 
