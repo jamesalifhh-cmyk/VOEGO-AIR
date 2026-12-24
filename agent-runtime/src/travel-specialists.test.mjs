@@ -38,7 +38,7 @@ test("routes destination safety and contingency to the travel risk analyst", () 
 });
 
 test("uses destination research fallback for ambiguous Travel tasks", () => {
-  const result = resolveTravelSpecialist("Preciso de ajuda para organizar uma experiência");
+  const result = resolveTravelSpecialist("Preciso de ajuda com uma dúvida");
   assert.equal(result.id, "destination_researcher");
   assert.equal(result.confidence, "fallback");
 });
