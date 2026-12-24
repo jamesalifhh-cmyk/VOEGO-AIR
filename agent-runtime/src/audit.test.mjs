@@ -298,6 +298,7 @@ test("journal reader validates bounded JSONL envelopes and recovery identifies u
   assert.equal(recovery.interrupted[0].status, "interrupted_needs_review");
   assert.equal(recovery.interrupted[0].recoveryAction, "human_review_before_manual_rerun");
   const report = formatExecutionRecoveryReport(recovery);
+  assert.equal(report, formatExecutionRecoveryReport(recovery));
   assert.match(report, /Automatic replay: disabled/);
   assert.match(report, /recovery-run-2\.1/);
   assert.doesNotMatch(report, /PRIVATE TASK|PRIVATE OUTPUT|secret-token/i);
@@ -339,6 +340,9 @@ test("history inspection accepts a safe filename and rejects path traversal", as
   });
   assert.equal(requestedPath, ".agent-history/inspect-run.1.jsonl");
   assert.equal(result.recovery.interruptedExecutions, 1);
+  assert.equal(result.ledger.totalExecutions, 1);
+  assert.equal(result.ledger.estimatedCostUsd, null);
+  assert.match(result.markdown, /Estimated model cost \(USD\): not configured/);
   assert.match(result.markdown, /inspect-run\.1/);
   await assert.rejects(inspectExecutionHistory("../outside.jsonl"), /JSONL filename/);
   await assert.rejects(inspectExecutionHistory("nested/history.jsonl"), /JSONL filename/);
