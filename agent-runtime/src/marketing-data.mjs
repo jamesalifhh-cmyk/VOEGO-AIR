@@ -91,9 +91,10 @@ export function aggregateCampaignSnapshots(snapshots) {
     item.periodEnd === first.periodEnd &&
     item.accountTimezone === first.accountTimezone &&
     item.currency === first.currency &&
-    item.attributionWindow === first.attributionWindow
+    item.attributionWindow === first.attributionWindow &&
+    item.sourceApiVersion === first.sourceApiVersion
   );
-  if (!sameScope) throw new RangeError("Snapshots must share provider, account, period, timezone, currency and attribution window.");
+  if (!sameScope) throw new RangeError("Snapshots must share provider, account, period, timezone, currency, attribution window and API version.");
   const metrics = Object.fromEntries(METRIC_FIELDS.map((field) => {
     const values = normalized.map((item) => item.metrics[field]);
     return [field, values.some((value) => value === null) ? null : values.reduce((sum, value) => sum + value, 0)];
@@ -106,6 +107,7 @@ export function aggregateCampaignSnapshots(snapshots) {
     accountTimezone: first.accountTimezone,
     currency: first.currency,
     attributionWindow: first.attributionWindow,
+    sourceApiVersion: first.sourceApiVersion,
     campaignCount: normalized.length,
     paginationComplete: normalized.every((item) => item.paginationComplete),
     metrics: Object.freeze(metrics),
@@ -171,6 +173,7 @@ export function calculateSnapshotPerformance(snapshot) {
     periodStart: snapshot.periodStart ?? null,
     periodEnd: snapshot.periodEnd ?? null,
     attributionWindow: snapshot.attributionWindow ?? null,
+    sourceApiVersion: snapshot.sourceApiVersion ?? null,
     paginationComplete: snapshot.paginationComplete,
     metrics: Object.freeze(normalizedMetrics),
     calculated: Object.freeze(calculated),
