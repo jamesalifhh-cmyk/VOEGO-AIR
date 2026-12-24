@@ -1,5 +1,5 @@
-const API_URL = "https://api.openai.com/v1/chat/completions";
-const DEFAULT_MODEL = "gpt-4.1-mini";
+const API_URL = "https://api.openai.com/v1/responses";
+const DEFAULT_MODEL = "gpt-6.2-sol";
 const MAX_OUTPUT_TOKENS = 8192;
 const MAX_MESSAGES = 20;
 const MAX_INPUT_CHARACTERS = 20_000;
@@ -17,9 +17,8 @@ function validateTools(tools) {
   }
 }
 
-function toOpenAIMessages(system, messages) {
+function toResponsesInput(messages) {
   const output = [];
-  if (typeof system === "string" && system.trim()) output.push({ role: "system", content: system });
   for (const message of messages) {
     if (!message || !["user", "assistant"].includes(message.role)) throw new TypeError("Messages must contain only user/assistant roles.");
     if (typeof message.content === "string") {
@@ -28,19 +27,22 @@ function toOpenAIMessages(system, messages) {
     }
     if (!Array.isArray(message.content) || message.content.length === 0) throw new TypeError("Message content must be text or a non-empty array of supported blocks.");
     if (message.role === "assistant") {
-      const text = message.content.filter((block) => block?.type === "text").map((block) => block.text).join("\n");
-      const calls = message.content.filter((block) => block?.type === "tool_use").map((block) => ({
-        id: block.id,
-        type: "function",
-        function: { name: block.name, arguments: JSON.stringify(block.input) },
-      }));
-      if (message.content.some((block) => !["text", "tool_use"].includes(block?.type))) throw new TypeError("Unsupported assistant content block.");
-      output.push({ role: "assistant", ...(text ? { content: text } : { content: null }), ...(calls.length ? { tool_calls: calls } : {}) });
+      for (const block of message.content) {
+        if (block?.type === "text" && typeof block.text === "string") {
+          output.push({ role: "assistant", content: block.text });
+        } else if (block?.type === "tool_use" && typeof block.id === "string" &&
+            typeof block.name === "string" && block.input && typeof block.input === "object" && !Array.isArray(block.input)) {
+          output.push({ type: "function_call", call_id: block.id, name: block.name, arguments: JSON.stringify(block.input) });
+        } else {
+          throw new TypeError("Unsupported assistant content block.");
+        }
+      }
     } else {
       for (const block of message.content) {
-        if (block?.type === "tool_result") {
+        if (block?.type === "tool_result" && typeof block.tool_use_id === "string" &&
+            (typeof block.content === "string" || Array.isArray(block.content))) {
           const content = typeof block.content === "string" ? block.content : JSON.stringify(block.content);
-          output.push({ role: "tool", tool_call_id: block.tool_use_id, content });
+          output.push({ type: "function_call_output", call_id: block.tool_use_id, output: content });
         } else if (block?.type === "text" && typeof block.text === "string") {
           output.push({ role: "user", content: block.text });
         } else {
@@ -50,6 +52,41 @@ function toOpenAIMessages(system, messages) {
     }
   }
   return output;
+}
+
+function normalizeOutput(payload, model) {
+  if (!Array.isArray(payload.output)) throw new Error("OpenAI returned an invalid response payload.");
+  const content = [];
+  for (const item of payload.output) {
+    if (item?.type === "message" && Array.isArray(item.content)) {
+      for (const part of item.content) {
+        if (part?.type === "output_text" && typeof part.text === "string") {
+          content.push({ type: "text", text: part.text });
+        }
+      }
+    } else if (item?.type === "function_call") {
+      if (typeof item.call_id !== "string" || typeof item.name !== "string" || typeof item.arguments !== "string") {
+        throw new Error("OpenAI returned an invalid function call.");
+      }
+      let input;
+      try { input = JSON.parse(item.arguments); } catch { throw new Error("OpenAI returned malformed tool arguments."); }
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("OpenAI returned invalid tool arguments.");
+      content.push({ type: "tool_use", id: item.call_id, name: item.name, input });
+    }
+  }
+  const usage = payload.usage ? {
+    ...(Number.isFinite(payload.usage.input_tokens) ? { input_tokens: payload.usage.input_tokens } : {}),
+    ...(Number.isFinite(payload.usage.output_tokens) ? { output_tokens: payload.usage.output_tokens } : {}),
+  } : null;
+  return {
+    text: content.filter((block) => block.type === "text").map((block) => block.text).join("\n") || payload.output_text || "",
+    content,
+    model: payload.model || model,
+    usage,
+    stopReason: content.some((block) => block.type === "tool_use")
+      ? "tool_use"
+      : payload.incomplete_details?.reason || payload.status || null,
+  };
 }
 
 export function createOpenAIClient(options = {}) {
@@ -86,9 +123,10 @@ export function createOpenAIClient(options = {}) {
       try {
         const body = {
           model,
-          messages: toOpenAIMessages(system, messages),
-          max_completion_tokens: maxOutputTokens,
-          ...(tools?.length ? { tools: tools.map((tool) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.input_schema } })) } : {}),
+          ...(typeof system === "string" && system.trim() ? { instructions: system } : {}),
+          input: toResponsesInput(messages),
+          max_output_tokens: maxOutputTokens,
+          ...(tools?.length ? { tools: tools.map((tool) => ({ type: "function", name: tool.name, description: tool.description, parameters: tool.input_schema })) } : {}),
         };
         const response = await fetchImpl(API_URL, {
           method: "POST",
@@ -100,29 +138,7 @@ export function createOpenAIClient(options = {}) {
           const requestId = response.headers?.get?.("x-request-id");
           throw new Error(`OpenAI API request failed with HTTP ${response.status}${requestId ? ` (request id: ${requestId})` : ""}.`);
         }
-        const payload = await response.json();
-        const choice = payload?.choices?.[0];
-        if (!choice?.message || typeof choice.message !== "object") throw new Error("OpenAI returned an invalid message payload.");
-        const content = [];
-        if (typeof choice.message.content === "string" && choice.message.content) content.push({ type: "text", text: choice.message.content });
-        for (const call of choice.message.tool_calls ?? []) {
-          if (call?.type !== "function" || typeof call.id !== "string" || typeof call.function?.name !== "string") throw new Error("OpenAI returned an invalid tool call.");
-          let input;
-          try { input = JSON.parse(call.function.arguments); } catch { throw new Error("OpenAI returned malformed tool arguments."); }
-          if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("OpenAI returned invalid tool arguments.");
-          content.push({ type: "tool_use", id: call.id, name: call.function.name, input });
-        }
-        const usage = payload.usage ? {
-          ...(Number.isFinite(payload.usage.prompt_tokens) ? { input_tokens: payload.usage.prompt_tokens } : {}),
-          ...(Number.isFinite(payload.usage.completion_tokens) ? { output_tokens: payload.usage.completion_tokens } : {}),
-        } : null;
-        return {
-          text: content.filter((block) => block.type === "text").map((block) => block.text).join("\n"),
-          content,
-          model: payload.model || model,
-          usage,
-          stopReason: choice.finish_reason === "tool_calls" ? "tool_use" : choice.finish_reason || null,
-        };
+        return normalizeOutput(await response.json(), model);
       } catch (error) {
         if (signal?.aborted) throw signal.reason ?? new Error("Operation aborted.");
         if (timedOut || error?.name === "TimeoutError") throw new Error("OpenAI API request timed out.");
