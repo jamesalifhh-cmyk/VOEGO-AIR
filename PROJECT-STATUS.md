@@ -96,7 +96,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Monitoramento, alertas, métricas, backups e resposta a incidentes ativos.
 - [ ] Plano de suporte, continuidade e expansão aprovado.
 
-**Estado:** não iniciado; não há declaração de lançamento 100% concluído.
+**Estado:** parcial. O site estático foi publicado pelo GitHub Pages no repositório oficial da organização VOEGO-air/voegoair.github.io, com deploy e quality checks aprovados no commit 350eb5cbc363861b626e2289a9f12777909afead. Isso confirma a publicação do site institucional, mas não a homologação dos fluxos de fornecedores, reservas, pagamentos, monitoramento operacional e do Agent.
 
 ## Evidências recentes — outras frentes
 
@@ -134,7 +134,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - Cadeia de engenharia `#9 → #33 → #36 → #39` conferida diretamente no GitHub: todas abertas, draft, não mescladas e marcadas como mergeable.
 - PR #39 reporta CI aprovado com 215 testes; o executor permanece protegido por aprovações explícitas e ainda não foi executado para escrever no repositório.
 - A cadeia de 48 especialistas (#10–#20), o adaptador OpenAI (#23/#24), a prévia do redesign (#8), a publicação Pages (#25) e a integração Skyscanner (#26–#32) permanecem em PRs dependentes e não mescladas.
-- A homepage da branch `main` ainda exibe o aviso de manutenção em tela cheia. A prévia VOEGO AIR 2.0 é isolada e não substitui a homepage oficial.
+- A homepage da branch `main` teve a camada de manutenção em tela cheia removida por PR #43, integrada em 24/12/2026; commits posteriores reintroduziram o selo visual MANUTENÇÃO. A correção desse selo está no PR #45, ainda em rascunho. A prévia VOEGO AIR 2.0 permanece isolada e não substitui a homepage oficial.
 - O arquivo ZIP de redesign recebido contém apenas `index.html` e `README.txt`; o README declara que newsletter, contato, afiliados, privacidade e termos ainda exigem configuração/validação antes de publicação.
 
 ## Atualização da prévia VOEGO AIR 2.0 — 24/12/2026
@@ -200,7 +200,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - **Voos:** acesso comercial e chave Skyscanner válidos, além de parâmetros reais de teste e autorização das duas gates do workflow #32.
 - **Reservas e pagamentos:** falta escolher e aprovar fornecedores, credenciais de sandbox/produção, contratos, webhooks e processos de reconciliação. Nenhuma operação financeira foi implementada ou executada.
 - **Segurança Supabase:** habilitar Leaked Password Protection em Authentication → Settings; a configuração não foi alterada automaticamente.
-- **Publicação:** integrar e aprovar o fluxo GitHub Pages (#25) e autorizar o primeiro deploy. O workflow já bloqueia deploy fora de `main`.
+- **Publicação/host legado:** o repositório de engenharia executou os workflows de qualidade e GitHub Pages com sucesso no commit 347ec09, mas o fluxo novo e oficial da organização está no repositório separado VOEGO-air/voegoair.github.io. A PR #25 do repositório legado continua draft; não mesclar versões concorrentes sem comparação.
 - **Integração final:** revisar/mesclar PRs dependentes na ordem correta e executar homologação ponta a ponta antes de marcar qualquer fase como concluída.
 
 ## Auditoria de PRs legadas e integridade da branch principal — 24/12/2026
@@ -236,11 +236,31 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 
 Não publicar percentual global baseado apenas em arquivos criados ou testes isolados. Atualizar cada fase conforme merge, validação integrada, acesso real aos fornecedores e homologação operacional forem comprovados.
 
-## Correção prioritária da homepage — 24/12/2026
+## Correção prioritária da homepage — atualização de 24/12/2026
 
-- PR #43 (fix/homepage-maintenance-and-analytics-consent) criada em branch isolada a partir de main.
-- Remove a camada de manutenção em tela cheia que bloqueava a homepage e mantém um aviso discreto de preparação.
-- O Google Analytics deixa de carregar automaticamente; o script só é inserido após consentimento explícito, com opções de aceitar e recusar e persistência da escolha no navegador.
-- scripts/validate_site.py ganhou verificações de regressão para impedir o retorno do overlay e do carregamento incondicional de analytics.
-- Head atual: 0daeabf9268f15879ef749091dd6e7abfdf25bd0. GitHub Actions run 51512382053 passou; o job Validate static website concluiu todas as etapas. O deploy preview Netlify reportou sucesso. Os checks Vercel falharam por limite diário de builds do plano, sem relação com o validador do site.
-- PR #43 permanece draft, aberta e não mesclada. Nenhuma publicação foi feita.
+- PR #43 (fix/homepage-maintenance-and-analytics-consent) foi integrada à branch main em 2026-12-24T05:02:56Z; merge commit 1a6c36cbb5f2319543d4d6ec9a7879a280c161e0.
+- A integração removeu a camada de manutenção em tela cheia e condicionou o carregamento do Google Analytics ao consentimento explícito, com opções de aceitar/recusar e persistência da escolha no navegador.
+- Validação de site no merge commit: workflow 51514222676 concluído com sucesso. Deploy Pages do mesmo commit: 51514221404 concluído com sucesso.
+- Commits posteriores adicionaram novamente o selo visual vermelho MANUTENÇÃO à hero da homepage. O main atual é 347ec09e0dab2e92096127107a5ce95d25cc86da e ainda contém o selo; por isso a correção do PR #43 não é considerada suficiente para resolver o aviso contraditório.
+- PR #45 (remover selo) foi aberta na branch fix/remove-maintenance-stamp. Ela remove apenas o selo e seus estilos responsivos e acrescenta uma regressão ao validador. Head 4fd27af1e7ec49de94cca61442c302267cb0cc91; a validação ainda estava em execução na última consulta (workflow 51643222695). PR permanece draft, não mesclada.
+- O PR #3 do repositório oficial da organização faz a mesma remoção na cópia de publicação e passou no workflow 51642561557.
+- Não foi feito merge nem publicação do PR #45.
+
+## Publicação oficial da organização — 24/12/2026
+
+- Repositório de publicação: https://github.com/VOEGO-air/voegoair.github.io; domínio configurado: https://voego-air.github.io/.
+- PR #1 corrigiu canonical, Open Graph e Schema.org nas oito páginas internas e foi integrado no commit 350eb5cbc363861b626e2289a9f12777909afead.
+- Site quality checks do commit: run 51641815468, sucesso.
+- GitHub Pages build/deploy do commit: run 51641815437, sucesso.
+- PR #2 (README + PROJECT-STATUS do repositório de publicação) segue draft; head atualizado e quality check aprovado em run 51642926898.
+- PR #3 (remover selo de manutenção na cópia publicada) segue draft e passou em run 51642561557.
+- PR #4 (validar âncoras internas e links mailto vazios) segue draft e passou em run 51642826701.
+- As alterações dos PRs #2, #3 e #4 não foram mescladas. A confirmação de deploy é do GitHub Actions; a validação HTTP independente do domínio não foi concluída nesta sessão.
+
+## Estado atual dos PRs essenciais — 24/12/2026
+
+- Cadeia do Agent #9 → #33 → #36 → #39: continua aberta, draft e não mesclada; dependências e gates devem ser preservados. Testes unitários já passaram em execuções anteriores, mas os checks externos Workers tiveram falhas e os previews Supabase foram ignorados em algumas execuções. Isso não equivale a integração do runtime.
+- PR #8 (redesign VOEGO AIR 2.0): continua aberta, draft e isolada em /design-preview/; validação da prévia e validação geral do site passaram. A integração na homepage continua condicionada a revisão humana.
+- PR #42 (este checklist): continua draft, sem merge; atualizado para registrar o estado real.
+- PR #45: correção do selo de manutenção no repositório de engenharia; aguardando CI.
+- PR #43 está integrada. Não deve mais ser descrita como aberta/draft.
