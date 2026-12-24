@@ -169,3 +169,12 @@ A read-only Meta Ads Insights adapter is now available behind the separate exter
 
 
 Meta Ad Library search is also implemented as a separate read-only adapter. It uses its own server-side token and country allowlist, is available only to Marketing and Research, and returns bounded public archive evidence. It does not infer spend or performance and does not create or modify ads. Access eligibility must be confirmed for the actual Meta app before live use.
+
+
+## Execution journal and cost ledger
+
+The CLI can write a privacy-minimized JSONL journal when the operator explicitly sets \`VOEGO_AGENT_JOURNAL_ENABLED=true\`. Each execution appends a \`started\` event before work and a \`finished\` event at completion or handled failure. The journal contains only the execution ID, status, participating departments, model identifier, allowlisted token counters, configured cost estimate, timestamps and duration. It never stores task text, model responses, tool inputs/results, credentials or raw errors. The local journal directory defaults to \`.agent-history/\` and can be redirected with \`VOEGO_AGENT_JOURNAL_DIR\`.
+
+The manual GitHub Actions workflow enables this journal for that approved run and uploads it as a separate artifact with a 90-day retention request (subject to repository/org retention policy). The start event makes an interrupted run distinguishable from a finished run when its artifact is available. This is an audit/recovery aid, not automatic task resumption: an operator must inspect the GitHub run and explicitly dispatch a new attempt. The runtime does not persist task payloads and does not replay paid calls automatically.
+
+\`aggregateAuditRecords(records)\` produces bounded counts by status, total duration, allowlisted token totals, and a sum of only explicitly configured USD cost estimates. Unpriced executions remain counted separately; missing provider rates are never guessed. Estimates are not provider invoices.
