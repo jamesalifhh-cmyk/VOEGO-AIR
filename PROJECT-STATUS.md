@@ -462,3 +462,32 @@ A varredura estrutural após as correções conferiu as branches atuais, sem dis
 - Novos casos de regressão foram adicionados e incluídos em `npm run check`. A suíte não foi executada nesta etapa.
 - A sanitização é defesa por padrões, não DLP completa; conteúdo confidencial/sensível continua fora do escopo recomendado da revisão cruzada.
 - Nenhuma chamada paga ou envio real a provedor ocorreu.
+
+
+## Estado consolidado dos repositórios — 24/12/2026
+
+### Repositório de engenharia
+
+- PR #9 — `8e930ff20ae3780fcac4a21d4aa5b18a7465d6aa`, draft/open, base `main`, mergeable.
+- PR #33 — `5f385b9b2f6c6eebe83a8abaeb1d14191e896ed2`, draft/open, base #9; mergeability requer atualização da base na integração.
+- PR #36 — `a34049fa1e0e94a8ed21cb9c9cc86a7b6f45bd2c`, draft/open, base #33, mergeable.
+- PR #39 — `a50dfc4a38edf7ed365ee145f0ebc20cddfc622c`, draft/open, base #36; mergeability requer atualização da base na integração.
+- PR #23 — `d99a21c5f01785af53b5a9453539483e49e5a037`, draft/open, base `agent/travel-inventory-contract`, mergeable.
+- PR #24 — `345718de822638a12c3a01d7614fc59435e8f343`, draft/open, base #23; rebase reservado à integração.
+- PR #31 — `b218ac743c559ffe121ab495cf9cdc6fca62bcf5`, draft/open, base ranking de voos; atualização de base reservada.
+- PR #32 — `dee25f4ca572f2b90bff8d9cf23f57a2c1d666a4`, draft/open, base #31; atualização de base reservada.
+- PR #48 — `2ff95887741432dc42072c06db0cf4892d6df700`, draft/open, base #39; contratos e proposta SQL não aplicada.
+- PR #49 — `2dc625325c341a84bef79896b21a3a0dafbb7228`, draft/open, base #48; atualização de base reservada.
+- PR #42 (este checklist) — head `b677eda40709116351a376fa76050d266c3a3f0c`, draft/open/mergeable.
+
+### Repositório oficial GitHub Pages
+
+- PR #2 documentação — `2aed313de221b3b55845b2723598124d7feb227b`, draft/open/mergeable.
+- PR #3 selo de manutenção — `3b3d648c6fbc9efd3bab623cc3098acce4bdcce7`, draft/open/mergeable.
+- PR #4 validador de âncoras/mailto — `d83d56724faa74a25616eb511e9be40ec5057585`, draft/open/mergeable.
+- PR #5 domínio oficial da extensão — `5b6dcc34df4fd71514eaed523ca2bc5607e587c7`, draft/open/mergeable.
+- PR #6 segurança de Actions, recuperação e smoke test Claude — `94dae8724c24b1eec0fb08f8d215a05343da9b30`, draft/open/mergeable.
+
+As PRs #3–#5 do site foram alinhadas ao baseline de segurança da PR #6: Actions externas pinadas, todos os checkouts com exatamente um `persist-credentials: false`, smoke test Claude limitado a `main` com aprovação paga independente e validador estático executado pelo workflow de qualidade. A varredura estrutural leu quatro workflows por branch e encontrou cinco checkouts isolados, sem Actions externas sem SHA.
+
+Essas PRs continuam em draft e não foram integradas. Os resultados de CI anteriores não cobrem os commits mais recentes; nenhum teste foi executado depois das últimas alterações. Não houve merge, publicação adicional ou chamada paga.
