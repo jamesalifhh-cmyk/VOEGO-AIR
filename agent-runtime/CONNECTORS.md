@@ -182,3 +182,6 @@ The deterministic Marketing module can generate 30–40 reviewable creative brie
 ### Cross-platform campaign aggregation
 
 \`aggregateCampaignSnapshotsByScope\` groups normalized campaign records only when provider, account, date range, timezone, currency, attribution window and API version match. Meta and Google results remain separate groups even when they share the same currency. This prevents accidental cross-provider, cross-account or cross-currency summation. Missing metrics and incomplete pagination propagate to the group summary; duplicate campaign IDs within a group are rejected.
+
+
+Campaign snapshot reporting can derive CTR, CPC, CPM, CPA and platform-attributed ROAS using \`calculateSnapshotPerformance\`. Any missing source metric or zero denominator produces \`null\`, not a fabricated zero or ratio. ROAS is explicitly labelled as platform-attributed conversion value; it is not reconciled revenue, contribution margin or profit. Profitability remains unavailable until verified sales, refunds and variable-cost data are supplied.
