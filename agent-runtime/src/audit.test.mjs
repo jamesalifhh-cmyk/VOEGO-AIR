@@ -373,5 +373,5 @@ test("audit summary validates specialist identifiers and never renders untrusted
     durationMs: 1000,
   });
   assert.match(summary, /\\| Especialistas \\| engineering:frontend_engineer \\|/);
-  assert.doesNotMatch(summary, /bad\|injected|unknown:source_verifier/);
+  assert.doesNotMatch(summary, /bad\|injected|unknown:source_verifier|engineering:copywriter/);
 });
