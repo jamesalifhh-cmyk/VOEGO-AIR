@@ -245,3 +245,44 @@ test("does not refresh an itinerary outside the server-held search session", asy
     /unknown or expired/,
   );
 });
+
+
+test("ignores malformed untrusted leg references without failing the whole search", async () => {
+  const malformed = payload();
+  malformed.content.results.itineraries.itinerary1.legIds = "not-an-array";
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    fetchImpl: async () => response(malformed),
+  });
+  const result = await client.createSearch(query);
+  assert.equal(result.snapshot.items.length, 1);
+  assert.equal(result.snapshot.items[0].title, "GRU → LIS · ida e volta");
+  assert.equal(result.snapshot.items[0].flightDetails, undefined);
+});
+
+test("bounds leg and segment reference processing before resolving provider data", async () => {
+  const bounded = payload();
+  const legs = bounded.content.results.legs;
+  const segments = bounded.content.results.segments;
+  const legIds = [];
+  for (let index = 0; index < 50; index += 1) {
+    const legId = "leg-" + index;
+    const segmentIds = [];
+    for (let segmentIndex = 0; segmentIndex < 30; segmentIndex += 1) {
+      const segmentId = legId + "-segment-" + segmentIndex;
+      segments[segmentId] = { originPlaceId: "p1", destinationPlaceId: "p2" };
+      segmentIds.push(segmentId);
+    }
+    legs[legId] = { originPlaceId: "p1", destinationPlaceId: "p2", segmentIds };
+    legIds.push(legId);
+  }
+  bounded.content.results.itineraries.itinerary1.legIds = legIds;
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    fetchImpl: async () => response(bounded),
+  });
+  const result = await client.createSearch(query);
+  const details = result.snapshot.items[0].flightDetails;
+  assert.equal(details.legs.length, 4);
+  assert.equal(details.legs[0].segments.length, 10);
+});
