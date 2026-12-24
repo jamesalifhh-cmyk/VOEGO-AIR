@@ -61,3 +61,10 @@ node --test src/travel-inventory-contract.test.mjs
 npm test
 npm run check
 ```
+
+
+## Limites de rede e validação de deep links
+
+Cada chamada HTTP do adaptador recebe timeout próprio de 30 segundos por padrão, configurável entre 1 e 120 segundos. O timeout é combinado ao AbortSignal do chamador, e sinais com tipo inválido são rejeitados antes da requisição. O limite é aplicado tanto à criação/polling da busca quanto a operações auxiliares que reutilizam o mesmo cliente.
+
+Deep links retornados pelo fornecedor são analisados com a API URL. São aceitos somente HTTPS válido, sem usuário/senha embutidos e sem hostname local, domínio interno ou endereço IP literal. Itinerários sem deep link seguro não são expostos no snapshot. Essa validação é uma defesa de navegação; não substitui revalidação de preço/disponibilidade no fornecedor.
