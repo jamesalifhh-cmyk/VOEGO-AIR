@@ -34,6 +34,7 @@ test("uses Responses API and normalizes text responses and token usage", async (
   assert.equal(request.body.instructions, "Instruções.");
   assert.deepEqual(request.body.input, [{ role: "user", content: "Olá." }]);
   assert.equal(request.body.max_output_tokens, 2048);
+  assert.equal(request.body.store, false);
   assert.equal(result.text, "Resposta segura.");
   assert.equal(result.model, "test-openai");
   assert.deepEqual(result.usage, { input_tokens: 12, output_tokens: 7 });
