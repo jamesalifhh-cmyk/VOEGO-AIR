@@ -155,6 +155,15 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - A consulta CMS da prévia retorna apenas conteúdo publicado, até cinco itens, usando chave publishable e RLS.
 - Head mais recente da PR #8: `b4ed8081297075b0f9af902ac4bcda9e5a560638`. Workflows #51509025227 (prévia) e #51509025138 (qualidade geral) concluídos com sucesso. PR continua draft e não mesclada.
 
+## Hardening do painel e publicação — 24/12/2026
+
+- PR #40 (`fix/admin-recovery-redirect`) corrige o redirecionamento de recuperação de senha para a origem e o caminho da implantação atual, sem fixar o domínio Vercel.
+- `ADMIN_SETUP.md` agora documenta a allowlist do Supabase Auth para GitHub Pages, o requisito TOTP/AAL2 e o alerta de proteção contra senhas vazadas.
+- `scripts/validate_site.py` verifica a origem/caminho do redirect, o bloqueio por função administrativa + AAL2 e o uso exclusivo da chave publishable no navegador.
+- CI PR #40: workflow #51509190917 passou; PR continua draft, aberta e não mesclada.
+- PR #25 foi reforçada para que o job de publicação só execute em `refs/heads/main`, inclusive em dispatch manual; teste automatizado e documentação foram atualizados. Workflow #51509273674 passou; PR permanece draft, aberta e não mesclada.
+- Nenhuma senha, configuração de autenticação, segredo, publicação ou merge foi alterado/executado.
+
 ## Critério de progresso
 
 Não publicar percentual global baseado apenas em arquivos criados ou testes isolados. Atualizar cada fase conforme merge, validação integrada, acesso real aos fornecedores e homologação operacional forem comprovados.
