@@ -108,6 +108,30 @@ test("rejects invalid routes, dates, passenger counts and session tokens", async
   await assert.rejects(client.pollSearch("../bad", query), /sessionToken/);
 });
 
+test("bounds provider requests with a timeout and preserves caller cancellation", async () => {
+  let requestSignal;
+  const caller = new AbortController();
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    timeoutMs: 5_000,
+    fetchImpl: async (_url, options) => {
+      requestSignal = options.signal;
+      return response(payload());
+    },
+  });
+  await client.createSearch(query, { signal: caller.signal });
+  assert.ok(requestSignal instanceof AbortSignal);
+  assert.equal(requestSignal.aborted, false);
+  assert.throws(
+    () => createSkyscannerFlightsClient({ apiKey: "test-key", timeoutMs: 999 }),
+    /timeoutMs/,
+  );
+  assert.throws(
+    () => createSkyscannerFlightsClient({ apiKey: "test-key", timeoutMs: 120_001 }),
+    /timeoutMs/,
+  );
+});
+
 test("does not leak API response bodies or credentials in errors", async () => {
   const client = createSkyscannerFlightsClient({
     apiKey: "private-key",
