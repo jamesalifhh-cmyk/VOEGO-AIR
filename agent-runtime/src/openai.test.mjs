@@ -188,6 +188,7 @@ test("preserves opaque reasoning items across Responses API tool turns", async (
   assert.equal(result.status, "completed");
   assert.equal(requestCount, 2);
   assert.deepEqual(secondInput, [
+    { role: "user", content: "Faça uma pesquisa." },
     reasoning,
     functionCall,
     { type: "function_call_output", call_id: "call_test", output: '{"ok":true}' },
