@@ -68,8 +68,13 @@ As três tabelas ativam RLS e não possuem policies públicas. Grants são remov
 2. Iniciar uma transação; inserir a reserva/intenção com a chave idempotente e o hash.
 3. Em conflito de chave, carregar o registro existente. Se o hash for diferente, retornar conflito de idempotência; nunca tratar como repetição válida.
 4. Para evento de fornecedor, validar assinatura fora do banco; inserir o ID e hash no ledger com `ON CONFLICT DO NOTHING`.
-5. Se o evento já existir, responder como duplicado sem reaplicar a transição.
+5. Se o evento já existir, comparar o hash armazenado: hash igual é repetição idempotente; hash diferente para o mesmo fornecedor/ID é anomalia de integridade e deve ser rejeitada e auditada. Nunca reaplicar automaticamente a transição.
 6. Bloquear a linha da entidade com `SELECT ... FOR UPDATE`, comparar a versão esperada, validar a transição e atualizar estado/versão na mesma transação que grava o evento.
 7. Se qualquer etapa falhar, reverter a transação inteira.
 
 A camada SQL não substitui a assinatura de webhook, o adaptador server-side ou a política de dupla aprovação. A implementação do cliente transacional, a restauração em ambiente descartável e a comparação do catálogo permanecem para a integração/homologação posterior. O DDL não foi executado em nenhum projeto Supabase.
+
+
+### Especificação estática do DDL
+
+`src/commerce-schema-proposal.test.mjs` foi adicionado à suíte como especificação executável dos invariantes do arquivo SQL: três tabelas previstas, unicidade/hash de idempotência, ledger por ID/hash, RLS, ausência de policies públicas, grants mínimos e constraints de dados sensíveis. O `package.json` também inclui a verificação de sintaxe desse arquivo. Nem a suíte nem o DDL foram executados nesta atualização, conforme a reserva dos testes finais e da integração.
