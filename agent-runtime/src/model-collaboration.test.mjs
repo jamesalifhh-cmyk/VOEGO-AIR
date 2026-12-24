@@ -110,7 +110,7 @@ test("redacts common personal data and credentials before forwarding review cont
   const result = await client.createMessage({
     messages: [{
       role: "user",
-      content: "Contato cliente@example.com, token Bearer ghp_abcdefghijklmnopqrstuvwxyz123456 e chave sk-abcdefghijklmnopqrstuvwxyz123456.",
+      content: "Contato cliente@example.com, token Bearer abcdefghijklmnopqrstuvwxyz123456 e token github ghp_abcdefghijklmnopqrstuvwxyz123456 e chave sk-abcdefghijklmnopqrstuvwxyz123456.",
     }],
   });
   assert.match(reviewerPayload, /\[REDACTED_EMAIL\]/);
