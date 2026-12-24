@@ -193,6 +193,90 @@ export function createSkyscannerFlightsClient({
     return payload;
   }
 
+  async function refreshItineraryPrice(input = {}, {
+    signal,
+    maxPolls = MAX_POLL_ATTEMPTS,
+    pollIntervalMs = 500,
+    sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  } = {}) {
+    if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Price refresh input must be an object.");
+    const allowed = ["sessionToken", "itineraryId", "currency"];
+    if (Object.keys(input).some((key) => !allowed.includes(key))) throw new TypeError("Price refresh input contains unsupported fields.");
+    const sessionToken = safeText(input.sessionToken, "sessionToken", 4096);
+    if (!/^[A-Za-z0-9_+/=-]+$/.test(sessionToken)) throw new TypeError("sessionToken contains unsupported characters.");
+    const itineraryId = safeText(input.itineraryId, "itineraryId", 128).replace(/^skyscanner-/, "");
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(itineraryId)) throw new TypeError("itineraryId contains unsupported characters.");
+    const currency = safeText(input.currency, "currency", 3).toUpperCase();
+    if (!/^[A-Z]{3}$/.test(currency)) throw new TypeError("currency must be a three-letter ISO code.");
+    if (!Number.isInteger(maxPolls) || maxPolls < 0 || maxPolls > MAX_POLL_ATTEMPTS) throw new RangeError("maxPolls must be between 0 and 8.");
+    if (!Number.isInteger(pollIntervalMs) || pollIntervalMs < 0 || pollIntervalMs > 5000) throw new RangeError("pollIntervalMs must be between 0 and 5000.");
+
+    const createPayload = await request(REFRESH_BASE + "/create/" + encodeURIComponent(sessionToken), { itineraryId }, signal);
+    const refreshToken = createPayload?.refreshSessionToken || createPayload?.refreshToken;
+    if (typeof refreshToken !== "string" || !refreshToken.trim()) throw new SkyscannerApiError("Skyscanner did not return a price refresh token.", 502);
+    if (!/^[A-Za-z0-9_+/=-]+$/.test(refreshToken)) throw new SkyscannerApiError("Skyscanner returned an invalid price refresh token.", 502);
+
+    let payload = createPayload;
+    let status = payload?.status === "RESULT_STATUS_COMPLETE" ? "complete"
+      : payload?.status === "RESULT_STATUS_FAILED" ? "failed" : "running";
+    for (let attempt = 0; status === "running" && attempt < maxPolls; attempt += 1) {
+      if (pollIntervalMs) await sleep(pollIntervalMs);
+      payload = await request(REFRESH_BASE + "/poll/" + encodeURIComponent(refreshToken), undefined, signal, "GET");
+      status = payload?.status === "RESULT_STATUS_COMPLETE" ? "complete"
+        : payload?.status === "RESULT_STATUS_FAILED" ? "failed" : "running";
+    }
+
+    const itinerary = payload?.content?.results?.itineraries?.[itineraryId];
+    const options = Array.isArray(itinerary?.pricingOptions) ? itinerary.pricingOptions.map((option) => {
+      const price = amountToNumber(option?.price?.amount);
+      const items = Array.isArray(option?.items) ? option.items : [];
+      const link = items.find((entry) => typeof entry?.deepLink === "string" && /^https:\/\//i.test(entry.deepLink));
+      return { price, deepLink: link?.deepLink || null };
+    }).filter((option) => option.deepLink).sort((a, b) => (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY)) : [];
+    const best = options[0];
+    if (!best) {
+      return {
+        status: status === "complete" ? "itinerary_not_returned" : status,
+        refreshComplete: status === "complete",
+        pollLimitReached: status === "running",
+        refreshedAt: new Date(now()).toISOString(),
+        price: null,
+        currency,
+        priceVerified: false,
+      };
+    }
+    const snapshot = normalizeTravelInventorySnapshot({
+      searchType: "flights",
+      currency,
+      source: {
+        kind: "supplier_api",
+        providerId: "skyscanner",
+        providerName: "Skyscanner",
+        retrievedAt: new Date(now()).toISOString(),
+        sourceUrl: "https://developers.skyscanner.net/docs/flights-live-prices/refresh-prices",
+      },
+      items: [{
+        id: "skyscanner-" + itineraryId,
+        title: "Tarifa atualizada do itinerário " + itineraryId,
+        price: { amount: best.price, currency },
+        availability: best.price === null ? "unknown" : "available",
+        deepLink: best.deepLink,
+      }],
+    }, { now: now() });
+    return {
+      status,
+      refreshComplete: status === "complete",
+      pollLimitReached: status === "running",
+      refreshedAt: snapshot.retrievedAt,
+      price: snapshot.items[0].price.amount,
+      currency,
+      deepLink: snapshot.items[0].deepLink,
+      snapshot,
+      priceVerified: false,
+      requiresSupplierReconfirmation: true,
+    };
+  }
+
   return Object.freeze({
     refreshItineraryPrice,
     async suggestPlaces(input = {}, { signal } = {}) {
