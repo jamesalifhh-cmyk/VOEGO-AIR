@@ -383,3 +383,31 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - `agent-runtime/src/skyscanner-flights-adapter.mjs` passou a impor timeout HTTP de 30 segundos por padrão, configurável entre 1–120 s, combinado com cancelamento do chamador. Testes de regressão foram escritos, sem execução.
 - `SKYSCANNER-ONBOARDING.md` documenta a nova proteção e limitações. Nenhuma credencial, aprovação comercial ou chamada real foi usada.
 - Head atual PR #32: `1d39c68dbbde566c80641f872e561295be1293ce`. Nenhuma integração foi feita.
+
+
+## Continuidade — hardening de workflows e persistência comercial — 24/12/2026
+
+### Workflows e cadeia de credenciais
+
+- Branch foundation PR #9: head `a5381306f1575ec7212e5de3c8d31590b6b43e5d`. Checkout manual normalizado com `ref: main`, uma única entrada `persist-credentials: false`; token GitHub read-only exige aprovações paga e do conector. CI estático passou a verificar SHA imutável e isolamento do checkout.
+- Branch PR #39: head `9ac7c941c5608726aefa28595374fa9321bfc4ba`. Além dos gates independentes para revisão recorrente, corrigido o mapeamento da autorização para a variável plural `VOEGO_AGENT_ALLOW_PAID_CALLS`, exatamente a variável lida pelo runner. Validador impede SHA móvel e duplicação/ausência de `persist-credentials: false`.
+- Branch PR #23 (head `b4f4e249bf3e802e864b05ffc2289b403f35c602`) e #24 (head `2793a7bddf1216c4faa691af68d37ef5369b6530`): todos os checkouts agora desativam persistência de credenciais; CI estático verifica hashes e credenciais.
+- Branch PR #31 (head `0839f116f6bd3767a55f0d0d38f0527d76a1655e`) e #32 (head `0ed9911db40b5c72dcab6ca22762b43ce3838f4d`): mesma normalização de checkout e verificação estática; o workflow live continua em `main`, com duas aprovações e a chave Skyscanner somente no passo autorizado.
+- Nenhum teste foi executado após essas alterações, conforme a reserva dos testes finais. As PRs seguem draft. Divergências `mergeable=false` em #24, #31, #32 e #39 decorrem de bases empilhadas que avançaram; rebase permanece para a integração.
+
+### Proposta de persistência de reservas e pagamentos
+
+- PR #48 head atual: `a81f29bfba582932d0476deda6d92b034c2724c1`; continua draft/open.
+- Adicionado `supabase/COMMERCE-LEDGER-PROPOSAL.sql` com DDL aditivo proposto para `commerce_reservations`, `commerce_payment_intents` e `commerce_provider_events`.
+- Chaves idempotentes têm unicidade e hash SHA-256 do pedido; eventos têm unicidade por fornecedor/ID e hash do payload, sem armazenamento de payload bruto. Constraints protegem estado, versão, valores monetários e padrões comuns de e-mail, CPF/CNPJ e cartão.
+- RLS habilitado, sem policies públicas. Privilégios padrão revogados inclusive de `service_role`, seguido de concessão mínima: SELECT/INSERT/UPDATE para reservas/intents e SELECT/INSERT para ledger append-only.
+- `agent-runtime/COMMERCE-CONTRACTS.md` descreve algoritmo transacional, deduplicação por `ON CONFLICT`, bloqueio `SELECT FOR UPDATE`, controle de versão e rollback.
+- **Não aplicado:** esse DDL é proposta, não migração histórica, não foi restaurado em ambiente de teste nem executado no Supabase remoto. A implementação do adaptador transacional, restauração e comparação do catálogo ficam para integração/homologação.
+
+### Estado das PRs empilhadas
+
+- #9 e #33 continuam draft e mergeable no último estado consultado; #36 continua draft/mergeable.
+- #39 continua draft e depende da atualização/rebase da base #36.
+- #23 e #31 continuam draft; #24 e #32 dependem de suas bases (#23 e #31) e permanecem não mergeable até integração/rebase.
+- #48 continua draft/mergeable no head acima; #49 continua draft e depende da base #48, sem rebase nesta etapa.
+- Não houve merge, alteração de `main`, deploy, chamada paga, chamada real a fornecedor, alteração do plano Supabase ou execução de SQL no banco.
