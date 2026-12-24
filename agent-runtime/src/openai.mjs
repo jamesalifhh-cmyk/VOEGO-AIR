@@ -126,6 +126,7 @@ export function createOpenAIClient(options = {}) {
           ...(typeof system === "string" && system.trim() ? { instructions: system } : {}),
           input: toResponsesInput(messages),
           max_output_tokens: maxOutputTokens,
+          store: false,
           ...(tools?.length ? { tools: tools.map((tool) => ({ type: "function", name: tool.name, description: tool.description, parameters: tool.input_schema })) } : {}),
         };
         const response = await fetchImpl(API_URL, {
