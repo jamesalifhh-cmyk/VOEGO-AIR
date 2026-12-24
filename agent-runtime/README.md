@@ -205,3 +205,6 @@ The Marketing specialist module includes \`createCreativeBriefBatch\`, which cre
 ### Built-in Marketing tools
 
 The Marketing department receives three deterministic local tools even when external connectors are not approved: \`marketing_create_campaign_blueprint\`, \`marketing_create_creative_brief_batch\` and \`marketing_calculate_metrics\`. Creative briefs are returned in pages of up to four to stay within the tool-result size cap. Finance can use the metrics calculator. These tools do not need advertising credentials and cannot publish campaigns or change budgets. Meta and Google account reporting remain separately gated by external-connector approval.
+
+
+Campaign snapshots are aggregated only within matching provider/account/date/timezone/currency/attribution/API-version scopes. \`calculateSnapshotPerformance\` derives CTR, CPC, CPM, CPA and attributed ROAS while preserving nulls for missing inputs and zero denominators. Platform-attributed ROAS is not presented as reconciled revenue or profit.
