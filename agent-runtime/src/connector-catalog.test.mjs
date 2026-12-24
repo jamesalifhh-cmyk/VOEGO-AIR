@@ -12,7 +12,7 @@ function makeHandlers(overrides = {}) {
 }
 
 test("catalog contains only bounded read capabilities", () => {
-  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_build_performance_report", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
+  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_evaluate_campaign_optimization", "marketing_build_performance_report", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
   assert.equal(connectorCatalog.some((x) => /write|delete|update|execute_sql/i.test(x.name)), false);
 });
 test("OSM is available to travel/research but not finance", () => {
@@ -304,5 +304,49 @@ test("cross-platform performance report is available to Marketing and Finance wi
   }, "marketing"), /unsupported fields/);
   await assert.rejects(registry.execute("marketing_build_performance_report", {
     reports: [report], write: true,
+  }, "marketing"), /unsupported fields/);
+});
+
+
+test("campaign optimization analysis is restricted to Marketing and Finance and never executes changes", async () => {
+  const registry = createConnectorRegistry({
+    handlers: {
+      marketing_local: {
+        marketing_evaluate_campaign_optimization: async ({ snapshot, policy }) => ({
+          status: "scale_candidate",
+          recommendation: "Human review required.",
+          actionsExecuted: false,
+          budgetChangeAuthorized: false,
+          campaignMutationAuthorized: false,
+          campaignId: snapshot.campaignId,
+          policy,
+        }),
+      },
+    },
+  });
+  assert.ok(registry.listTools("marketing").some((tool) => tool.name === "marketing_evaluate_campaign_optimization"));
+  assert.ok(registry.listTools("finance").some((tool) => tool.name === "marketing_evaluate_campaign_optimization"));
+  assert.equal(registry.listTools("engineering").some((tool) => tool.name === "marketing_evaluate_campaign_optimization"), false);
+  const result = await registry.execute("marketing_evaluate_campaign_optimization", {
+    snapshot: {
+      provider: "google_ads",
+      accountId: "1234567890",
+      campaignId: "77",
+      campaignName: "VOEGO Search",
+      periodStart: "2026-12-01",
+      periodEnd: "2026-12-07",
+      accountTimezone: "America/Sao_Paulo",
+      currency: "BRL",
+      retrievedAt: "2026-12-23T10:00:00.000Z",
+      sourceApiVersion: "v26",
+      paginationComplete: true,
+      metrics: { spend: 100, impressions: 10000, clicks: 200, conversions: 5, conversionValue: 700 },
+    },
+    policy: { minimumConversions: 5, minimumPeriodDays: 7, targetCpa: 25, targetRoas: 6 },
+  }, "marketing");
+  assert.equal(result.data.actionsExecuted, false);
+  assert.equal(result.data.budgetChangeAuthorized, false);
+  await assert.rejects(registry.execute("marketing_evaluate_campaign_optimization", {
+    snapshot: {}, policy: { minimumConversions: 5, minimumPeriodDays: 7, targetCpa: 25, targetRoas: 6 }, mutate: true,
   }, "marketing"), /unsupported fields/);
 });
