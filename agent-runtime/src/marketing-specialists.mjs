@@ -265,6 +265,13 @@ const CREATIVE_ANGLES = Object.freeze([
     hook: "Comece a planejar sua viagem para [período confirmado].",
     evidence: "Validar datas, disponibilidade e condições; não usar falsa urgência, escassez ou contagem regressiva.",
   }),
+  Object.freeze({
+    id: "objection_handling",
+    label: "Esclarecimento de objeções",
+    hypothesis: "Responder uma objeção recorrente com informação verificável pode reduzir incerteza.",
+    hook: "Antes de decidir, esclareça [dúvida real sobre o serviço].",
+    evidence: "A resposta deve ser confirmada pela operação e não pode criar garantias, políticas ou condições inexistentes.",
+  }),
 ]);
 
 const CREATIVE_FORMATS = Object.freeze([
@@ -324,7 +331,7 @@ export function createCreativeBriefBatch({
     status: "brief_batch_ready_for_review",
     brand: "VOEGO AIR",
     targetCount,
-    uniqueAngles: CREATIVE_ANGLES.length,
+    uniqueAngles: new Set(briefs.map((brief) => brief.angleId)).size,
     formats: CREATIVE_FORMATS.length,
     briefs: Object.freeze(briefs),
     productionAuthorized: false,
