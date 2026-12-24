@@ -30,7 +30,7 @@ As duas entradas começam em `false`. O job não inicia se uma delas estiver des
 - Caminhos normalizados; arquivos de credenciais, padrões comuns de segredo e conteúdo suspeito são rejeitados.
 - Branch de tarefa criada exclusivamente a partir de `main`.
 - PR sempre draft e direcionada a `main`.
-- Cancelamento impede novas gravações e impede abrir a PR; uma branch parcial pode permanecer para auditoria e limpeza manual.
+- Cancelamento é verificado antes de cada gravação e novamente antes de abrir a PR; uma branch parcial pode permanecer para auditoria e limpeza manual.
 - CI completo deve ser executado na PR antes de qualquer revisão de merge.
 - Falha no provedor, no GitHub ou na validação interrompe a execução; não há retry automático de escrita.
 
