@@ -1589,3 +1589,41 @@ test("Agent can refresh a selected Skyscanner itinerary without receiving suppli
   assert.equal(result.toolCalls, 2);
   assert.deepEqual(seen.map((call) => call.method), ["POST", "POST", "GET"]);
 });
+
+
+test("Skyscanner readiness status never calls the provider or exposes credential values", async () => {
+  const states = [];
+  for (const environment of [
+    { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
+  ]) {
+    let request;
+    const result = await runTask({
+      task: "Verificar configuração da integração Skyscanner",
+      requestedDepartment: "travel",
+      allowPaidCall: true,
+      environment,
+      client: { createMessage: async (payload) => {
+        request = payload;
+        if (payload.messages.length === 1) return {
+          text: "",
+          content: [{ type: "tool_use", id: "status-1", name: "skyscanner_connector_status", input: {} }],
+          model: "mock",
+          usage: null,
+        };
+        const toolResult = payload.messages.at(-1).content[0];
+        states.push(JSON.parse(toolResult.content));
+        return { text: "Status verificado sem chamada externa.", content: [{ type: "text", text: "Status verificado sem chamada externa." }], model: "mock", usage: null };
+      } },
+    });
+    assert.ok(request.tools.some((tool) => tool.name === "skyscanner_connector_status"));
+    assert.equal(result.status, "completed");
+    assert.equal(result.toolCalls, 1);
+  }
+  assert.equal(states[0].status, "connector_approval_required");
+  assert.equal(states[1].status, "credential_required");
+  assert.equal(states[0].providerAccessVerified, false);
+  assert.equal(states[0].liveSearchExecuted, false);
+  assert.equal(states[0].bookingEnabled, false);
+  assert.equal(states[0].paymentEnabled, false);
+});
