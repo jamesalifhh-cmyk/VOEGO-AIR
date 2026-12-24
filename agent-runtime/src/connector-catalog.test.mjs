@@ -12,7 +12,7 @@ function makeHandlers(overrides = {}) {
 }
 
 test("catalog contains only bounded read capabilities", () => {
-  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
+  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_build_performance_report", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
   assert.equal(connectorCatalog.some((x) => /write|delete|update|execute_sql/i.test(x.name)), false);
 });
 test("OSM is available to travel/research but not finance", () => {
@@ -239,6 +239,7 @@ test("local Marketing tools create safe plans, paginate creative briefs and calc
           briefs: Array.from({ length: input.pageSize }, (_, index) => ({ id: "VOEGO-CRE-" + String(input.offset + index + 1).padStart(2, "0") })),
         }),
         marketing_calculate_metrics: async () => ({ ctrPercent: 2, cpc: 0.5 }),
+        marketing_build_performance_report: async ({ reports }) => ({ status: "complete", campaignScopes: reports.length, campaignCount: reports.reduce((sum, report) => sum + report.campaigns.length, 0) }),
       },
     },
   });
@@ -263,4 +264,42 @@ test("local Marketing tools create safe plans, paginate creative briefs and calc
   }, "finance"), /not available/);
   const metrics = await registry.execute("marketing_calculate_metrics", { spend: 100, clicks: 20 }, "finance");
   assert.equal(metrics.data.cpc, 0.5);
+});
+
+
+test("cross-platform performance report is available to Marketing and Finance with strict bounded input", async () => {
+  const registry = createConnectorRegistry({
+    handlers: {
+      marketing_local: {
+        marketing_build_performance_report: async ({ reports }) => ({
+          status: "complete",
+          campaignScopes: reports.length,
+          campaignCount: reports.reduce((sum, report) => sum + report.campaigns.length, 0),
+        }),
+      },
+    },
+  });
+  assert.ok(registry.listTools("marketing").some((tool) => tool.name === "marketing_build_performance_report"));
+  assert.ok(registry.listTools("finance").some((tool) => tool.name === "marketing_build_performance_report"));
+  assert.equal(registry.listTools("engineering").some((tool) => tool.name === "marketing_build_performance_report"), false);
+  const report = {
+    provider: "google_ads",
+    accountId: "1234567890",
+    currency: "BRL",
+    accountTimezone: "America/Sao_Paulo",
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-07",
+    retrievedAt: "2026-12-23T10:00:00.000Z",
+    sourceApiVersion: "v26",
+    paginationComplete: true,
+    campaigns: [{ campaignId: "1", campaignName: "VOEGO", metrics: { spend: 100, clicks: 20 } }],
+  };
+  const result = await registry.execute("marketing_build_performance_report", { reports: [report] }, "finance");
+  assert.equal(result.data.campaignCount, 1);
+  await assert.rejects(registry.execute("marketing_build_performance_report", {
+    reports: [{ ...report, unexpected: true }],
+  }, "marketing"), /unsupported fields/);
+  await assert.rejects(registry.execute("marketing_build_performance_report", {
+    reports: [report], write: true,
+  }, "marketing"), /unsupported fields/);
 });
