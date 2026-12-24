@@ -1008,3 +1008,42 @@ test("exposes Meta Ads Insights only after the independent external-connector ap
   assert.ok(requestWithApproval.tools.some((tool) => tool.name === "meta_ads_campaign_insights"));
   assert.ok(requestWithApproval.tools.some((tool) => tool.name === "meta_ad_library_search"));
 });
+
+
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+test("main writes privacy-safe start and finish journal events only when explicitly enabled", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "voego-agent-main-journal-"));
+  try {
+    const result = await main(["--task", "PRIVATE JOURNAL TASK"], {
+      environment: {
+        VOEGO_AGENT_JOURNAL_ENABLED: "true",
+        VOEGO_AGENT_JOURNAL_DIR: directory,
+      },
+      stdout: { write: () => true },
+      stderr: { write: () => true },
+    });
+    const files = await readdir(directory);
+    assert.equal(files.length, 1);
+    const lines = (await readFile(join(directory, files[0]), "utf8"))
+      .trim().split(String.fromCharCode(10)).map((line) => JSON.parse(line));
+    assert.deepEqual(lines.map((entry) => entry.event), ["started", "finished"]);
+    assert.equal(lines[0].record.status, "running");
+    assert.equal(lines[1].record.status, result.status);
+    assert.doesNotMatch(JSON.stringify(lines), /PRIVATE JOURNAL TASK/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("main does not create a local execution journal unless the operator enables it", async () => {
+  const directory = join(tmpdir(), "voego-agent-journal-disabled-" + Date.now());
+  await main(["--task", "Tarefa local sem diário"], {
+    environment: { VOEGO_AGENT_JOURNAL_DIR: directory },
+    stdout: { write: () => true },
+    stderr: { write: () => true },
+  });
+  await assert.rejects(readdir(directory), { code: "ENOENT" });
+});
