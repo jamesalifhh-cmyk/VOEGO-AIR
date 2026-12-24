@@ -47,6 +47,7 @@ function containsCommonSensitiveData(value) {
   const patterns = [
     /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
     /\bBearer\s+[A-Za-z0-9._~+/-]{12,}=*/i,
+    /\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret[_-]?key|service[_-]?role[_-]?key|database[_-]?password)\s*[:=]\s*["']?[A-Za-z0-9_./+=-]{16,}/i,
     /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/,
     /\bAIza[0-9A-Za-z_-]{20,}\b/,
     /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,
