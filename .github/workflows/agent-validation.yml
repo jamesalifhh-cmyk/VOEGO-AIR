@@ -76,6 +76,8 @@ jobs:
             execution = review.fetch("steps").find { |step| step["name"] == "Execute bounded autonomous review" }
             abort "Execution must require the paid-call gate" unless execution.fetch("run").include?("AGENT_APPROVE_PAID_CALL")
             connector_gate = review.fetch("env").fetch("AGENT_APPROVE_EXTERNAL_CONNECTORS")
+            runtime_connector_gate = execution.fetch("env").fetch("VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS")
+            abort "Runtime connector approval must be propagated independently" unless runtime_connector_gate.include?("AGENT_APPROVE_EXTERNAL_CONNECTORS")
             abort "Connector gate must be independent for manual and schedule" unless connector_gate.include?("inputs.approve_external_connectors") && connector_gate.include?("VOEGO_AGENT_SCHEDULE_EXTERNAL_CONNECTORS_ENABLED")
             github_token = execution.fetch("env").fetch("GITHUB_TOKEN")
             abort "GitHub token must require paid and connector approval" unless github_token.include?("AGENT_APPROVE_PAID_CALL") && github_token.include?("AGENT_APPROVE_EXTERNAL_CONNECTORS")
