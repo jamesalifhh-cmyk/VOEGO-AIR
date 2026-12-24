@@ -61,6 +61,33 @@ jobs:
 
       - name: Check JavaScript syntax
         run: npm run check
+      - name: Validate Skyscanner HTTP timeout and supplier-link safeguards
+        run: |
+          ruby -e '
+            require "json"
+            source = File.read("src/skyscanner-flights-adapter.mjs")
+            tests = File.read("src/skyscanner-flights-adapter.test.mjs")
+            abort "Skyscanner request timeout must remain configurable from 1s to 120s" unless source.include?("timeoutMs = 30_000") && source.include?("timeoutMs < 1_000") && source.include?("timeoutMs > 120_000")
+            abort "Skyscanner requests must combine caller cancellation and timeout" unless source.include?("AbortSignal.timeout(timeoutMs)") && source.include?("AbortSignal.any([signal, timeoutSignal])")
+            abort "Skyscanner requests must validate AbortSignal inputs" unless source.include?("signal !== undefined && !(signal instanceof AbortSignal)")
+            abort "Supplier links must be parsed and restricted to HTTPS" unless source.include?("new URL(value)") && source.include?("url.protocol !== \"https:\"")
+            abort "Supplier links must reject embedded credentials" unless source.include?("url.username || url.password")
+            abort "Supplier links must reject local/internal hosts and IP literals" unless source.include?("hostname === \"localhost\"") && source.include?("hostname.endsWith(\".local\")") && source.include?("hostname.endsWith(\".internal\")") && source.include?("hostname.startsWith(\"[\")")
+            abort "Normalized results must use the safe supplier-link validator" unless source.include?("safeHttpsDeepLink(entry?.deepLink)")
+            required_tests = [
+              "bounds provider HTTP requests with a timeout",
+              "combines caller cancellation with the provider request timeout",
+              "rejects invalid timeout settings",
+              "does not return supplier links with credentials, local hosts or non-HTTPS schemes",
+            ]
+            required_tests.each do |name|
+              abort "Missing Skyscanner regression test: #{name}" unless tests.include?(%Q{test("#{name}")})
+            end
+            package = JSON.parse(File.read("package.json"))
+            check = package.fetch("scripts").fetch("check")
+            abort "npm run check must validate Skyscanner adapter and test syntax" unless check.include?("node --check src/skyscanner-flights-adapter.mjs") && check.include?("node --check src/skyscanner-flights-adapter.test.mjs")
+          '
+
       - name: Validate manual Agent workflow YAML syntax and independent connector approval
         run: |
           ruby -e '
