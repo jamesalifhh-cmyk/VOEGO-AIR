@@ -121,7 +121,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 
 | PR | Fase | Implementação preparada | Estado real |
 |---|---:|---|---|
-| [#48 — contratos de comércio](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/48) | 8 e 9 | Máquinas de estado, allowlists, hardening de privacidade e proposta SQL para reservas, payment intents e ledger append-only com hashes/idempotência. | Draft aberto; head `a81f29bfba582932d0476deda6d92b034c2724c1`; base PR #39. SQL não aplicado; adapter transacional, fornecedor/PSP e testes continuam pendentes. |
+| [#48 — contratos de comércio](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/48) | 8 e 9 | Máquinas de estado, allowlists, hardening de privacidade e proposta SQL para reservas, payment intents e ledger append-only com hashes/idempotência. | Draft aberto; head `2ff95887741432dc42072c06db0cf4892d6df700`; base PR #39. SQL não aplicado; adapter transacional, fornecedor/PSP e testes continuam pendentes. |
 | [#49 — contratos de suporte e operações](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/49) | 10 | Rascunhos de atendimento, marketing afiliado e planos operacionais com rollback; runbook de incidentes, conciliação, privacidade e escalonamento. | Draft aberto; head `2dc625325c341a84bef79896b21a3a0dafbb7228`; `mergeable=false` após avanço da base #48. Rebase reservado à integração; plataformas externas não conectadas. |
 
 Os arquivos de teste foram adicionados como especificações executáveis, mas permanecem sem execução conforme o escopo desta etapa. A existência de contratos não muda o estado de homologação de produção.
@@ -309,7 +309,7 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 ## Retomada de execução — auditoria e preparação de schema — 24/12/2026
 
 - Reconsulta ao GitHub confirmou o estado atual do repositório legado: PR #40 (head `61acc53c4cb10ca633f7789133aae8590c8125aa`), #41 (head `2d87e1f8f93da448cf7c9e2359c593fe6d0b05ba`) e #42 (branch do checklist) continuam abertas, draft e sem merge.
-- PR #48 continua aberta/draft/mergeable, head `a81f29bfba582932d0476deda6d92b034c2724c1`; PR #49 continua aberta/draft, head `2dc625325c341a84bef79896b21a3a0dafbb7228`, com `mergeable=false` por avanço da base. A atualização/rebase da branch pertence à integração e não foi executada.
+- PR #48 continua aberta/draft/mergeable, head `2ff95887741432dc42072c06db0cf4892d6df700`; PR #49 continua aberta/draft, head `2dc625325c341a84bef79896b21a3a0dafbb7228`, com `mergeable=false` por avanço da base. A atualização/rebase da branch pertence à integração e não foi executada.
 - Consulta read-only atual confirmou cinco tabelas, 17 policies, 26 constraints de negócio/PK/UNIQUE (sem contar os NOT NULL internos), 13 índices, quatro triggers, a função `public.set_updated_at()`, grants por role e nove migrations remotas.
 - Novo artefato `supabase/SCHEMA-SNAPSHOT.sql`: DDL do schema público observado, com tabelas, constraints, índices normalizados, função, triggers, RLS, policies e grants. O artefato é um snapshot de catálogo, não migração histórica nem backup de dados; sua aplicação foi deliberadamente evitada.
 - `supabase/SCHEMA-REFERENCE.md` agora contém expressões RLS detalhadas, matriz de grants e limitações do snapshot.
@@ -409,7 +409,7 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 
 ### Proposta de persistência de reservas e pagamentos
 
-- PR #48 head atual: `a81f29bfba582932d0476deda6d92b034c2724c1`; continua draft/open.
+- PR #48 head atual: `2ff95887741432dc42072c06db0cf4892d6df700`; continua draft/open.
 - Adicionado `supabase/COMMERCE-LEDGER-PROPOSAL.sql` com DDL aditivo proposto para `commerce_reservations`, `commerce_payment_intents` e `commerce_provider_events`.
 - Chaves idempotentes têm unicidade e hash SHA-256 do pedido; eventos têm unicidade por fornecedor/ID e hash do payload, sem armazenamento de payload bruto. Constraints protegem estado, versão, valores monetários e padrões comuns de e-mail, CPF/CNPJ e cartão.
 - RLS habilitado, sem policies públicas. Privilégios padrão revogados inclusive de `service_role`, seguido de concessão mínima: SELECT/INSERT/UPDATE para reservas/intents e SELECT/INSERT para ledger append-only.
