@@ -157,3 +157,14 @@ Se houver uso inesperado, vazamento, excesso de chamadas ou comportamento fora d
 ## 7. Estado de prontidão
 
 Este checklist foi criado para orientar a ativação futura. A existência dos adaptadores e o sucesso dos testes automatizados não significam que contas reais, permissões, credenciais, quotas ou serviços externos estejam conectados e aprovados. A primeira ativação real continua pendente de validação operacional e autorização humana explícita.
+
+
+## Travel search and booking boundary
+
+- [x] Local outbound search preparation is validated and department-scoped.
+- [x] Search handoff makes no provider API request and does not claim current availability or prices.
+- [ ] Select contracted flight, lodging, car and experience providers; verify commercial terms and API permissions.
+- [ ] Implement separate read-only inventory adapters with freshness timestamps, source attribution, rate limits, cancellation and timeout behavior.
+- [ ] Add supplier-specific booking adapters only after idempotency, price revalidation, traveler consent, approval, cancellation/refund handling and audit requirements are reviewed.
+- [ ] Keep payment processing in a separate PCI-compliant provider flow; never collect raw card data in the Agent or GitHub Actions.
+- [ ] Complete privacy impact review, data minimization, retention/deletion and customer-support escalation before storing traveler details.
