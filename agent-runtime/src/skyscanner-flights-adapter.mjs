@@ -177,9 +177,21 @@ export function createSkyscannerFlightsClient({
   if (typeof apiKey !== "string" || !apiKey.trim()) throw new TypeError("SKYSCANNER_API_KEY is required.");
   if (typeof fetchImpl !== "function") throw new TypeError("A fetch implementation is required.");
 
-  async function request(url, body, signal) {
+  const searchSessions = new Map();
+
+  function rememberItineraries(searchRef, payload) {
+    const session = searchSessions.get(searchRef);
+    if (!session) return;
+    const itineraries = payload?.content?.results?.itineraries;
+    if (!itineraries || typeof itineraries !== "object" || Array.isArray(itineraries)) return;
+    for (const id of Object.keys(itineraries)) {
+      if (typeof id === "string" && id.length > 0 && id.length <= 128) session.itineraryIds.set("skyscanner-" + id, id);
+    }
+  }
+
+  async function request(url, body, signal, method = "POST") {
     const response = await fetchImpl(url, {
-      method: "POST",
+      method,
       headers: { "content-type": "application/json", "x-api-key": apiKey },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal,
@@ -240,7 +252,15 @@ export function createSkyscannerFlightsClient({
       if (typeof payload?.sessionToken !== "string" || !payload.sessionToken.trim()) {
         throw new SkyscannerApiError("Skyscanner did not return a search session token.", 502);
       }
-      return normalizeResults(payload, query, payload.sessionToken, now);
+      const searchRef = randomUUID();
+      searchSessions.set(searchRef, {
+        sessionToken: payload.sessionToken,
+        itineraryIds: new Map(),
+        currency: query.currency,
+        expiresAt: now() + SEARCH_SESSION_TTL_MS,
+      });
+      rememberItineraries(searchRef, payload);
+      return normalizeResults(payload, query, payload.sessionToken, now, searchRef);
     },
 
     async pollSearch(sessionToken, input, { signal, searchRef = null } = {}) {
@@ -248,7 +268,8 @@ export function createSkyscannerFlightsClient({
       if (!/^[A-Za-z0-9_+/=-]+$/.test(token)) throw new TypeError("sessionToken contains unsupported characters.");
       const query = validateSearch(input);
       const payload = await request(API_BASE + "/poll/" + encodeURIComponent(token), undefined, signal);
-      return normalizeResults(payload, query, token, now);
+      if (searchRef && searchSessions.has(searchRef)) rememberItineraries(searchRef, payload);
+      return normalizeResults(payload, query, token, now, searchRef);
     },
 
     async refreshItinerary(input, { signal, maxPolls = MAX_REFRESH_POLL_ATTEMPTS, pollIntervalMs = 500, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
