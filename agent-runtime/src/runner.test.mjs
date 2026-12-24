@@ -972,6 +972,26 @@ test("routes Marketing work to a specialist and injects its operating guardrails
 });
 
 
+test("routes Finance tasks to a specialist and injects financial safeguards", async () => {
+  let request;
+  const result = await runTask({
+    task: "Projetar fluxo de caixa e capital de giro",
+    requestedDepartment: "finance",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Projeção preparada.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.financeSpecialist, "cash_flow_planner");
+  assert.equal(result.financeSpecialistName, "Planejador de Fluxo de Caixa");
+  assert.match(request.system, /Especialista de Finanças: Planejador de Fluxo de Caixa/);
+  assert.match(request.system, /Não execute pagamentos, transferências/);
+  assert.match(request.system, /Não some moedas, contas, períodos/);
+});
+
 test("exposes Meta Ads Insights only after the independent external-connector approval", async () => {
   const environment = {
     VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
