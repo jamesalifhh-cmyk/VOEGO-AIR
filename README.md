@@ -1,0 +1,75 @@
+# VOEGO AIR
+
+Plataforma de inspiração e planejamento de viagens, com site estático, CMS administrativo protegido e um runtime de agente em desenvolvimento.
+
+> **Estado atual:** o site principal ainda está em modo de manutenção. O redesign VOEGO AIR 2.0, a integração CMS da prévia, o fluxo de publicação GitHub Pages e o runtime avançado do Agent estão em branches/PRs e não devem ser tratados como produção integrada.
+
+## Arquitetura
+
+- **Site público:** HTML, CSS e JavaScript estáticos, com assets em `assets/`.
+- **Hospedagem prioritária:** GitHub Pages. O workflow de publicação está sendo preparado em PR; não considere o deploy ativo até integração e validação explícita.
+- **CMS e autenticação:** Supabase. O painel fica em `admin.html`; o acesso administrativo exige `app_metadata.role = admin` e autenticação multifator TOTP no nível `aal2`.
+- **Dados públicos:** destinos, artigos e ofertas publicados são filtrados por políticas RLS. A chave publishable pode estar no navegador; nunca publique `service_role`, tokens privados ou senhas.
+- **Mapas e dados geográficos:** OpenStreetMap é a prioridade arquitetural para futuras experiências de mapas.
+- **Agent:** runtime isolado em `agent-runtime-claude/`, com integrações e especialistas em desenvolvimento por PRs. Jobs do GitHub Actions são finitos; não constituem um processo contínuo em segundo plano.
+- **Fornecedores de viagens:** o adaptador Skyscanner e os testes manuais protegidos estão em PRs. Não há validação de acesso comercial nem busca real homologada.
+
+## Estrutura principal
+
+| Caminho | Responsabilidade |
+|---|---|
+| `index.html` e páginas HTML da raiz | Site estático público |
+| `assets/` | Estilos, imagens, ícones e recursos compartilhados |
+| `admin.html` | Painel administrativo Supabase |
+| `ADMIN_SETUP.md` | Preparação segura do primeiro administrador |
+| `scripts/validate_site.py` | Verificações de HTML, SEO, acessibilidade, PWA e referências |
+| `.github/workflows/` | CI e automações do GitHub |
+| `agent-runtime-claude/` | Runtime do agente e integrações em evolução |
+| `extension/` | Extensão do projeto |
+
+## Executar localmente
+
+Requisitos: Python 3.12 ou superior para as verificações do site. O site público não exige build de frontend.
+
+~~~bash
+python -m http.server 8000
+~~~
+
+Abra `http://localhost:8000` no navegador.
+
+Para validar o site:
+
+~~~bash
+python scripts/validate_site.py
+~~~
+
+Se a branch contiver os testes de publicação GitHub Pages:
+
+~~~bash
+python scripts/test_build_pages.py
+python scripts/build_pages.py --output dist
+~~~
+
+O diretório `dist/` é um artefato de build; não publique manualmente a partir dele sem aprovação.
+
+## Segurança e privacidade
+
+- Não armazene chaves privadas em HTML, JavaScript, commits ou artefatos públicos.
+- Nunca use a chave Supabase `service_role` no navegador.
+- Preserve RLS em todas as tabelas públicas e revise políticas antes de ampliar permissões.
+- O painel administrativo exige papel administrativo no `app_metadata` e MFA TOTP/AAL2.
+- Não faça chamadas pagas de fornecedores, reservas, pagamentos, reembolsos, publicação ou merge sem a autorização correspondente.
+- Dados de newsletter são pessoais; não habilite coleta sem consentimento explícito, aviso de privacidade e controles contra abuso.
+
+## Estado das entregas
+
+As PRs de redesign, Agent, Skyscanner e publicação Pages permanecem em revisão. Uma PR draft pode ter CI aprovado sem que o código esteja integrado ou homologado. Reservas e pagamentos reais ainda não estão implementados. Consulte o checklist mestre `PROJECT-STATUS.md` na branch de acompanhamento do projeto para evidências e bloqueios atuais.
+
+## Fluxo de contribuição
+
+1. Leia o estado da branch e as PRs dependentes antes de alterar código.
+2. Trabalhe em uma branch isolada e preserve a ordem de dependências.
+3. Execute os validadores e testes relevantes.
+4. Registre evidências e limites no checklist.
+5. Abra PR draft para revisão.
+6. Não faça merge, deploy ou chamadas externas sensíveis sem autorização.
