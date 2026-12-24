@@ -257,6 +257,14 @@ test("ranks flight itineraries by cheapest price, then fewer stops, then duratio
     legIds: ["stops"],
     pricingOptions: [{ price: { amount: "1200.00" }, items: [{ deepLink: "https://www.skyscanner.net/flight/stops" }] }],
   };
+  searchPayload.content.results.itineraries.flight4 = {
+    legIds: ["fastest"],
+    pricingOptions: [{ price: { amount: "1200.00" }, items: [{ deepLink: "https://www.skyscanner.net/flight/fastest" }] }],
+  };
+  searchPayload.content.results.itineraries.flight5 = {
+    legIds: [],
+    pricingOptions: [{ price: { amount: "1200.00" }, items: [{ deepLink: "https://www.skyscanner.net/flight/missing-metrics" }] }],
+  };
   searchPayload.content.results.legs.direct = {
     originPlaceId: "p1", destinationPlaceId: "p2",
     departureDateTime: { year: 2027, month: 3, day: 10, hour: 22, minute: 15, second: 0 },
@@ -268,6 +276,12 @@ test("ranks flight itineraries by cheapest price, then fewer stops, then duratio
     departureDateTime: { year: 2027, month: 3, day: 10, hour: 22, minute: 15, second: 0 },
     arrivalDateTime: { year: 2027, month: 3, day: 11, hour: 10, minute: 5, second: 0 },
     durationInMinutes: 500, stopCount: 1, segmentIds: ["stop-segment"], marketingCarrierIds: ["c1"],
+  };
+  searchPayload.content.results.legs.fastest = {
+    originPlaceId: "p1", destinationPlaceId: "p2",
+    departureDateTime: { year: 2027, month: 3, day: 10, hour: 22, minute: 15, second: 0 },
+    arrivalDateTime: { year: 2027, month: 3, day: 11, hour: 10, minute: 5, second: 0 },
+    durationInMinutes: 600, stopCount: 0, segmentIds: ["fastest-segment"], marketingCarrierIds: ["c1"],
   };
   searchPayload.content.results.segments.direct = {
     originPlaceId: "p1", destinationPlaceId: "p2",
@@ -281,14 +295,22 @@ test("ranks flight itineraries by cheapest price, then fewer stops, then duratio
     arrivalDateTime: { year: 2027, month: 3, day: 11, hour: 10, minute: 5, second: 0 },
     durationInMinutes: 500, marketingFlightNumber: "TP86", marketingCarrierId: "c1",
   };
+  searchPayload.content.results.segments.fastest = {
+    originPlaceId: "p1", destinationPlaceId: "p2",
+    departureDateTime: { year: 2027, month: 3, day: 10, hour: 22, minute: 15, second: 0 },
+    arrivalDateTime: { year: 2027, month: 3, day: 11, hour: 10, minute: 5, second: 0 },
+    durationInMinutes: 600, marketingFlightNumber: "TP87", marketingCarrierId: "c1",
+  };
   const client = createSkyscannerFlightsClient({
     apiKey: "test-key",
     fetchImpl: async () => response(searchPayload),
   });
   const result = await client.createSearch(query);
   assert.deepEqual(result.snapshot.items.map((item) => item.id), [
+    "skyscanner-flight4",
     "skyscanner-flight2",
     "skyscanner-flight3",
+    "skyscanner-flight5",
     "skyscanner-itinerary1",
   ]);
 });
