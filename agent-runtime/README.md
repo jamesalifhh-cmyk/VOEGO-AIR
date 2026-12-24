@@ -237,3 +237,8 @@ The Finance department now has six focused specialist profiles: financial contro
 ### Operations specialist profiles
 
 The Operations department now has six focused profiles: operations manager, process analyst, automation architect, service-quality analyst, incident and continuity coordinator, and project coordinator. The runtime selects a profile from task wording, accepts an explicit identifier through `--operations-specialist`, and falls back to the operations manager for ambiguous tasks. Specialist instructions require clear process ownership, inputs, outputs, controls, exceptions and acceptance criteria. Automation proposals must account for least privilege, idempotency, retries, observability, failure handling, rollback and human approval. Profile selection does not grant permission to execute workflows, modify systems, send messages, approve expenses or delete data.
+
+
+### Customer Support specialist profiles
+
+The Customer Support department now has six focused profiles: triage analyst, booking specialist, changes and cancellations specialist, refunds and billing specialist, travel disruption specialist, and Customer Success specialist. The runtime selects a profile from the task wording, accepts an explicit identifier through `--support-specialist`, and falls back to triage when intent is ambiguous. The instructions require minimum-necessary data collection, verified policies and identity checks, clear separation of confirmed facts from pending information, and escalation of urgent safety or disruption cases. Profile selection does not authorize bookings, changes, cancellations, check-in, ticket issuance, charges, refunds, account changes or external messages.
