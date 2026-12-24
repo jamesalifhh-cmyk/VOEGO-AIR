@@ -75,16 +75,16 @@ test("enforces customer allowlist and validates bounded reporting windows before
   let calls = 0;
   const handlers = createGoogleAdsHandlers({ ...config, fetchImpl: async () => { calls += 1; return jsonResponse({}); } });
   await assert.rejects(handlers.google_ads_campaign_insights({
-    customerId: "1111111111", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 10,
+    customerId: "1111111111", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8,
   }), /not allowlisted/);
   await assert.rejects(handlers.google_ads_campaign_insights({
-    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-01' OR 1=1", limit: 10,
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-01' OR 1=1", limit: 8,
   }), /real calendar date/);
   await assert.rejects(handlers.google_ads_campaign_insights({
     customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8, afterCampaignId: "1 OR 1=1",
   }), /numeric Google Ads campaign ID cursor/);
   await assert.rejects(handlers.google_ads_campaign_insights({
-    customerId: "1234567890", dateStart: "2026-01-01", dateEnd: "2026-04-10", limit: 10,
+    customerId: "1234567890", dateStart: "2026-01-01", dateEnd: "2026-04-10", limit: 8,
   }), /90 days/);
   assert.equal(calls, 0);
 });
@@ -111,7 +111,7 @@ test("rejects invalid account metadata and provider errors without exposing deta
   const badMetadata = makeFetch({ customer: { currencyCode: "BRL", timeZone: "" } });
   const handlerA = createGoogleAdsHandlers({ ...config, fetchImpl: badMetadata.fetchImpl });
   await assert.rejects(handlerA.google_ads_campaign_insights({
-    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-02", limit: 10,
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-02", limit: 8,
   }), /valid currency and timezone/);
 
   const failed = createGoogleAdsHandlers({
@@ -121,7 +121,7 @@ test("rejects invalid account metadata and provider errors without exposing deta
       : jsonResponse({ error: { message: "private customer data" } }),
   });
   await assert.rejects(failed.google_ads_campaign_insights({
-    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-02", limit: 10,
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-02", limit: 8,
   }), /Google Ads query failed/);
 });
 
@@ -129,7 +129,7 @@ test("rejects malformed rows, missing OAuth configuration and invalid constructo
   const { fetchImpl } = makeFetch({ rows: [{ campaign: { id: "", name: "Campaign" }, metrics: {} }] });
   const handlers = createGoogleAdsHandlers({ ...config, fetchImpl });
   await assert.rejects(handlers.google_ads_campaign_insights({
-    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-02", limit: 10,
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-02", limit: 8,
   }), /invalid campaign row/);
   assert.equal(createGoogleAdsHandlersFromEnvironment({}), undefined);
   assert.throws(() => createGoogleAdsHandlers({ ...config, allowedCustomerIds: ["123"] }), /ten-digit/);
@@ -149,7 +149,7 @@ test("propagates caller cancellation to OAuth and Google Ads requests", async ()
     },
   });
   await assert.rejects(handlers.google_ads_campaign_insights({
-    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-02", limit: 10,
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-02", limit: 8,
   }, { signal: controller.signal }), /Google Ads cancelled/);
   assert.equal(signal.aborted, true);
 });
@@ -160,7 +160,7 @@ test("rejects unsuccessful OAuth responses without exposing provider details", a
     fetchImpl: async () => ({ ok: false, text: async () => JSON.stringify({ error: "private token failure" }) }),
   });
   await assert.rejects(handlers.google_ads_campaign_insights({
-    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-02", limit: 10,
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-02", limit: 8,
   }), /Google OAuth returned an unsuccessful response/);
 });
 
