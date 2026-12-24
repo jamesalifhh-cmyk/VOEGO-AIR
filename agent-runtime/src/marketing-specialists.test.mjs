@@ -181,3 +181,10 @@ test("creative producer and copywriter instructions define complete reviewable d
   assert.match(copywriter, /variações originais/);
   assert.match(copywriter, /não invente depoimentos/);
 });
+
+
+test("optimizer instructions require explicit sample and efficiency thresholds", () => {
+  const instruction = getMarketingSpecialistInstruction("optimizer");
+  assert.match(instruction, /CPA-alvo e ROAS-alvo explicitamente configurados/);
+  assert.match(instruction, /Nunca pause, ative ou altere orçamento automaticamente/);
+});
