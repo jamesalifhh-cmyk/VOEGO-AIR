@@ -363,3 +363,12 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - O workflow Claude exige disparo manual em `main`, pedido do smoke test e aprovação paga separados, checkout explícito de `main`, timeout e segredo somente na etapa final. Não houve chamada paga.
 - `scripts/validate_workflows.py` foi adicionado ao workflow de qualidade, com regras estáticas para hashes de actions, checkout sem credenciais persistentes e gates de smoke test. Ainda não executado; CI do PR não retornou runs no momento da consulta.
 - PR #6 continua draft; nenhum merge, deploy, alteração do projeto Supabase ou configuração Auth foi realizado.
+
+
+### Resultado do CI isolado da PR #6 oficial — 24/12/2026
+
+- PR #6 do repositório Pages executou no head `94dae8724c24b1eec0fb08f8d215a05343da9b30`.
+- Run #51652353157 — Site quality checks: sucesso. Incluiu `validate_site.py` e o novo `validate_workflows.py`.
+- Run #51652353154 — Extension quality and package: sucesso.
+- Run #51652353164 — Claude API validation: sucesso nos testes unitários do cliente Claude; job de smoke test real ficou `skipped`. Nenhuma credencial Anthropic foi usada.
+- PR #6 permanece draft/open/mergeable. Esses checks cobrem a branch de segurança do site oficial, não integração Supabase nem homologação ponta a ponta.
