@@ -132,6 +132,7 @@ export async function runTask({
         ...(skyscannerClient ? {
           skyscanner_autosuggest_places: (input, context) => skyscannerClient.suggestPlaces(input, { signal: context.signal }),
           skyscanner_flights_search: (input, context) => skyscannerClient.searchUntilComplete(input, { signal: context.signal }),
+          skyscanner_refresh_flight_price: (input, context) => skyscannerClient.refreshItineraryPrice(input, { signal: context.signal }),
         } : {}),
       };
     }
