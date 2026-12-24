@@ -164,6 +164,13 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - PR #25 foi reforçada para que o job de publicação só execute em `refs/heads/main`, inclusive em dispatch manual; teste automatizado e documentação foram atualizados. Workflow #51509273674 passou; PR permanece draft, aberta e não mesclada.
 - Nenhuma senha, configuração de autenticação, segredo, publicação ou merge foi alterado/executado.
 
+## Documentação de arquitetura e onboarding — 24/12/2026
+
+- PR #41 adiciona `README.md` na raiz com arquitetura atual, estrutura, comandos locais, limites de segurança e distinção entre branches de desenvolvimento e produção.
+- PR #41 está aberta, draft e ainda aguarda CI #51509388018; não mesclada.
+- PRs #25, #40 e #41 permanecem draft e não mescladas. PR #25 e #40 estão mergeable; CI #51509273674 e #51509190917 passaram, respectivamente.
+- Nenhuma dessas mudanças foi publicada em produção.
+
 ## Critério de progresso
 
 Não publicar percentual global baseado apenas em arquivos criados ou testes isolados. Atualizar cada fase conforme merge, validação integrada, acesso real aos fornecedores e homologação operacional forem comprovados.
