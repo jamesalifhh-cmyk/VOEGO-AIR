@@ -41,6 +41,14 @@ Este documento define como incorporar a prévia aprovada ao site principal sem p
 5. Aguardar CI e revisão humana.
 6. Não fazer merge, ativar Pages, publicar ou alterar produção sem autorização explícita.
 
+## CMS Supabase na prévia
+
+- A prévia consulta somente `destinations` com `status = published`, ordena os destaques e limita o retorno a cinco itens.
+- A consulta usa a chave publishable pública e depende das políticas RLS do projeto; nenhuma chave `service_role` é enviada ao navegador.
+- O catálogo dinâmico é renderizado com `textContent` e elementos DOM; imagens precisam usar HTTPS.
+- Se a API, a conexão ou a consulta falhar, os cinco cards estáticos de demonstração permanecem como fallback.
+- A prévia não grava dados, não acessa assinantes da newsletter, não lê configurações privadas e não afirma preço ou disponibilidade.
+
 ## Fora do escopo desta prévia
 
 - Integração de inventário, tarifas, reservas, pagamento ou disponibilidade ao vivo.
