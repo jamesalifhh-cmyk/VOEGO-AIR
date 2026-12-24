@@ -161,6 +161,7 @@ export async function runTask({
   return {
     status: response.status || "completed", department: routing.department,
     routingConfidence: routing.confidence,
+    specialistId: specialist.id,
     [specialistResultKey]: specialist.id,
     [`${specialistResultKey}Name`]: specialist.name,
     model: response.model, usage: response.usage,
