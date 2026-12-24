@@ -121,3 +121,40 @@ test("redacts common personal data and credentials before forwarding review cont
   assert.doesNotMatch(reviewerPayload, /cliente@example\.com|123\.456\.789-09|4111 1111 1111 1111|ghp_abcdefghijklmnopqrstuvwxyz123456|sk-abcdefghijklmnopqrstuvwxyz123456/);
   assert.match(result.text, /cliente@example\.com/);
 });
+
+
+test("redacts JWT, Google, Slack, payment and PEM credentials before forwarding review context", async () => {
+  let reviewerPayload = "";
+  const jwt = ["eyJhbGciOiJIUzI1NiJ9", "eyJzdWIiOiJ1c2VyIn0", "signaturePayload123"].join(".");
+  const googleKey = ["AIza", "0123456789abcdefghijklmnopqrstuv"].join("");
+  const slackToken = ["xoxb", "1234567890", "abcdefghijklmnop"].join("-");
+  const stripeKey = ["sk", "live", "1234567890abcdefghijklmnop"].join("_");
+  const awsKey = ["AS", "IA", "1234567890ABCDEF"].join("");
+  const privateKey = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSj\n-----END PRIVATE KEY-----";
+  const sensitiveText = [
+    "JWT " + jwt,
+    "Google " + googleKey,
+    "Slack " + slackToken,
+    "Stripe " + stripeKey,
+    "PEM " + privateKey,
+    "AWS " + awsKey,
+  ].join(" ");
+  const client = createCollaborativeModelClient({
+    enabled: true,
+    primaryClient: { createMessage: async () => ({ ...primaryResponse, text: sensitiveText }) },
+    reviewerClient: { createMessage: async (request) => {
+      reviewerPayload = request.messages[0].content;
+      return { text: "Revisão concluída." };
+    } },
+  });
+  await client.createMessage({ messages: [{ role: "user", content: sensitiveText }] });
+  assert.match(reviewerPayload, /\[REDACTED_JWT\]/);
+  assert.match(reviewerPayload, /\[REDACTED_GOOGLE_API_KEY\]/);
+  assert.match(reviewerPayload, /\[REDACTED_SLACK_TOKEN\]/);
+  assert.match(reviewerPayload, /\[REDACTED_PAYMENT_SECRET\]/);
+  assert.match(reviewerPayload, /\[REDACTED_PRIVATE_KEY\]/);
+  assert.match(reviewerPayload, /\[REDACTED_AWS_KEY\]/);
+  for (const secret of [jwt, googleKey, slackToken, stripeKey, privateKey, awsKey]) {
+    assert.equal(reviewerPayload.includes(secret), false);
+  }
+});
