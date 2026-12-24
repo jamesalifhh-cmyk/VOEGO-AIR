@@ -125,6 +125,19 @@ test("rejects invalid account metadata and provider errors without exposing deta
   }), /Google Ads query failed/);
 });
 
+test("rejects negative and malformed Google Ads metrics instead of silently treating them as missing", async () => {
+  const { fetchImpl } = makeFetch({
+    rows: [{
+      campaign: { id: "77", name: "VOEGO Search" },
+      metrics: { impressions: "100", clicks: "-1", costMicros: "1000000" },
+    }],
+  });
+  const handlers = createGoogleAdsHandlers({ ...config, fetchImpl });
+  await assert.rejects(handlers.google_ads_campaign_insights({
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8,
+  }), /invalid numeric metric/);
+});
+
 test("rejects malformed rows, missing OAuth configuration and invalid constructor settings", async () => {
   const { fetchImpl } = makeFetch({ rows: [{ campaign: { id: "", name: "Campaign" }, metrics: {} }] });
   const handlers = createGoogleAdsHandlers({ ...config, fetchImpl });
