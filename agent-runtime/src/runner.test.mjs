@@ -1596,6 +1596,7 @@ test("Skyscanner readiness status never calls the provider or exposes credential
   for (const environment of [
     { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
     { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
+    { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true", SKYSCANNER_API_KEY: "test-only-skyscanner-key" },
   ]) {
     let request;
     const result = await runTask({
@@ -1622,6 +1623,14 @@ test("Skyscanner readiness status never calls the provider or exposes credential
   }
   assert.equal(states[0].status, "connector_approval_required");
   assert.equal(states[1].status, "credential_required");
+  assert.equal(states[2].status, "ready_for_operator_test");
+  assert.equal(states[2].credentialConfigured, true);
+  assert.equal(states[2].connectorApprovalEnabled, true);
+  assert.equal(states[2].providerAccessVerified, false);
+  assert.equal(states[2].liveSearchExecuted, false);
+  assert.equal(states[2].bookingEnabled, false);
+  assert.equal(states[2].paymentEnabled, false);
+  assert.doesNotMatch(JSON.stringify(states[2]), /test-only-skyscanner-key/);
   assert.equal(states[0].providerAccessVerified, false);
   assert.equal(states[0].liveSearchExecuted, false);
   assert.equal(states[0].bookingEnabled, false);
