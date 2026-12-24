@@ -56,6 +56,12 @@ jobs:
             archive = workflow.fetch("jobs").fetch("execute").fetch("steps").find { |step| step["name"] == "Archive privacy-safe execution journal" }
             abort "Execution journal artifact must retain only 90 days" unless archive && archive.fetch("with").fetch("retention-days").to_s == "90"
             abort "Execution journal artifact path must be scoped to the Agent runtime" unless archive.fetch("with").fetch("path") == "agent-runtime/.agent-history/*.jsonl"
+            google_secret_names = ["VOEGO_GOOGLE_ADS_CLIENT_ID", "VOEGO_GOOGLE_ADS_CLIENT_SECRET", "VOEGO_GOOGLE_ADS_REFRESH_TOKEN", "VOEGO_GOOGLE_ADS_API_VERSION", "VOEGO_GOOGLE_ADS_CUSTOMER_IDS_JSON", "VOEGO_GOOGLE_ADS_LOGIN_CUSTOMER_ID"]
+            google_secret_names.each do |name|
+              mapping = execute.fetch("env").fetch(name)
+              abort "#{name} must be injected only after connector approval" unless mapping.include?("inputs.approve_external_connectors") && mapping.include?("secrets.#{name}")
+            end
+            abort "Google Ads secrets must not be exposed at job scope" if google_secret_names.any? { |name| workflow.fetch("jobs").fetch("execute").fetch("env", {}).key?(name) }
           '
 
       - name: Validate GitHub write adapter safety boundaries
