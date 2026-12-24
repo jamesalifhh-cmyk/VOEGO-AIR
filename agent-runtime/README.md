@@ -182,3 +182,16 @@ The manual GitHub Actions workflow enables this journal for that approved run an
 ### Google Ads reporting
 
 A read-only Google Ads campaign reporting adapter is implemented and disabled unless the external-connector approval is enabled and the operator supplies a server-side OAuth refresh credential, pinned API version and explicit customer allowlist. It refreshes a short-lived OAuth token for each query, fetches currency/timezone and bounded campaign metrics, and normalizes results through the shared campaign snapshot contract. It does not mutate campaigns or budgets. See [CONNECTORS.md](./CONNECTORS.md) for the required Google Cloud project access level, OAuth scope and configuration.
+
+### Inspecting interrupted runs
+
+Each approved manual Agent run writes privacy-minimized \`started\` and \`finished\` events to a per-execution JSONL file. The GitHub Actions workflow archives those files as an artifact with 90-day retention. The journal excludes task text, model output, tool arguments, raw errors and credentials.
+
+After downloading and extracting an execution-history artifact into \`agent-runtime/.agent-history/\`, inspect one file locally with:
+
+\`\`\`
+cd agent-runtime
+node src/runner.mjs --inspect-history 123456789.1.jsonl
+\`\`\`
+
+Replace the filename with the exact JSONL filename from the artifact. The report identifies executions with a start event but no finish event and marks them for human review before a manual rerun. It never automatically replays tasks, calls an AI provider or performs external actions. A finished event is treated as terminal even if the process ended with an error or cancellation.
