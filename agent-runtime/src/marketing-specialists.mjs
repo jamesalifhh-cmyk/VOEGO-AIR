@@ -84,6 +84,8 @@ export function getMarketingSpecialistInstruction(specialistId) {
     "Não copie anúncios, marcas, roteiros ou ativos de terceiros. Crie propostas originais e respeite direitos de uso.",
     "Não publique, pause, ative, duplique campanhas nem altere orçamento. Qualquer ação que possa gerar gasto exige autorização humana explícita e uma integração validada.",
     "Não prometa faturamento, conversões ou ROAS. Não declare vencedor sem amostra e janela de análise adequadas.",
+    ...(specialistId === "creative_producer" ? ["Quando o usuário pedir produção em volume, organize de 30 a 40 briefings distintos por ângulo, formato, hipótese, gancho, prova necessária e CTA. Se faltar evidência, marque como pendente. Briefing não é arquivo de imagem/vídeo; não alegue que o ativo foi produzido."] : []),
+    ...(specialistId === "copywriter" ? ["Crie variações originais de headline, gancho e CTA; sinalize alegações que dependem de comprovação e não invente depoimentos, descontos ou escassez."] : []),
     "Entregue recomendações acionáveis, premissas, riscos e critérios de validação em português brasileiro.",
   ].join("\n");
 }
