@@ -80,3 +80,19 @@ test("requires bounded non-empty inputs and valid date ranges", () => {
   assert.throws(() => buildRevenueReconciliation({ periodStart: "2026-12-01", periodEnd: "2026-12-07", orders, platformScopes: [] }), /between 1 and 12/);
   assert.throws(() => buildRevenueReconciliation({ periodStart: "2026-12-01", periodEnd: "2026-12-07", orders, platformScopes: [{ ...platforms[0], spend: "300" }] }), /non-negative amount/);
 });
+
+test("rejects impossible calendar dates and flags refunds above period gross sales", () => {
+  assert.throws(() => buildRevenueReconciliation({
+    periodStart: "2026-02-30", periodEnd: "2026-03-07", orders, platformScopes: platforms,
+  }), /real calendar date/);
+  const result = buildRevenueReconciliation({
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-07",
+    orders: [{ ...orders[0], grossRevenue: 100, refunds: 150 }],
+    platformScopes: [platforms[0]],
+  });
+  const brl = result.currencies.find((item) => item.currency === "BRL");
+  assert.equal(brl.dataQuality, "review_required");
+  assert.equal(result.profitabilityAvailable, false);
+  assert.equal(result.contributionAvailable, true);
+});
