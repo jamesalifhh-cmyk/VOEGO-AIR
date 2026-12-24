@@ -39,7 +39,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Runtime completo integrado e executável no ambiente oficial.
 - [ ] Planejamento, roteamento, ferramentas, memória operacional e execução multi-etapas homologados.
 - [x] Cliente Anthropic nativo integrado na branch principal por PR #21.
-- [~] Adaptador OpenAI Responses e revisão cruzada Claude/OpenAI preparados em PRs #23/#24; hardening de privacidade, consentimento, SHA imutável e checkout sem credenciais concluído. Heads atuais #23 (`d99a21c5f01785af53b5a9453539483e49e5a037`) e #24 (`390b94d0fa63778e4b03f1622f04ba579d6fb47a`); CI anterior não cobre esses heads. Homologação multiprovedor e integração continuam reservadas.
+- [~] Adaptador OpenAI Responses e revisão cruzada Claude/OpenAI preparados em PRs #23/#24; hardening de privacidade, consentimento, SHA imutável e checkout sem credenciais concluído. Heads atuais #23 (`d99a21c5f01785af53b5a9453539483e49e5a037`) e #24 (`5e392a845507a3631d03f257b543eb9abccfce6b`); CI anterior não cobre esses heads. Homologação multiprovedor e integração continuam reservadas.
 
 **Estado:** preparação técnica ampla concluída em branches: runtime GitHub-first, oito departamentos, loop de ferramentas, planejamento multiárea, orçamento, auditoria, adaptador de escrita isolado, workflows manual/recorrente e hardening de permissões. PRs #9/#33/#36/#39 e #23/#24 seguem draft/empilhadas; integração no produto oficial e homologação multiprovedor ficam para a etapa reservada.
 
@@ -321,8 +321,8 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 
 ## Atualização de hardening dos contratos — 24/12/2026
 
-- PR #48 foi ampliada no head `a95368a563405409f4f58cfbb8e91336d863a4f4`: validações auxiliares rejeitam padrões comuns de e-mail, CPF/CNPJ e cartões em referências, localizadores, descrições, chaves de idempotência, IDs de eventos e códigos selecionados. Novos casos de regressão foram especificados no arquivo de teste; não foram executados.
-- PR #49 foi ampliada no head `0c8904bd6f7dfe00c6c52b126210347a4af39902`: os rascunhos de marketing e planos operacionais também rejeitam padrões comuns de dados pessoais/pagamento em campos textuais. O README e os contratos documentam que essa filtragem não é DLP completa.
+- PR #48 foi ampliada: validações auxiliares em contratos e DDL rejeitam padrões de e-mail, CPF/CNPJ, cartões, Bearer, JWT, Google, Slack, Stripe, GitHub, AWS AKIA/ASIA, PEM e atribuições genéricas de segredo em referências, localizadores, descrições, chaves de idempotência, IDs de eventos e códigos selecionados. A função SQL compartilhada tem `search_path` vazio e EXECUTE apenas para `service_role`. Os casos de regressão e invariantes SQL foram especificados, sem execução.
+- PR #49 foi ampliada no head `0c8904bd6f7dfe00c6c52b126210347a4af39902`: suporte, marketing e planos operacionais rejeitam padrões comuns de e-mail, CPF/CNPJ, cartão, Bearer, JWT, Google, Slack, Stripe, GitHub, AWS, PEM e atribuições genéricas de segredo em campos selecionados. README e contratos documentam que essa filtragem não é DLP completa.
 - PR #48 permanece aberta, draft e mergeable, empilhada sobre PR #39. PR #49 permanece aberta, draft e não mergeable porque sua base é a PR #48 que avançou; não fazer rebase nesta etapa reservada à integração.
 - Não foram executados testes unitários/finais, chamadas de fornecedores, alterações de produção, merges, deploys nem operações financeiras.
 
@@ -337,7 +337,7 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 
 ## Hardening de privacidade da revisão cruzada — 24/12/2026
 
-- PR #24 (`feat/claude-openai-review`) recebeu uma camada de mascaramento antes do envio ao segundo provedor: padrões conhecidos de Bearer tokens, chaves `sk-`, tokens GitHub, access keys AWS, e-mails, CPF, CNPJ e números de cartão são substituídos por marcadores.
+- PR #24 (`feat/claude-openai-review`) recebeu uma camada de mascaramento antes do envio ao segundo provedor: Bearer, JWT, chaves `sk-`, Google API keys, Slack/Stripe/GitHub tokens, AWS AKIA/ASIA, blocos PEM, e-mails, CPF/CNPJ, cartões e atribuições genéricas de segredo são substituídos por marcadores.
 - O mascaramento é aplicado somente à cópia enviada ao revisor; a resposta principal ao operador permanece inalterada. O revisor continua sem ferramentas, payloads de ferramentas ou segredos de execução.
 - O opt-in `enable_model_review` agora informa claramente que contexto e resposta candidata são encaminhados ao segundo provedor e que haverá uma segunda chamada paga. A aprovação paga principal continua obrigatória e independente.
 - README e `OPERATIONS-READINESS.md` documentam as categorias mascaradas e as limitações: a filtragem por padrões não é DLP completa e pode não identificar nomes, telefones, endereços, documentos atípicos ou dados sensíveis indiretos.
@@ -351,14 +351,14 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - A validação estática em `.github/workflows/agent-validation.yml` agora verifica os dois gates e exige permissões de workflow exclusivamente `read` para `contents`, `issues` e `pull-requests`.
 - O README do runtime documenta a fronteira: ferramentas do GitHub são somente leitura neste workflow; o cliente de escrita preparado não está conectado ao fluxo manual.
 - PR #23 head atual: `6ba2bedb64aec91655dcb0ab32ea03416eef99d7`, draft/open/mergeable.
-- PR #24 head atual: `806f050cbd7b8be607c095dc744672fe12628474`, draft/open; ficou não-mergeable após a atualização da branch-base #23. O rebase permanece reservado à fase de integração.
+- PR #24 head atual: `5e392a845507a3631d03f257b543eb9abccfce6b`, draft/open; ficou não-mergeable após a atualização da branch-base #23. O rebase permanece reservado à fase de integração.
 - Nenhum teste foi executado após a alteração. Os workflows históricos #729 (PR #23) e #638 (PR #24) cobrem heads anteriores e não são evidência de validação dos heads atuais.
 
 
 ## Supply chain e least privilege dos workflows — 24/12/2026
 
 - PR #23 head atual: `d99a21c5f01785af53b5a9453539483e49e5a037`, draft/open/mergeable.
-- PR #24 head atual: `390b94d0fa63778e4b03f1622f04ba579d6fb47a`, draft/open/não mergeable enquanto a base #23 avança; atualização de base reservada à integração.
+- PR #24 head atual: `5e392a845507a3631d03f257b543eb9abccfce6b`, draft/open/não mergeable enquanto a base #23 avança; atualização de base reservada à integração.
 - Actions externas nos quatro workflows do runtime/site/extensão foram fixadas em commits oficiais: checkout v5.0.0 `08c6903cd8c0fde910a37f88322edcfb5dd907a8`, setup-node v5.0.0 `a0853c24544627f65ddf259abe73b1d18a591444`, upload-artifact v4.6.2 `ea165f8d65b6e75b540449e92b4886f43607fa02`, checkout v4.2.2 `11bd71901bbe5b1630ceea73d27597364c9af683`, setup-python v5.6.0 `a26af69be951a213d495a4c3e4e4022e16d87065`.
 - O workflow `agent-validation.yml` passou a conter uma verificação estática para exigir SHA de 40 caracteres em todas as Actions externas e evitar retorno acidental a tags móveis.
 - `GITHUB_TOKEN` passou a ser disponibilizado somente com aprovação simultânea de chamada paga e de conectores externos. Permissões do workflow continuam estritamente read-only para `contents`, `issues` e `pull-requests`; o cliente de escrita continua fora do workflow manual.
@@ -403,7 +403,7 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 
 - Branch foundation PR #9: head `8e930ff20ae3780fcac4a21d4aa5b18a7465d6aa`. Checkout manual normalizado com `ref: main`, uma única entrada `persist-credentials: false`; token GitHub read-only exige aprovações paga e do conector. CI estático passou a verificar SHA imutável e isolamento do checkout.
 - Branch PR #39: head `a50dfc4a38edf7ed365ee145f0ebc20cddfc622c`. Além dos gates independentes para revisão recorrente, corrigido o mapeamento da autorização para a variável plural `VOEGO_AGENT_ALLOW_PAID_CALLS`, exatamente a variável lida pelo runner. Validador impede SHA móvel e duplicação/ausência de `persist-credentials: false`.
-- Branch PR #23 (head `d99a21c5f01785af53b5a9453539483e49e5a037`) e #24 (head `390b94d0fa63778e4b03f1622f04ba579d6fb47a`): todos os checkouts agora desativam persistência de credenciais; CI estático verifica hashes e credenciais.
+- Branch PR #23 (head `d99a21c5f01785af53b5a9453539483e49e5a037`) e #24 (head `5e392a845507a3631d03f257b543eb9abccfce6b`): todos os checkouts agora desativam persistência de credenciais; CI estático verifica hashes e credenciais.
 - Branch PR #31 (head `b218ac743c559ffe121ab495cf9cdc6fca62bcf5e`) e #32 (head `dee25f4ca572f2b90bff8d9cf23f57a2c1d666a4`): mesma normalização de checkout e verificação estática; o workflow live continua em `main`, com duas aprovações e a chave Skyscanner somente no passo autorizado.
 - Nenhum teste foi executado após essas alterações, conforme a reserva dos testes finais. As PRs seguem draft. Divergências `mergeable=false` em #24, #31, #32 e #39 decorrem de bases empilhadas que avançaram; rebase permanece para a integração.
 
@@ -460,7 +460,7 @@ A varredura estrutural após as correções conferiu as branches atuais, sem dis
 - PR #24 head atual: `5e392a845507a3631d03f257b543eb9abccfce6b`. A PR permanece draft e empilhada sobre #23.
 - A cópia enviada ao revisor secundário passa a remover padrões comuns de JWT, Google API keys, Slack tokens, Stripe secret/restricted keys, AWS access-key IDs AKIA/ASIA e blocos PEM de chave privada, além das categorias anteriormente cobertas.
 - Novos casos de regressão foram adicionados e incluídos em `npm run check`. A suíte não foi executada nesta etapa.
-- A sanitização é defesa por padrões, não DLP completa; conteúdo confidencial/sensível continua fora do escopo recomendado da revisão cruzada.
+- A sanitização é defesa por padrões, não DLP completa; conteúdo confidencial/sensível continua fora do escopo recomendado da revisão cruzada. As mesmas classes de credenciais são filtradas nos contratos draft-only e na proposta SQL comercial.
 - Nenhuma chamada paga ou envio real a provedor ocorreu.
 
 
