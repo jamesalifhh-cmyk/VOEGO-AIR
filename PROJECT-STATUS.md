@@ -351,3 +351,15 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - O workflow `agent-validation.yml` passou a conter uma verificação estática para exigir SHA de 40 caracteres em todas as Actions externas e evitar retorno acidental a tags móveis.
 - `GITHUB_TOKEN` passou a ser disponibilizado somente com aprovação simultânea de chamada paga e de conectores externos. Permissões do workflow continuam estritamente read-only para `contents`, `issues` e `pull-requests`; o cliente de escrita continua fora do workflow manual.
 - As alterações atuais em #23/#24 não foram executadas em CI por solicitação de reservar testes finais; os workflows históricos citados nos PRs cobrem commits anteriores e não atestam esses heads.
+
+
+## Correções de segurança e recuperação no repositório oficial Pages — 24/12/2026
+
+- O repositório `VOEGO-air/voegoair.github.io` recebeu a PR #6 (`security/pin-actions-and-gate-live-smoke`), draft/open, sem merge. Head `94dae8724c24b1eec0fb08f8d215a05343da9b30`.
+- O fluxo de recuperação de senha em `admin.html` foi corrigido para usar `https://voego-air.github.io/admin.html`, eliminando o antigo destino Vercel. A mudança está somente na PR; a branch principal não foi alterada.
+- `ADMIN_SETUP.md` agora distingue o Site URL (`https://voego-air.github.io/`) da entrada exata da Redirect URL (`https://voego-air.github.io/admin.html`), documenta MFA TOTP/AAL2 e mantém explícito que a allowlist real ainda deve ser confirmada no Supabase Dashboard.
+- O README do repositório oficial foi corrigido para descrever o site, CMS, painel, PWA, extensão, runtime Claude e o fato de que configurações específicas de Netlify/Vercel não são automaticamente aplicadas pelo GitHub Pages.
+- As Actions externas no site oficial foram fixadas em SHAs imutáveis; todos os checkouts foram configurados com `persist-credentials: false`.
+- O workflow Claude exige disparo manual em `main`, pedido do smoke test e aprovação paga separados, checkout explícito de `main`, timeout e segredo somente na etapa final. Não houve chamada paga.
+- `scripts/validate_workflows.py` foi adicionado ao workflow de qualidade, com regras estáticas para hashes de actions, checkout sem credenciais persistentes e gates de smoke test. Ainda não executado; CI do PR não retornou runs no momento da consulta.
+- PR #6 continua draft; nenhum merge, deploy, alteração do projeto Supabase ou configuração Auth foi realizado.
