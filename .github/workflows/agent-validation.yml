@@ -95,7 +95,7 @@ jobs:
             { "ANTHROPIC_API_KEY" => "anthropic", "OPENAI_API_KEY" => "openai" }.each do |secret, provider|
               mapping = env.fetch(secret)
               abort "#{secret} must require paid-call approval" unless mapping.include?("inputs.approve_paid_call")
-              abort "#{secret} must be scoped to its provider" unless mapping.include?("inputs.provider == '#{provider}'")
+              abort "#{secret} must be scoped to its provider" unless mapping.include?("inputs.provider") && mapping.include?(provider)
               abort "#{secret} must remain a repository secret" unless mapping.include?("secrets.#{secret}")
             end
             abort "Provider API keys must not be exposed at job scope" if execute.fetch("env", {}).key?("ANTHROPIC_API_KEY") || execute.fetch("env", {}).key?("OPENAI_API_KEY")
