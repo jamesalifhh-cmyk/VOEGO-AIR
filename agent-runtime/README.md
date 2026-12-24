@@ -323,3 +323,16 @@ This feature only returns a proposed department/specialist sequence. It does not
 ### Preparação de pesquisa de viagens
 
 O Agent de Viagens dispõe da ferramenta local `travel_prepare_search` para montar links de pesquisa de passagens, hospedagem, experiências e aluguel de veículos. Ela valida datas e ocupação, não realiza chamadas a fornecedores e não depende da aprovação de conectores externos. O link abre uma pesquisa no Google Travel/Search; preço e disponibilidade permanecem não verificados. A ferramenta não cria reservas nem processa pagamentos. A integração direta com inventário de fornecedores continua separada e depende de contratos, credenciais próprias, validação jurídica/privacidade e aprovação humana. Consulte [CONNECTORS.md](./CONNECTORS.md).
+
+## Revisão cruzada entre modelos (experimental)
+
+Uma tarefa unitária pode habilitar uma revisão independente entre Anthropic e OpenAI por meio de `VOEGO_AGENT_ENABLE_MODEL_REVIEW=true` e `VOEGO_AGENT_REVIEW_PROVIDER=anthropic|openai`. O provedor revisor deve ser diferente do principal. A execução exige a aprovação paga normal e a aprovação adicional explícita no workflow manual; ambas são desativadas por padrão.
+
+A revisão é consultiva e limitada a uma chamada por resposta final do modelo principal. O revisor não recebe ferramentas, resultados de ferramentas, credenciais ou identificadores de execução. Recebe somente o texto das mensagens do usuário e a resposta textual candidata, com limites de tamanho. Chamadas do principal que solicitam ferramentas não são revisadas. Se a revisão falhar, a resposta principal é preservada e a falha é indicada sem expor detalhes internos.
+
+O modo multiárea permanece bloqueado quando a revisão cruzada está habilitada nesta versão, para não ultrapassar o orçamento global de chamadas. Nenhuma revisão cruzada é executada em testes automatizados: os testes usam clientes simulados. A revisão adiciona uma chamada paga ao provedor secundário e só deve ser habilitada conscientemente.
+
+
+### Privacidade da revisão cruzada
+
+Antes de encaminhar qualquer conteúdo ao modelo revisor, o módulo remove padrões comuns de credenciais (Bearer, chaves `sk-`, GitHub tokens e access keys AWS), e-mails, CPF, CNPJ e números de cartão. A sanitização é aplicada ao texto do usuário e à resposta candidata enviada somente ao revisor; a resposta principal apresentada ao operador não é alterada. Isso é uma camada auxiliar por padrões, não DLP completa: nomes, telefones, endereços, documentos não padronizados e dados sensíveis indiretos podem permanecer. O opt-in da revisão no workflow deixa explícito que o contexto e a resposta serão enviados ao segundo provedor, e continua exigindo também a aprovação normal de chamada paga. Não habilitar a revisão para conteúdo confidencial ou sensível sem avaliação e autorização apropriadas.

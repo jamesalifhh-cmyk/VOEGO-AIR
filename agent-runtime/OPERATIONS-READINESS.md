@@ -122,7 +122,8 @@ Este documento define as verificações necessárias antes de habilitar conector
 Antes de um operador disparar o workflow manual:
 
 - [ ] Confirmar que a execução é realmente necessária e que o escopo da tarefa está claro.
-- [ ] Se a tarefa exige o modelo pago, aprovar explicitamente a chamada paga; sem essa aprovação, nenhuma tarefa é enviada à Anthropic.
+- [ ] Se a tarefa exige o modelo pago, aprovar explicitamente a chamada paga; sem essa aprovação, nenhuma tarefa é enviada ao provedor principal.
+- [ ] Se a revisão cruzada for habilitada, aprovar conscientemente o envio do contexto do usuário e da resposta candidata ao provedor secundário, ciente de que a redação automática cobre apenas padrões comuns de credenciais, e-mail, CPF/CNPJ e cartão; não é DLP completa.
 - [ ] Se a tarefa exige conectores externos, aprovar separadamente o uso desses conectores.
 - [ ] Não marcar aprovação de conectores apenas porque a chamada ao modelo foi aprovada.
 - [ ] Verificar que somente os segredos estritamente necessários serão injetados na etapa de execução.
@@ -168,3 +169,8 @@ Este checklist foi criado para orientar a ativação futura. A existência dos a
 - [ ] Add supplier-specific booking adapters only after idempotency, price revalidation, traveler consent, approval, cancellation/refund handling and audit requirements are reviewed.
 - [ ] Keep payment processing in a separate PCI-compliant provider flow; never collect raw card data in the Agent or GitHub Actions.
 - [ ] Complete privacy impact review, data minimization, retention/deletion and customer-support escalation before storing traveler details.
+
+
+## Revisão cruzada entre modelos — fronteira de privacidade
+
+A revisão cruzada é desligada por padrão e possui duas autorizações independentes no workflow: chamada paga normal e opt-in específico para encaminhamento ao segundo provedor. Antes do envio, o runtime mascara padrões comuns de credenciais Bearer, chaves de API conhecidas, tokens GitHub, access keys AWS, e-mail, CPF, CNPJ e números de cartão no texto do usuário e na resposta candidata. A sanitização não identifica com segurança todos os dados pessoais ou confidenciais; não substitui DLP, avaliação de impacto ou revisão humana. O revisor não recebe ferramentas nem resultados de ferramentas. Não habilitar revisão cruzada em tarefas com conteúdo confidencial, sigilo profissional ou dados sensíveis sem a autorização e avaliação cabíveis.

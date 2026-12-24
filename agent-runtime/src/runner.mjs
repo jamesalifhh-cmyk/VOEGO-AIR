@@ -1,4 +1,5 @@
 import { createModelClient } from "./model-provider.mjs";
+import { createCollaborativeModelClient } from "./model-collaboration.mjs";
 import { getDepartmentGitHubTools, getDepartmentInstruction, routeDepartment } from "./departments.mjs";
 import { runAgentLoop } from "./agent-loop.mjs";
 import { createGitHubReadClient } from "./github.mjs";
@@ -31,7 +32,7 @@ const SYSTEM_PROMPT = [
 
 export async function runTask({
   task, requestedDepartment, marketingSpecialist, financeSpecialist, operationsSpecialist, supportSpecialist, travelSpecialist, legalSpecialist, researchSpecialist, engineeringSpecialist, allowPaidCall = false, client, toolRegistry,
-  connectorHandlers, supabaseTables, environment = process.env, connectorOptions, signal,
+  connectorHandlers, supabaseTables, environment = process.env, connectorOptions, signal, reviewerClient,
 } = {}) {
   if (typeof task !== "string" || task.trim() === "") throw new TypeError("A non-empty task is required.");
   if (task.length > 5000) throw new RangeError("Task descriptions are limited to 5000 characters.");
@@ -41,7 +42,28 @@ export async function runTask({
   }
 
   if (signal?.aborted) return { status: "cancelled", department: routing.department, routingConfidence: routing.confidence, message: "Execução cancelada antes da chamada ao modelo." };
-  const modelClient = client || createModelClient({ environment, allowPaidCalls: true });
+  const primaryClient = client || createModelClient({ environment, allowPaidCalls: true });
+  const modelReviewEnabled = environment.VOEGO_AGENT_ENABLE_MODEL_REVIEW === "true";
+  const reviewProvider = environment.VOEGO_AGENT_REVIEW_PROVIDER;
+  if (modelReviewEnabled && reviewProvider === (environment.VOEGO_AGENT_PROVIDER || "anthropic")) {
+    throw new Error("The review provider must differ from the primary provider.");
+  }
+  const isolatedReviewerClient = reviewerClient || (modelReviewEnabled
+    ? createModelClient({
+      environment: {
+        ...environment,
+        VOEGO_AGENT_PROVIDER: reviewProvider,
+        ANTHROPIC_API_KEY: environment.ANTHROPIC_REVIEW_API_KEY || "",
+        OPENAI_API_KEY: environment.OPENAI_REVIEW_API_KEY || "",
+      },
+      allowPaidCalls: true,
+    })
+    : undefined);
+  const modelClient = createCollaborativeModelClient({
+    primaryClient,
+    reviewerClient: isolatedReviewerClient,
+    enabled: modelReviewEnabled,
+  });
   const departmentTools = getDepartmentGitHubTools(routing.department);
   const registries = [];
   if (departmentTools.length > 0 && environment.GITHUB_TOKEN && environment.GITHUB_REPOSITORY) {
@@ -193,6 +215,9 @@ export async function runAutonomousWorkflow({ task, maxDepartments = 4, maxModel
   const environment = options.environment ?? process.env;
   if (!Number.isInteger(maxModelCalls) || maxModelCalls < 2 || maxModelCalls > 33) {
     throw new RangeError("maxModelCalls must be between 2 and 33.");
+  }
+  if (environment.VOEGO_AGENT_ENABLE_MODEL_REVIEW === "true") {
+    return { status: "configuration_blocked", message: "A revisão cruzada está disponível somente para tarefas unitárias nesta versão; o fluxo multiárea permanece bloqueado para evitar exceder o orçamento de chamadas." };
   }
   if (!options.allowPaidCall || environment.VOEGO_AGENT_ALLOW_PAID_CALLS !== "true") {
     return {

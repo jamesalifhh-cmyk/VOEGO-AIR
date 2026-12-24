@@ -15,6 +15,7 @@ on:
       - agent/operational-readiness
       - agent/travel-inventory-contract
       - feat/openai-provider-adapter
+      - feat/claude-openai-review
   pull_request:
     branches:
       - main
@@ -88,6 +89,9 @@ jobs:
             event_config = workflow["on"] || workflow[true]
             inputs = event_config.fetch("workflow_dispatch").fetch("inputs")
             providers = inputs.fetch("provider").fetch("options")
+            review_providers = inputs.fetch("reviewer_provider").fetch("options")
+            abort "Reviewer provider options must be limited to supported providers" unless review_providers == ["anthropic", "openai"]
+            abort "Cross-provider review must be disabled by default" unless inputs.fetch("enable_model_review").fetch("default") == false
             abort "Provider selection must support Anthropic and OpenAI only" unless providers == ["anthropic", "openai"]
             execute = workflow.fetch("jobs").fetch("execute")
             steps = execute.fetch("steps")
@@ -104,6 +108,12 @@ jobs:
               abort "#{secret} must require paid-call approval" unless env.fetch(secret).include?("inputs.approve_paid_call")
             end
             abort "Provider API keys must not be exposed at job scope" if execute.fetch("env", {}).key?("ANTHROPIC_API_KEY") || execute.fetch("env", {}).key?("OPENAI_API_KEY")
+            { "ANTHROPIC_REVIEW_API_KEY" => "anthropic", "OPENAI_REVIEW_API_KEY" => "openai" }.each do |secret, provider|
+              mapping = env.fetch(secret)
+              abort "Reviewer #{secret} must require both approvals" unless mapping.include?("inputs.approve_paid_call") && mapping.include?("inputs.enable_model_review")
+              abort "Reviewer #{secret} must be scoped to its selected provider" unless mapping.include?("inputs.reviewer_provider") && mapping.include?(provider) && mapping.include?("secrets.")
+            end
+            abort "Reviewer secrets must not be exposed at job scope" if execute.fetch("env", {}).key?("ANTHROPIC_REVIEW_API_KEY") || execute.fetch("env", {}).key?("OPENAI_REVIEW_API_KEY")
           '
       - name: Validate GitHub write adapter safety boundaries
         run: |
