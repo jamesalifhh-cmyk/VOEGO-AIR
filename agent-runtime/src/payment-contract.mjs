@@ -47,6 +47,19 @@ function optionalString(value, label, maxLength) {
   return requiredString(value, label, maxLength);
 }
 
+function assertNoSensitiveIdentifier(value, label) {
+  if (value === undefined || value === null) return;
+  const patterns = [
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i,
+    /\\b\\d{3}[.\\s]?\\d{3}[.\\s]?\\d{3}[-.\\s]?\\d{2}\\b/,
+    /\\b\\d{2}\\.\\d{3}\\.\\d{3}\\/\\d{4}-\\d{2}\\b/,
+    /\\b(?:\\d[ -]?){13,19}\\b/,
+  ];
+  if (patterns.some((pattern) => pattern.test(value))) {
+    throw new RangeError(label + " must not contain e-mail, CPF/CNPJ or payment-card data.");
+  }
+}
+
 function providerEventId(value) {
   return requiredString(value, "providerEventId", 180, /^[A-Za-z0-9._:-]+$/);
 }
@@ -64,12 +77,15 @@ export function createPaymentIntent(input) {
     /^[A-Za-z0-9._:-]{16,128}$/,
   );
   const reservationId = requiredString(input.reservationId, "reservationId", 180);
+  assertNoSensitiveIdentifier(reservationId, "reservationId");
   if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor < 1) {
     throw new RangeError("amountMinor must be a positive safe integer in the currency's minor unit.");
   }
   const currency = requiredString(input.currency, "currency", 3, /^[A-Z]{3}$/);
   const description = optionalString(input.description, "description", 160);
+  assertNoSensitiveIdentifier(description, "description");
   const providerCode = optionalString(input.providerCode, "providerCode", 60);
+  assertNoSensitiveIdentifier(providerCode, "providerCode");
   if (providerCode && !/^[a-z0-9][a-z0-9._-]*$/i.test(providerCode)) {
     throw new RangeError("providerCode has an invalid format.");
   }
@@ -163,6 +179,7 @@ export function applyPaymentEvent(intent, event, context = {}) {
 
   const referenceRequired = PROVIDER_REFERENCE_REQUIRED.has(event.type);
   const providerReference = optionalString(event.providerReference, "providerReference", 200);
+  assertNoSensitiveIdentifier(providerReference, "providerReference");
   if (referenceRequired && !providerReference) {
     throw new TypeError("A provider reference is required for successful payment lifecycle events.");
   }
