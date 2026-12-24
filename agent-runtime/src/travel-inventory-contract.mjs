@@ -30,6 +30,73 @@ function https(value, name) {
   return url.toString();
 }
 
+
+function nullableString(value, name, max = 180) {
+  if (value === null) return null;
+  return string(value, name, max);
+}
+function nullableLocalDateTime(value, name) {
+  if (value === null) return null;
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$/.test(value)) {
+    throw new TypeError(`${name} must be a local airport date-time without a timezone suffix or null.`);
+  }
+  const [datePart, timePart] = value.split("T");
+  const [year, month, day] = datePart.split("-").map(Number);
+  const [hour, minute, second] = timePart.split(":").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() + 1 !== month || date.getUTCDate() !== day ||
+      date.getUTCHours() !== hour || date.getUTCMinutes() !== minute || date.getUTCSeconds() !== second) {
+    throw new RangeError(`${name} must be a real local date-time.`);
+  }
+  return value;
+}
+function nullableDuration(value, name) {
+  if (value === null) return null;
+  if (!Number.isInteger(value) || value < 0 || value > 100_000) throw new RangeError(`${name} must be a non-negative integer or null.`);
+  return value;
+}
+function normalizeFlightDetails(value, name) {
+  record(value, name);
+  keys(value, ["legs"], ["legs"], name);
+  if (!Array.isArray(value.legs) || value.legs.length < 1 || value.legs.length > 4) throw new RangeError(`${name}.legs must contain between one and four legs.`);
+  const legs = value.legs.map((leg, index) => {
+    const legName = `${name}.legs[${index}]`;
+    record(leg, legName);
+    keys(leg, ["origin", "destination", "departureLocal", "arrivalLocal", "durationMinutes", "stopCount", "carriers", "segments"],
+      ["origin", "destination", "departureLocal", "arrivalLocal", "durationMinutes", "stopCount", "carriers", "segments"], legName);
+    const stopCount = leg.stopCount;
+    if (stopCount !== null && (!Number.isInteger(stopCount) || stopCount < 0 || stopCount > 20)) throw new RangeError(`${legName}.stopCount must be between zero and twenty or null.`);
+    if (!Array.isArray(leg.carriers) || leg.carriers.length > 8) throw new RangeError(`${legName}.carriers must contain at most eight names.`);
+    if (!Array.isArray(leg.segments) || leg.segments.length > 10) throw new RangeError(`${legName}.segments must contain at most ten entries.`);
+    const segments = leg.segments.map((segment, segmentIndex) => {
+      const segmentName = `${legName}.segments[${segmentIndex}]`;
+      record(segment, segmentName);
+      keys(segment, ["flightNumber", "carrier", "origin", "destination", "departureLocal", "arrivalLocal", "durationMinutes"],
+        ["flightNumber", "carrier", "origin", "destination", "departureLocal", "arrivalLocal", "durationMinutes"], segmentName);
+      return Object.freeze({
+        flightNumber: nullableString(segment.flightNumber, `${segmentName}.flightNumber`, 24),
+        carrier: nullableString(segment.carrier, `${segmentName}.carrier`, 100),
+        origin: nullableString(segment.origin, `${segmentName}.origin`, 100),
+        destination: nullableString(segment.destination, `${segmentName}.destination`, 100),
+        departureLocal: nullableLocalDateTime(segment.departureLocal, `${segmentName}.departureLocal`),
+        arrivalLocal: nullableLocalDateTime(segment.arrivalLocal, `${segmentName}.arrivalLocal`),
+        durationMinutes: nullableDuration(segment.durationMinutes, `${segmentName}.durationMinutes`),
+      });
+    });
+    return Object.freeze({
+      origin: nullableString(leg.origin, `${legName}.origin`, 100),
+      destination: nullableString(leg.destination, `${legName}.destination`, 100),
+      departureLocal: nullableLocalDateTime(leg.departureLocal, `${legName}.departureLocal`),
+      arrivalLocal: nullableLocalDateTime(leg.arrivalLocal, `${legName}.arrivalLocal`),
+      durationMinutes: nullableDuration(leg.durationMinutes, `${legName}.durationMinutes`),
+      stopCount,
+      carriers: Object.freeze(leg.carriers.map((carrier, carrierIndex) => string(carrier, `${legName}.carriers[${carrierIndex}]`, 100))),
+      segments: Object.freeze(segments),
+    });
+  });
+  return Object.freeze({ legs: Object.freeze(legs) });
+}
+
 export function normalizeTravelInventorySnapshot(input, { now = Date.now(), staleAfterMs = DEFAULT_STALE_MS } = {}) {
   record(input, "snapshot");
   keys(input, ["searchType", "currency", "source", "items"], ["searchType", "currency", "source", "items"], "snapshot");
@@ -59,7 +126,7 @@ export function normalizeTravelInventorySnapshot(input, { now = Date.now(), stal
   const items = input.items.map((raw, index) => {
     const name = `items[${index}]`;
     record(raw, name);
-    keys(raw, ["id", "title", "price", "availability", "deepLink", "refundable", "cancellationSummary"], ["id", "title", "price", "availability", "deepLink"], name);
+    keys(raw, ["id", "title", "price", "availability", "deepLink", "refundable", "cancellationSummary", "flightDetails"], ["id", "title", "price", "availability", "deepLink"], name);
     const id = string(raw.id, `${name}.id`, 128);
     if (ids.has(id)) throw new TypeError("Inventory item IDs must be unique.");
     ids.add(id);
@@ -78,6 +145,7 @@ export function normalizeTravelInventorySnapshot(input, { now = Date.now(), stal
       deepLink: https(raw.deepLink, `${name}.deepLink`),
       refundable: raw.refundable ?? null,
       ...(raw.cancellationSummary === undefined ? {} : { cancellationSummary: string(raw.cancellationSummary, `${name}.cancellationSummary`, 500) }),
+      ...(raw.flightDetails === undefined ? {} : input.searchType !== "flights" ? (() => { throw new TypeError(`${name}.flightDetails is only valid for flights.`); })() : { flightDetails: normalizeFlightDetails(raw.flightDetails, `${name}.flightDetails`) }),
     });
   });
   const ageMs = Math.max(0, now - retrievedAtMs);
