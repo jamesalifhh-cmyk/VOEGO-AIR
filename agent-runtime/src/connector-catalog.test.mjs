@@ -403,7 +403,7 @@ test("Skyscanner live flight search is restricted to Travel and validates bounde
     originIata: "GRUU",
     destinationIata: "LIS",
     outboundDate: "2027-05-10",
-  }, "travel"), /IATA/);
+  }, "travel"), /originIata/);
   await assert.rejects(registry.execute("skyscanner_flights_search", {
     originIata: "GRU",
     destinationIata: "LIS",
