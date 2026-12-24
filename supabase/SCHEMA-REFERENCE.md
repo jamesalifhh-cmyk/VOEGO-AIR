@@ -10,6 +10,8 @@
 
 ## Inventário de tabelas públicas
 
+Consulta agregada do catálogo confirmou **5 tabelas públicas, 17 policies RLS, 26 constraints, 13 índices e 4 triggers**.
+
 | Tabela | Registros observados | RLS | Uso |
 |---|---:|---|---|
 | `destinations` | 4 | Ativo | Catálogo público de destinos |
@@ -114,7 +116,7 @@ Os tipos e defaults abaixo foram retornados pelo inventário do schema remoto. Q
 - `site_settings`: `admins delete site settings`, `admins insert site settings`, `admins update site settings`, `public and admins can read site settings`.
 - `newsletter_subscribers`: `Public can subscribe to newsletter`.
 
-A definição completa de cada expressão `USING` e `WITH CHECK`, e a lista de grants por role, está registrada na resposta de auditoria read-only; revisar novamente no Supabase antes de alterações futuras.
+A matriz detalhada de policies e grants vem da consulta read-only ao catálogo do banco e está resumida abaixo. A condição administrativa comum e os comandos/roles estão explicitados na seção de atualização; consultar o catálogo vivo novamente antes de qualquer alteração futura.
 
 ## Regras de integridade observadas
 
