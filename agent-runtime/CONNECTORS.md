@@ -82,7 +82,7 @@ The optional `AbortSignal` is propagated from the workflow into the planner/mode
 The GitHub Actions manual workflow has a separate `approve_external_connectors` input, defaulting to `false`. OpenStreetMap, Supabase and OpenSEO bridge secrets are injected into the execution step only when this separate approval is enabled. Approving a paid model call alone does not authorize external connector use. The read-only GitHub token is exposed only when the paid model-call approval is enabled, because no repository tool request can occur without an approved model run.
 
 
-## Meta Ads and Meta Ad Library — integration design (not connected)
+## Meta Ads and Meta Ad Library — read-only adapters (implemented, disabled by default)
 
 Official references reviewed on 2026-12-23:
 
