@@ -130,6 +130,7 @@ export function createGoogleAdsHandlers({
     }, signal, "Google Ads");
     const response = parseJson(text, "Google Ads");
     if (response.error) throw new Error("Google Ads query failed; provider details were omitted.");
+    if (response.error) throw new Error("Google Ads query failed; provider details were omitted.");
     if (!Array.isArray(response.results)) throw new TypeError("Google Ads query did not return a results array.");
     return response;
   }
