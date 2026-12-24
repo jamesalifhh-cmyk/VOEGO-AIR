@@ -137,3 +137,45 @@ export function aggregateCampaignSnapshotsByScope(snapshots) {
   }
   return Object.freeze([...groups.values()].map((group) => aggregateCampaignSnapshots(group)));
 }
+
+
+export function calculateSnapshotPerformance(snapshot) {
+  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot) ||
+      !snapshot.metrics || typeof snapshot.metrics !== "object" || Array.isArray(snapshot.metrics)) {
+    throw new TypeError("A normalized campaign snapshot or aggregate is required.");
+  }
+  const normalizedMetrics = Object.fromEntries(["spend", "impressions", "clicks", "conversions", "conversionValue"].map((field) => {
+    const value = snapshot.metrics[field];
+    if (value !== null && value !== undefined && (typeof value !== "number" || !Number.isFinite(value) || value < 0)) {
+      throw new TypeError("Snapshot metric " + field + " must be null or a finite non-negative number.");
+    }
+    return [field, value ?? null];
+  }));
+  const ratio = (numerator, denominator, multiplier = 1) =>
+    numerator !== null && denominator !== null && denominator > 0
+      ? (numerator / denominator) * multiplier
+      : null;
+  const calculated = {
+    ctrPercent: ratio(normalizedMetrics.clicks, normalizedMetrics.impressions, 100),
+    cpc: ratio(normalizedMetrics.spend, normalizedMetrics.clicks),
+    cpm: ratio(normalizedMetrics.spend, normalizedMetrics.impressions, 1000),
+    cpa: ratio(normalizedMetrics.spend, normalizedMetrics.conversions),
+    roas: ratio(normalizedMetrics.conversionValue, normalizedMetrics.spend),
+  };
+  const missingMetrics = Object.keys(normalizedMetrics).filter((field) => normalizedMetrics[field] === null);
+  return Object.freeze({
+    provider: snapshot.provider ?? "unknown",
+    accountId: snapshot.accountId ?? null,
+    currency: snapshot.currency ?? null,
+    periodStart: snapshot.periodStart ?? null,
+    periodEnd: snapshot.periodEnd ?? null,
+    attributionWindow: snapshot.attributionWindow ?? null,
+    metrics: Object.freeze(normalizedMetrics),
+    calculated: Object.freeze(calculated),
+    missingMetrics: Object.freeze(missingMetrics),
+    dataQuality: missingMetrics.length === 0 ? "complete" : "partial",
+    revenueBasis: "platform_attributed_conversion_value",
+    profitabilityAvailable: false,
+    note: "ROAS usa valor de conversão atribuído pela plataforma; não representa lucro, receita conciliada nem margem.",
+  });
+}
