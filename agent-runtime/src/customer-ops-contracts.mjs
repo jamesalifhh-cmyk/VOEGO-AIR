@@ -73,8 +73,9 @@ export function createSupportReplyDraft(input) {
   ], "Support reply draft");
 
   const caseReference = requiredString(input.caseReference, "caseReference", 120);
-  if (!/^[A-Za-z0-9._:-]+$/.test(caseReference)) {
-    throw new RangeError("caseReference must be an opaque, non-personal reference.");
+  if (!/^[A-Za-z][A-Za-z0-9._:-]{7,119}$/.test(caseReference) ||
+      containsCommonSensitiveData(caseReference)) {
+    throw new RangeError("caseReference must be an opaque, non-personal reference beginning with a letter.");
   }
   if (!SUPPORT_CATEGORIES.includes(input.category)) throw new RangeError("Unsupported support category.");
   if (!SUPPORT_PRIORITIES.includes(input.priority)) throw new RangeError("Unsupported support priority.");
