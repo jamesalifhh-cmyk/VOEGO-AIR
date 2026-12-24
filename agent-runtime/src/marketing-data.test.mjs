@@ -118,3 +118,37 @@ test("scope aggregation rejects invalid or duplicate snapshots and remains bound
   assert.throws(() => aggregateCampaignSnapshotsByScope([snapshot(), snapshot()]), /Duplicate campaign identifiers/);
   assert.throws(() => aggregateCampaignSnapshotsByScope(Array.from({ length: 501 }, () => snapshot())), /between 1 and 500/);
 });
+
+
+test("calculates null-safe CTR CPC CPM CPA and attributed ROAS from normalized snapshots", () => {
+  const { calculateSnapshotPerformance } = await import("./marketing-data.mjs");
+  const result = calculateSnapshotPerformance(snapshot());
+  assert.equal(result.calculated.ctrPercent, 2);
+  assert.equal(result.calculated.cpc, 0.5);
+  assert.equal(result.calculated.cpm, 10);
+  assert.equal(result.calculated.cpa, 20);
+  assert.equal(result.calculated.roas, 7);
+  assert.equal(result.revenueBasis, "platform_attributed_conversion_value");
+  assert.equal(result.profitabilityAvailable, false);
+  assert.equal(result.currency, "BRL");
+});
+
+test("keeps missing and zero-denominator campaign metrics null", () => {
+  const { calculateSnapshotPerformance } = await import("./marketing-data.mjs");
+  const result = calculateSnapshotPerformance(snapshot({
+    metrics: { spend: 0, impressions: null, clicks: 0, conversions: null, conversionValue: null },
+  }));
+  assert.equal(result.calculated.ctrPercent, null);
+  assert.equal(result.calculated.cpc, null);
+  assert.equal(result.calculated.cpm, null);
+  assert.equal(result.calculated.cpa, null);
+  assert.equal(result.calculated.roas, null);
+  assert.equal(result.dataQuality, "partial");
+  assert.deepEqual(result.missingMetrics, ["impressions", "conversions", "conversionValue"]);
+});
+
+test("rejects malformed performance snapshot metrics", async () => {
+  const { calculateSnapshotPerformance } = await import("./marketing-data.mjs");
+  assert.throws(() => calculateSnapshotPerformance({ metrics: { spend: -1 } }), /finite non-negative/);
+  assert.throws(() => calculateSnapshotPerformance(null), /normalized campaign snapshot/);
+});
