@@ -182,3 +182,50 @@ test("autosuggest validates search terms and bounded result limits", async () =>
   await assert.rejects(client.suggestPlaces({ searchTerm: "London", limit: 50 }), /between 1 and 20/);
   await assert.rejects(client.suggestPlaces({ searchTerm: "London", unexpected: true }), /unsupported fields/);
 });
+
+test("refreshes one itinerary using the documented POST-create and GET-poll flow", async () => {
+  const requests = [];
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    now: () => Date.parse("2027-01-01T10:00:00.000Z"),
+    fetchImpl: async (url, options) => {
+      requests.push({ url, options });
+      if (options.method === "POST") return response({ refreshSessionToken: "refresh-token-123", status: "RESULT_STATUS_INCOMPLETE" });
+      return response({
+        status: "RESULT_STATUS_COMPLETE",
+        content: { results: { itineraries: {
+          flight1: {
+            pricingOptions: [{
+              price: { amount: "1350.75" },
+              items: [{ deepLink: "https://www.skyscanner.net/transport/flights/gru/lis/" }],
+            }],
+          },
+        } } },
+      });
+    },
+  });
+  const result = await client.refreshItineraryPrice({
+    sessionToken: "search-session-token",
+    itineraryId: "skyscanner-flight1",
+    currency: "BRL",
+  }, { pollIntervalMs: 0 });
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].url, "https://partners.api.skyscanner.net/apiservices/v3/flights/live/itineraryrefresh/create/search-session-token");
+  assert.equal(requests[0].options.method, "POST");
+  assert.deepEqual(JSON.parse(requests[0].options.body), { itineraryId: "flight1" });
+  assert.equal(requests[1].url, "https://partners.api.skyscanner.net/apiservices/v3/flights/live/itineraryrefresh/poll/refresh-token-123");
+  assert.equal(requests[1].options.method, "GET");
+  assert.equal(result.status, "complete");
+  assert.equal(result.price, 1350.75);
+  assert.equal(result.currency, "BRL");
+  assert.equal(result.priceVerified, false);
+  assert.equal(result.requiresSupplierReconfirmation, true);
+  assert.equal(result.snapshot.items[0].price.amount, 1350.75);
+});
+
+test("price refresh validates identifiers, currency and polling bounds", async () => {
+  const client = createSkyscannerFlightsClient({ apiKey: "test-key", fetchImpl: async () => response({ refreshSessionToken: "refresh-token" }) });
+  await assert.rejects(client.refreshItineraryPrice({ sessionToken: "bad token", itineraryId: "flight1", currency: "BRL" }), /sessionToken/);
+  await assert.rejects(client.refreshItineraryPrice({ sessionToken: "search-token", itineraryId: "../flight", currency: "BRL" }), /itineraryId/);
+  await assert.rejects(client.refreshItineraryPrice({ sessionToken: "search-token", itineraryId: "flight1", currency: "BRL" }, { maxPolls: 9 }), /between 0 and 8/);
+});
