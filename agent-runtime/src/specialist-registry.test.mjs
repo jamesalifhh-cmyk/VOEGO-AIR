@@ -46,7 +46,7 @@ test("explicit specialist resolution preserves department ownership and instruct
 });
 
 test("automatic specialist resolution uses the existing department resolver", () => {
-  const result = resolveDepartmentSpecialist("travel", "Planejar roteiro de viagem com transporte");
+  const result = resolveDepartmentSpecialist("travel", "Planejar roteiro por dia para viagem com transporte");
   assert.equal(result.department, "travel");
   assert.equal(result.id, "itinerary_planner");
   assert.equal(result.confidence, "keyword");
