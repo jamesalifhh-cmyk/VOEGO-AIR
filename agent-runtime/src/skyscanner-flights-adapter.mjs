@@ -49,7 +49,7 @@ function validateSearch(input) {
   if ((originIata && !/^[A-Z]{3}$/.test(originIata)) || (destinationIata && !/^[A-Z]{3}$/.test(destinationIata))) {
     throw new RangeError("IATA codes must contain exactly three letters.");
   }
-  if ((originEntityId && !/^\\d{1,32}$/.test(originEntityId)) || (destinationEntityId && !/^\\d{1,32}$/.test(destinationEntityId))) {
+  if ((originEntityId && !/^\d{1,32}$/.test(originEntityId)) || (destinationEntityId && !/^\d{1,32}$/.test(destinationEntityId))) {
     throw new RangeError("Skyscanner entity IDs must contain only digits.");
   }
   const origin = originIata || originEntityId;
@@ -214,7 +214,7 @@ export function createSkyscannerFlightsClient({
       }, signal);
       const suggestions = (Array.isArray(payload?.places) ? payload.places : [])
         .filter((place) => place && ["PLACE_TYPE_CITY", "PLACE_TYPE_AIRPORT"].includes(place.type) &&
-          typeof place.entityId === "string" && /^\\d{1,32}$/.test(place.entityId) &&
+          typeof place.entityId === "string" && /^\d{1,32}$/.test(place.entityId) &&
           typeof place.name === "string" && place.name.trim())
         .slice(0, limit)
         .map((place) => ({
