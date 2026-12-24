@@ -1052,6 +1052,26 @@ test("routes Travel tasks to a specialist and injects booking and evidence guard
   assert.match(request.system, /Não confirme passagens, hospedagens/);
 });
 
+test("routes Legal tasks to a specialist and injects source and review guardrails", async () => {
+  let request;
+  const result = await runTask({
+    task: "Avaliar LGPD, consentimento e tratamento de dados pessoais",
+    requestedDepartment: "legal",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Pontos de privacidade organizados para revisão.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.legalSpecialist, "privacy_analyst");
+  assert.equal(result.legalSpecialistName, "Analista de Privacidade e Dados");
+  assert.match(request.system, /Especialista Jurídico: Analista de Privacidade e Dados/);
+  assert.match(request.system, /não como advogado/);
+  assert.match(request.system, /Não assine, aceite, negocie/);
+});
+
 test("exposes Meta Ads Insights only after the independent external-connector approval", async () => {
   const environment = {
     VOEGO_AGENT_ALLOW_PAID_CALLS: "true",

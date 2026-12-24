@@ -247,3 +247,8 @@ The Customer Support department now has six focused profiles: triage analyst, bo
 ### Travel specialist profiles
 
 The Travel department now has six focused profiles: destination researcher, itinerary planner, transport and route analyst, lodging and experiences analyst, documentation and requirements analyst, and travel risk analyst. The runtime selects a profile from task wording, accepts an explicit identifier through `--travel-specialist`, and falls back to destination research for ambiguous tasks. Instructions require current official sources for entry, immigration, health and safety requirements; distinguish estimates from verified prices, schedules and availability; and consider accessibility, connections, baggage, time zones and contingencies. Profile selection does not authorize bookings, payments or commitments.
+
+
+### Legal specialist profiles
+
+The Legal department now has six focused profiles: contract analyst, privacy and data analyst, compliance analyst, consumer-policy analyst, corporate-governance analyst and regulatory researcher. The runtime selects a profile from task wording, accepts an explicit identifier through `--legal-specialist`, and falls back to regulatory research for ambiguous requests. Instructions require jurisdiction, date, validity and official sources; distinguish legal text from interpretation and assumptions; preserve confidential and personal information; and route material legal conclusions to qualified professional review. Specialist selection does not authorize signing, accepting, negotiating or filing documents, or making commitments for VOEGO AIR.
