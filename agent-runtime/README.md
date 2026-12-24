@@ -115,7 +115,7 @@ Use [OPERATIONS-RUNBOOK.md](./OPERATIONS-RUNBOOK.md) for the proposed incident, 
 
 ## Customer, marketing and operations draft boundaries
 
-See [OPERATIONS-CONTRACTS.md](./OPERATIONS-CONTRACTS.md). The draft-only contracts prepare customer-support replies, marketing content with affiliate disclosure and operations change plans with mandatory rollback steps. Delivery, publication, campaign launch, deployment, migrations, secret rotation and permission changes remain disabled. The support contract rejects common direct identifiers, but human privacy review is still mandatory and the local pattern checks are not a full DLP system.
+See [OPERATIONS-CONTRACTS.md](./OPERATIONS-CONTRACTS.md). The draft-only contracts prepare customer-support replies, marketing content with affiliate disclosure and operations change plans with mandatory rollback steps. Delivery, publication, campaign launch, deployment, migrations, secret rotation and permission changes remain disabled. Support, marketing and operations drafts reject common e-mail, CPF/CNPJ and payment-card patterns in selected free-text fields. Human privacy review remains mandatory; these local pattern checks are not a full DLP system.
 
 Before selecting a booking supplier or payment provider, follow [RESERVATION-PSP-ONBOARDING.md](./RESERVATION-PSP-ONBOARDING.md). It defines the sandbox, idempotency, webhook, reconciliation, privacy and approval gates without choosing or authorizing a provider.
 
