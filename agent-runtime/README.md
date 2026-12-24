@@ -336,3 +336,8 @@ O modo multiárea permanece bloqueado quando a revisão cruzada está habilitada
 ### Privacidade da revisão cruzada
 
 Antes de encaminhar qualquer conteúdo ao modelo revisor, o módulo remove padrões comuns de credenciais (Bearer, chaves `sk-`, GitHub tokens e access keys AWS), e-mails, CPF, CNPJ e números de cartão. A sanitização é aplicada ao texto do usuário e à resposta candidata enviada somente ao revisor; a resposta principal apresentada ao operador não é alterada. Isso é uma camada auxiliar por padrões, não DLP completa: nomes, telefones, endereços, documentos não padronizados e dados sensíveis indiretos podem permanecer. O opt-in da revisão no workflow deixa explícito que o contexto e a resposta serão enviados ao segundo provedor, e continua exigindo também a aprovação normal de chamada paga. Não habilitar a revisão para conteúdo confidencial ou sensível sem avaliação e autorização apropriadas.
+
+
+### GitHub repository access gate
+
+Repository read tools require the normal paid-call approval to start an Agent run and the separate external-connector approval. The workflow injects `GITHUB_TOKEN` only when both are enabled. Workflow permissions are explicitly restricted to read-only access for contents, issues and pull requests; the runtime workflow does not receive GitHub write permissions. The separate prepared write client remains approval-gated and is not wired into this workflow.
