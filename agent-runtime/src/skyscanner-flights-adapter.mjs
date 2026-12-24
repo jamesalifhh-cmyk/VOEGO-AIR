@@ -196,6 +196,21 @@ function normalizeResults(payload, query, sessionToken, now, searchRef = null) {
       if (items.length >= 30) break;
     }
   }
+  items.sort((left, right) => {
+    const leftPrice = left.price.amount ?? Number.POSITIVE_INFINITY;
+    const rightPrice = right.price.amount ?? Number.POSITIVE_INFINITY;
+    if (leftPrice !== rightPrice) return leftPrice - rightPrice;
+    const metric = (item, field) => {
+      const legs = item.flightDetails?.legs || [];
+      if (legs.length === 0 || legs.some((leg) => leg[field] === null)) return Number.POSITIVE_INFINITY;
+      return legs.reduce((total, leg) => total + leg[field], 0);
+    };
+    const stopDifference = metric(left, "stopCount") - metric(right, "stopCount");
+    if (stopDifference !== 0) return stopDifference;
+    const durationDifference = metric(left, "durationMinutes") - metric(right, "durationMinutes");
+    if (durationDifference !== 0) return durationDifference;
+    return left.id.localeCompare(right.id);
+  });
   const status = payload?.status === "RESULT_STATUS_COMPLETE" ? "complete"
     : payload?.status === "RESULT_STATUS_FAILED" ? "failed" : "running";
   const snapshot = normalizeTravelInventorySnapshot({
