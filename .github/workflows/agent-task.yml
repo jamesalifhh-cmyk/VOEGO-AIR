@@ -36,7 +36,7 @@ on:
           - anthropic
           - openai
       enable_model_review:
-        description: "AUTORIZO uma segunda chamada paga para revisão independente"
+        description: "AUTORIZO enviar contexto e resposta (com redação de padrões comuns de dados sensíveis) a um segundo provedor, com uma segunda chamada paga"
         required: true
         default: false
         type: boolean
