@@ -22,7 +22,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Responsividade e acessibilidade validadas nos dispositivos-alvo.
 - [ ] Navegação e fluxos reais conectados aos serviços.
 
-**Estado:** em andamento; PR #8 permanece em rascunho e não mesclada. A prévia recebeu correções de categorias e datas; workflow #45 validou a implementação isolada, sem integrar a homepage oficial.
+**Estado:** em andamento; PR #8 permanece em rascunho e não mesclada. A prévia agora consulta o CMS Supabase em modo somente leitura para carregar até cinco destinos publicados, com chave publishable, RLS, renderização via DOM seguro, imagens HTTPS e fallback estático. O validador automatizado foi ampliado para verificar esses limites. Workflows #51508799410 (prévia) e #51508799423 (qualidade do site) passaram no head atualizado; nenhuma publicação foi realizada.
 
 ### 3. Motor Super Agent
 - [ ] Runtime completo integrado e executável no ambiente oficial.
@@ -136,6 +136,15 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - A cadeia de 48 especialistas (#10–#20), o adaptador OpenAI (#23/#24), a prévia do redesign (#8), a publicação Pages (#25) e a integração Skyscanner (#26–#32) permanecem em PRs dependentes e não mescladas.
 - A homepage da branch `main` ainda exibe o aviso de manutenção em tela cheia. A prévia VOEGO AIR 2.0 é isolada e não substitui a homepage oficial.
 - O arquivo ZIP de redesign recebido contém apenas `index.html` e `README.txt`; o README declara que newsletter, contato, afiliados, privacidade e termos ainda exigem configuração/validação antes de publicação.
+
+## Atualização da prévia VOEGO AIR 2.0 — 24/12/2026
+
+- PR #8 segue aberta, draft, mergeable e não mesclada.
+- Commits recentes: integração CMS `3ada19d`; validação `d56df39`; documentação `24c4c07`.
+- Head validado: `b48f31121f56d248915323a952671351ad66af51`.
+- Workflow #51508799410 (validação da prévia) e #51508799423 (qualidade geral do site) concluídos com sucesso.
+- Uma execução anterior do validador geral falhou por exigir exatamente um `h1` enquanto a homepage de manutenção tem dois; a execução mais recente no head atualizado passou. Não foi necessário alterar a homepage principal.
+- O catálogo Supabase é opcional e resiliente: em falha de conexão/consulta, os cards estáticos permanecem. Nenhuma gravação ou acesso a dados privados foi adicionado.
 
 ## Critério de progresso
 
