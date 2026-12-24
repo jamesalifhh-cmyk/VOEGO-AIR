@@ -89,6 +89,14 @@ jobs:
             skyscanner_key = execute.fetch("env").fetch("SKYSCANNER_API_KEY")
             abort "Skyscanner key must require external connector approval" unless skyscanner_key.include?("inputs.approve_external_connectors") && skyscanner_key.include?("secrets.SKYSCANNER_API_KEY")
             abort "Skyscanner key must not be exposed at job scope" if workflow.fetch("jobs").fetch("execute").fetch("env", {}).key?("SKYSCANNER_API_KEY")
+            live_workflow = YAML.load_file("../.github/workflows/skyscanner-live-validation.yml")
+            live_job = live_workflow.fetch("jobs").fetch("live_smoke")
+            live_step = live_job.fetch("steps").find { |step| step["name"] == "Execute one live search and refresh" }
+            abort "Live smoke test must require both explicit approvals" unless live_step && live_step.fetch("if").include?("inputs.live_smoke_test") && live_step.fetch("if").include?("inputs.approve_external_connectors")
+            abort "Live smoke test must inject the API key only in the approved step" unless live_step.fetch("env").fetch("SKYSCANNER_API_KEY").include?("secrets.SKYSCANNER_API_KEY")
+            abort "Live smoke test must enable both runtime gates" unless live_step.fetch("env").fetch("VOEGO_LIVE_SMOKE_TEST") == "true" && live_step.fetch("env").fetch("VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS") == "true"
+            abort "Skyscanner live secret must not be exposed at job scope" if live_job.fetch("env", {}).key?("SKYSCANNER_API_KEY")
+            abort "Live smoke runner must independently check both gates" unless File.read("src/skyscanner-live-smoke.mjs").include?("VOEGO_LIVE_SMOKE_TEST !== \"true\"") && File.read("src/skyscanner-live-smoke.mjs").include?("VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS !== \"true\"")
           '
 
       - name: Validate GitHub write adapter safety boundaries
