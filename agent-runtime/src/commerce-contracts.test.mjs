@@ -132,7 +132,7 @@ test("payment provider events are verified, versioned and idempotent", () => {
   let intent = createPaymentIntent(paymentInput);
   assert.throws(
     () => applyPaymentEvent(intent, {
-      type: "SESSION_CREATED", expectedVersion: 0, providerEventId: "evt-session-1",
+      type: "SESSION_CREATED", expectedVersion: 0, providerEventId: "evt-session-1", providerReference: "session-1",
     }),
     /signature verification/,
   );
@@ -143,19 +143,19 @@ test("payment provider events are verified, versioned and idempotent", () => {
   );
   intent = applyPaymentEvent(
     intent,
-    { type: "AUTHORIZED", expectedVersion: 1, providerEventId: "evt-auth-1" },
+    { type: "AUTHORIZED", expectedVersion: 1, providerEventId: "evt-auth-1", providerReference: "authorization-1" },
     { providerEventVerified: true },
   );
   intent = applyPaymentEvent(
     intent,
-    { type: "CAPTURED", expectedVersion: 2, providerEventId: "evt-capture-1", amountMinor: 123450 },
+    { type: "CAPTURED", expectedVersion: 2, providerEventId: "evt-capture-1", providerReference: "capture-1", amountMinor: 123450 },
     { providerEventVerified: true },
   );
   assert.equal(intent.state, "captured");
   assert.equal(intent.capturedMinor, 123450);
   const duplicate = applyPaymentEvent(
     intent,
-    { type: "CAPTURED", expectedVersion: 2, providerEventId: "evt-capture-1", amountMinor: 123450 },
+    { type: "CAPTURED", expectedVersion: 2, providerEventId: "evt-capture-1", providerReference: "capture-1", amountMinor: 123450 },
     { providerEventVerified: true },
   );
   assert.equal(duplicate.duplicateProviderEvent, true);
@@ -164,21 +164,21 @@ test("payment provider events are verified, versioned and idempotent", () => {
 test("payment refunds are cumulative and cannot exceed the captured amount", () => {
   let intent = createPaymentIntent(paymentInput);
   intent = applyPaymentEvent(intent, {
-    type: "SESSION_CREATED", expectedVersion: 0, providerEventId: "evt-session-2",
+    type: "SESSION_CREATED", expectedVersion: 0, providerEventId: "evt-session-2", providerReference: "session-2",
   }, { providerEventVerified: true });
   intent = applyPaymentEvent(intent, {
-    type: "AUTHORIZED", expectedVersion: 1, providerEventId: "evt-auth-2",
+    type: "AUTHORIZED", expectedVersion: 1, providerEventId: "evt-auth-2", providerReference: "authorization-2",
   }, { providerEventVerified: true });
   intent = applyPaymentEvent(intent, {
-    type: "CAPTURED", expectedVersion: 2, providerEventId: "evt-capture-2", amountMinor: 123450,
+    type: "CAPTURED", expectedVersion: 2, providerEventId: "evt-capture-2", providerReference: "capture-2", amountMinor: 123450,
   }, { providerEventVerified: true });
   intent = applyPaymentEvent(intent, {
-    type: "PARTIALLY_REFUNDED", expectedVersion: 3, providerEventId: "evt-refund-1", amountMinor: 50000,
+    type: "PARTIALLY_REFUNDED", expectedVersion: 3, providerEventId: "evt-refund-1", providerReference: "refund-1", amountMinor: 50000,
   }, { providerEventVerified: true });
   assert.equal(intent.state, "partially_refunded");
   assert.equal(intent.refundedMinor, 50000);
   assert.throws(() => applyPaymentEvent(intent, {
-    type: "REFUNDED", expectedVersion: 4, providerEventId: "evt-refund-2", amountMinor: 123449,
+    type: "REFUNDED", expectedVersion: 4, providerEventId: "evt-refund-2", providerReference: "refund-2", amountMinor: 123449,
   }, { providerEventVerified: true }), /equal the captured amount/);
 });
 
