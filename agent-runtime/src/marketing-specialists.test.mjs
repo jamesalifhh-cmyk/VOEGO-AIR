@@ -161,8 +161,8 @@ test("generates 36 distinct VOEGO AIR creative briefs across six angles and six 
 });
 
 test("creative brief batch enforces 30-40 range and required campaign context", () => {
-  assert.throws(() => createCreativeBriefBatch({ targetCount: 29 }), /between 30 and 40/);
-  assert.throws(() => createCreativeBriefBatch({ targetCount: 41 }), /between 30 and 40/);
+  assert.throws(() => createCreativeBriefBatch({ objective: "Objetivo", offer: "Oferta", targetAudience: "Público", targetCount: 29 }), /between 30 and 40/);
+  assert.throws(() => createCreativeBriefBatch({ objective: "Objetivo", offer: "Oferta", targetAudience: "Público", targetCount: 41 }), /between 30 and 40/);
   assert.throws(() => createCreativeBriefBatch({ objective: "Teste" }), /offer/);
   const maximumBatch = createCreativeBriefBatch({
     objective: "Objetivo", offer: "Oferta", targetAudience: "Público", targetCount: 40,
