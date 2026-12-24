@@ -2,6 +2,8 @@ import { createAnthropicClient } from "./anthropic.mjs";
 import { getDepartmentGitHubTools, getDepartmentInstruction, routeDepartment } from "./departments.mjs";
 import { runAgentLoop } from "./agent-loop.mjs";
 import { createGitHubReadClient } from "./github.mjs";
+import { createGitHubChangeClient } from "./github-write.mjs";
+import { executeEngineeringProposal } from "./engineering-executor.mjs";
 import { createToolRegistry } from "./tool-registry.mjs";
 import { createConnectorRegistry } from "./connector-catalog.mjs";
 import { createCompositeToolRegistry } from "./composite-tool-registry.mjs";
@@ -21,7 +23,7 @@ const SYSTEM_PROMPT = [
 ].join("\n");
 
 export async function runTask({
-  task, requestedDepartment, allowPaidCall = false, client, toolRegistry,
+  task, requestedDepartment, allowPaidCall = false, allowRepositoryWrites = false, client, toolRegistry,
   connectorHandlers, supabaseTables, environment = process.env, connectorOptions, signal,
 } = {}) {
   if (typeof task !== "string" || task.trim() === "") throw new TypeError("A non-empty task is required.");
@@ -30,15 +32,26 @@ export async function runTask({
   if (!allowPaidCall || environment.VOEGO_AGENT_ALLOW_PAID_CALLS !== "true") {
     return { status: "approval_required", department: routing.department, routingConfidence: routing.confidence, message: "A chamada paga de IA está desativada. Nenhum dado foi enviado à Anthropic." };
   }
+  if (allowRepositoryWrites && environment.VOEGO_AGENT_ALLOW_REPOSITORY_WRITES !== "true") {
+    return { status: "approval_required", department: routing.department, routingConfidence: routing.confidence, message: "A escrita no GitHub exige aprovação independente nesta execução." };
+  }
+  if (allowRepositoryWrites && (!environment.GITHUB_TOKEN || !environment.GITHUB_REPOSITORY)) {
+    return { status: "configuration_required", department: routing.department, routingConfidence: routing.confidence, message: "A execução aprovada não possui a configuração GitHub necessária." };
+  }
 
   if (signal?.aborted) return { status: "cancelled", department: routing.department, routingConfidence: routing.confidence, message: "Execução cancelada antes da chamada ao modelo." };
   const modelClient = client || createAnthropicClient({ allowPaidCalls: true });
   const departmentTools = getDepartmentGitHubTools(routing.department);
   const registries = [];
+  let engineeringProposal;
   if (departmentTools.length > 0 && environment.GITHUB_TOKEN && environment.GITHUB_REPOSITORY) {
     registries.push(createToolRegistry({
       githubReadClient: createGitHubReadClient({ token: environment.GITHUB_TOKEN, repository: environment.GITHUB_REPOSITORY }),
       allowedTools: departmentTools,
+      onChangeProposal: (proposal) => {
+        if (engineeringProposal) throw new Error("Only one engineering proposal may be submitted per task.");
+        engineeringProposal = proposal;
+      },
     }));
   }
 
@@ -78,10 +91,25 @@ export async function runTask({
     throw error;
   }
 
+  let engineeringExecution;
+  if (engineeringProposal && allowRepositoryWrites) {
+    const githubWriteClient = createGitHubChangeClient({
+      token: environment.GITHUB_TOKEN,
+      repository: environment.GITHUB_REPOSITORY,
+    });
+    engineeringExecution = await executeEngineeringProposal({
+      proposal: engineeringProposal,
+      githubWriteClient,
+      humanApproved: environment.VOEGO_AGENT_ALLOW_REPOSITORY_WRITES === "true",
+      signal,
+    });
+  }
+
   return {
     status: response.status || "completed", department: routing.department,
     routingConfidence: routing.confidence, model: response.model, usage: response.usage,
     ...(response.steps === undefined ? {} : { steps: response.steps, toolCalls: response.toolCalls }),
+    ...(engineeringExecution ? { engineeringExecution } : {}),
     result: response.text,
   };
 }
@@ -247,6 +275,16 @@ export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACT
     if (Object.keys(planning).length) safeMetadata.planning = planning;
   }
 
+  if (result.engineeringExecution && typeof result.engineeringExecution === "object") {
+    const execution = result.engineeringExecution;
+    safeMetadata.engineeringExecution = {
+      ...(typeof execution.status === "string" && /^[a-z_]{2,40}$/.test(execution.status) ? { status: execution.status } : {}),
+      ...(typeof execution.branch === "string" && /^agent\/task-[a-z0-9-]{1,80}$/.test(execution.branch) ? { branch: execution.branch } : {}),
+      ...(Number.isInteger(execution.fileCount) && execution.fileCount >= 0 && execution.fileCount <= 6 ? { fileCount: execution.fileCount } : {}),
+      ...(Number.isInteger(execution.pullRequest?.number) && execution.pullRequest.number > 0 ? { pullRequestNumber: execution.pullRequest.number } : {}),
+    };
+  }
+
   const steps = Array.isArray(result.steps) ? result.steps : undefined;
   const safeSteps = steps
     ? steps.slice(0, 8).map((step) => ({
@@ -276,6 +314,9 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
   const envApproval = environment.VOEGO_AGENT_ALLOW_PAID_CALLS === "true";
   if (!task) throw new Error('Informe a tarefa com --task "descrição".');
   const allowPaidCall = cliApproval && envApproval;
+  const allowRepositoryWrites = args.includes("--allow-repository-writes") &&
+    environment.VOEGO_AGENT_ALLOW_REPOSITORY_WRITES === "true";
+  const department = args.includes("--engineering-task") ? "engineering" : requestedDepartment;
   if (args.includes("--autonomous-workflow")) {
     const maxDepartmentsValue = readArgument("--max-departments", args);
     const maxModelCallsValue = readArgument("--max-model-calls", args);
@@ -289,7 +330,7 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
       ...(maxModelCallsValue === undefined ? {} : { maxModelCalls: Number(maxModelCallsValue) }),
     });
   }
-  return runTask({ task, requestedDepartment, allowPaidCall, environment, client, signal });
+  return runTask({ task, requestedDepartment: department, allowPaidCall, allowRepositoryWrites, environment, client, signal });
 }
 
 export async function main(args = process.argv.slice(2), options = {}) {
