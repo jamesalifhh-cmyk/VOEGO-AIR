@@ -318,7 +318,7 @@ try:
     ):
         if json.dumps(route) not in worker_text:
             ERRORS.append(f"service-worker.js: public page is missing from offline app shell ({route})")
-    if 'const CACHE_NAME = "voego-air-shell-v4"' not in worker_text:
+    if 'const CACHE_NAME = "voego-air-shell-v5"' not in worker_text:
         ERRORS.append("service-worker.js: offline cache version must be updated when the app shell changes")
     if 'new URL("admin.html", self.registration.scope)' not in worker_text:
         ERRORS.append("service-worker.js: admin route must bypass offline caching")
