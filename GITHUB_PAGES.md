@@ -6,7 +6,7 @@ O site público usa o GitHub Pages como destino principal. A URL de projeto prev
 
 ## Fluxo de publicação
 
-- O workflow `.github/workflows/pages.yml` publica somente commits da branch `main` ou uma execução manual iniciada nessa branch.
+- O workflow `.github/workflows/pages.yml` publica somente quando `github.ref == refs/heads/main`; o job bloqueia dispatch manual iniciado em qualquer outra branch.
 - Pull requests executam apenas a validação de qualidade e a montagem de um artefato temporário; não publicam o site.
 - O workflow configura o Pages, monta o diretório `dist`, envia o artefato e faz o deploy pelo ambiente `github-pages`.
 - A ação de configuração tenta habilitar o GitHub Pages automaticamente. A primeira execução deve ser conferida em **Settings → Pages** e em **Actions → Deploy VOEGO AIR to GitHub Pages**.
