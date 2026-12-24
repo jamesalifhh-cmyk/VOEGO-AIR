@@ -66,7 +66,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Atualização de tarifas e apresentação de itinerários homologadas.
 - [ ] Pesquisa de hospedagem, veículos e experiências integrada.
 
-**Estado:** preparação funcional concluída em branches: adaptador Flights Live Prices v3, autosuggest, refresh, detalhes, ordenação, verificação local de prontidão e smoke test com duas aprovações. PRs #26–#32 seguem draft. O workflow live está restrito a `main`, a segredo só entra no passo aprovado, as Actions estão fixadas em SHA e os checkouts não persistem credenciais. PR #32 head `634f42126ccdb11410aea982b82c8b0bc004de46`; o hardening recente e os novos casos de timeout ainda não foram testados. Acesso comercial, credencial e smoke test real dependem da Skyscanner e de autorização.
+**Estado:** preparação funcional concluída em branches: adaptador Flights Live Prices v3, autosuggest, refresh, detalhes, ordenação, verificação local de prontidão e smoke test com duas aprovações. PRs #26–#32 seguem draft. O workflow live está restrito a `main`, a segredo só entra no passo aprovado, as Actions estão fixadas em SHA e os checkouts não persistem credenciais. PR #32 head `6e9675af769f05ac5cd91d7f71e7c2377eb2e5f1`; o hardening recente e os novos casos de timeout ainda não foram testados. Acesso comercial, credencial e smoke test real dependem da Skyscanner e de autorização.
 
 ### 7. Integrações com fornecedores e inventário
 - [~] Onboarding, diagnóstico local e workflow live de uma busca + refresh com dupla aprovação preparados; credencial e acesso comercial continuam externos.
@@ -404,7 +404,7 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - Branch foundation PR #9: head `8e930ff20ae3780fcac4a21d4aa5b18a7465d6aa`. Checkout manual normalizado com `ref: main`, uma única entrada `persist-credentials: false`; token GitHub read-only exige aprovações paga e do conector. CI estático passou a verificar SHA imutável e isolamento do checkout.
 - Branch PR #39: head `a50dfc4a38edf7ed365ee145f0ebc20cddfc622c`. Além dos gates independentes para revisão recorrente, corrigido o mapeamento da autorização para a variável plural `VOEGO_AGENT_ALLOW_PAID_CALLS`, exatamente a variável lida pelo runner. Validador impede SHA móvel e duplicação/ausência de `persist-credentials: false`.
 - Branch PR #23 (head `d99a21c5f01785af53b5a9453539483e49e5a037`) e #24 (head `5e392a845507a3631d03f257b543eb9abccfce6b`): todos os checkouts agora desativam persistência de credenciais; CI estático verifica hashes e credenciais.
-- Branch PR #31 (head `ad1be1582ac994ec995b24ba1259c7f815bf2fa3`) e #32 (head `634f42126ccdb11410aea982b82c8b0bc004de46`): mesma normalização de checkout e verificação estática; o workflow live continua em `main`, com duas aprovações e a chave Skyscanner somente no passo autorizado.
+- Branch PR #31 (head `d7edaf2e63f4d7376689a2ec6d98557c432829d9`) e #32 (head `6e9675af769f05ac5cd91d7f71e7c2377eb2e5f1`): mesma normalização de checkout e verificação estática; o workflow live continua em `main`, com duas aprovações e a chave Skyscanner somente no passo autorizado.
 - Nenhum teste foi executado após essas alterações, conforme a reserva dos testes finais. As PRs seguem draft. Divergências `mergeable=false` em #24, #31, #32 e #39 decorrem de bases empilhadas que avançaram; rebase permanece para a integração.
 
 ### Proposta de persistência de reservas e pagamentos
@@ -474,8 +474,8 @@ A varredura estrutural após as correções conferiu as branches atuais, sem dis
 - PR #39 — `a50dfc4a38edf7ed365ee145f0ebc20cddfc622c`, draft/open, base #36; mergeability requer atualização da base na integração.
 - PR #23 — `d99a21c5f01785af53b5a9453539483e49e5a037`, draft/open, base `agent/travel-inventory-contract`, mergeable.
 - PR #24 — `5e392a845507a3631d03f257b543eb9abccfce6b`, draft/open, base #23; rebase reservado à integração.
-- PR #31 — `ad1be1582ac994ec995b24ba1259c7f815bf2fa3`, draft/open, base ranking de voos; atualização de base reservada.
-- PR #32 — `634f42126ccdb11410aea982b82c8b0bc004de46`, draft/open, base #31; atualização de base reservada.
+- PR #31 — `d7edaf2e63f4d7376689a2ec6d98557c432829d9`, draft/open, base ranking de voos; atualização de base reservada.
+- PR #32 — `6e9675af769f05ac5cd91d7f71e7c2377eb2e5f1`, draft/open, base #31; atualização de base reservada.
 - PR #48 — `cd9cb1d166a2e166ba50f9d660f7a99c61634428`, draft/open, base #39; contratos e proposta SQL não aplicada.
 - PR #49 — `0c8904bd6f7dfe00c6c52b126210347a4af39902`, draft/open, base #48; atualização de base reservada.
 - PR #42 (este checklist) — head `b677eda40709116351a376fa76050d266c3a3f0c`, draft/open/mergeable.
@@ -599,8 +599,8 @@ Heads e metadados consultados diretamente no GitHub nesta retomada. A coluna "me
 | #28 | Refresh de preços por itinerário | `f58f09352b9dc97c90e23b33e11b964ecd70d5c5` | feat/skyscanner-autosuggest | sim | não |
 | #29 | Detalhes de voo e trechos | `12e216b0dd9c32a07f30c757bfe7842c6db97b26` | feat/skyscanner-refresh-prices | sim | não |
 | #30 | Ranking determinístico de voos | `d5eb0a9ee63d25e3d481d8c3ef565e0b11b8d564` | feat/skyscanner-flight-details | sim | não |
-| #31 | Prontidão de acesso Skyscanner | `ad1be1582ac994ec995b24ba1259c7f815bf2fa3` | feat/travel-flight-ranking | sim | não |
-| #32 | Smoke test Skyscanner com dupla aprovação | `634f42126ccdb11410aea982b82c8b0bc004de46` | feat/skyscanner-access-readiness | sim | não |
+| #31 | Prontidão de acesso Skyscanner | `d7edaf2e63f4d7376689a2ec6d98557c432829d9` | feat/travel-flight-ranking | sim | não |
+| #32 | Smoke test Skyscanner com dupla aprovação | `6e9675af769f05ac5cd91d7f71e7c2377eb2e5f1` | feat/skyscanner-access-readiness | sim | não |
 | #33 | Execução recorrente limitada | `5f385b9b2f6c6eebe83a8abaeb1d14191e896ed2` | agent/github-actions-runtime | sim | não |
 | #36 | Executor de código aprovado e validação | `a34049fa1e0e94a8ed21cb9c9cc86a7b6f45bd2c` | agent/continuous-execution | sim | sim |
 | #39 | Integração manual do executor de engenharia | `a50dfc4a38edf7ed365ee145f0ebc20cddfc622c` | agent/continuous-code-execution-final | sim | não |
@@ -639,8 +639,8 @@ Heads e metadados consultados diretamente no GitHub nesta retomada. A coluna "me
 | #28 | `f58f09352b9dc97c90e23b33e11b964ecd70d5c5` | feat/skyscanner-autosuggest | draft / dependente |
 | #29 | `12e216b0dd9c32a07f30c757bfe7842c6db97b26` | feat/skyscanner-refresh-prices | draft / dependente |
 | #30 | `d5eb0a9ee63d25e3d481d8c3ef565e0b11b8d564` | feat/skyscanner-flight-details | draft / dependente |
-| #31 | `ad1be1582ac994ec995b24ba1259c7f815bf2fa3` | feat/travel-flight-ranking | draft / dependente |
-| #32 | `634f42126ccdb11410aea982b82c8b0bc004de46` | feat/skyscanner-access-readiness | draft / dependente |
+| #31 | `d7edaf2e63f4d7376689a2ec6d98557c432829d9` | feat/travel-flight-ranking | draft / dependente |
+| #32 | `6e9675af769f05ac5cd91d7f71e7c2377eb2e5f1` | feat/skyscanner-access-readiness | draft / dependente |
 
 As sete branches passaram pela verificação estrutural por leitura dos arquivos: timeout configurável por requisição, combinação do AbortSignal, validação de links HTTPS seguros, quatro casos novos de regressão e checagem de sintaxe dos arquivos no pacote. Essa leitura **não executou** `npm test`, `npm run check` nem GitHub Actions. Os resultados históricos (runs #762–#758) se referem aos heads anteriores e não cobrem as alterações desta retomada.
 
@@ -710,8 +710,8 @@ SHAs oficiais consultados diretamente nos repositórios das Actions:
 | #28 | `da29ed55096c6f101dabb2c3abbd2e95ef1fdd5d` | feat/skyscanner-autosuggest | sim | não |
 | #29 | `72e6366c3ddd4b62496fbbbe3385e70bbcaaa045` | feat/skyscanner-refresh-prices | sim | não |
 | #30 | `cd9cdb0920b83443266bfef7a30cbaffa6fcda73` | feat/skyscanner-flight-details | sim | não |
-| #31 | `ad1be1582ac994ec995b24ba1259c7f815bf2fa3` | feat/travel-flight-ranking | sim | não |
-| #32 | `634f42126ccdb11410aea982b82c8b0bc004de46` | feat/skyscanner-access-readiness | sim | não |
+| #31 | `d7edaf2e63f4d7376689a2ec6d98557c432829d9` | feat/travel-flight-ranking | sim | não |
+| #32 | `6e9675af769f05ac5cd91d7f71e7c2377eb2e5f1` | feat/skyscanner-access-readiness | sim | não |
 
 A auditoria foi somente por leitura de arquivos. Nenhum `npm test`, `npm run check`, workflow GitHub, smoke test real, reserva ou pagamento foi executado após estes commits. Os PRs permanecem draft; rebase e integração continuam reservados.
 
@@ -729,9 +729,37 @@ As atualizações de workflow dispararam execuções automáticas de push/pull_r
 | #28 | `da29ed55096c6f101dabb2c3abbd2e95ef1fdd5d` | [51662371021](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/actions/runs/51662371021) | sucesso |
 | #29 | `72e6366c3ddd4b62496fbbbe3385e70bbcaaa045` | [51662387940](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/actions/runs/51662387940) | sucesso |
 | #30 | `cd9cdb0920b83443266bfef7a30cbaffa6fcda73` | [51662395120](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/actions/runs/51662395120) | sucesso |
-| #31 | `ad1be1582ac994ec995b24ba1259c7f815bf2fa3` | [51662578698](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/actions/runs/51662578698) | sucesso |
-| #32 | `634f42126ccdb11410aea982b82c8b0bc004de46` | [51662586822](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/actions/runs/51662586822) | sucesso |
+| #31 | `d7edaf2e63f4d7376689a2ec6d98557c432829d9` | [51662578698](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/actions/runs/51662578698) | sucesso |
+| #32 | `6e9675af769f05ac5cd91d7f71e7c2377eb2e5f1` | [51662586822](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/actions/runs/51662586822) | sucesso |
 
 Os sete workflows concluíram com sucesso nos passos de `npm test`, `npm run check` e novo validador estático. Em #31/#32 também passou a validação de YAML/gates do workflow manual/live. A execução automática testou os mocks e contratos locais; não fez chamada de rede à Skyscanner.
 
 As PRs continuam draft. #26 é a única que a API informa como mergeable neste momento; #27–#32 continuam dependentes de suas bases empilhadas. Não houve rebase, merge ou integração. O smoke test real, que exigiria credencial comercial e duas aprovações, continua sem execução.
+
+
+## Confirmação final da cadeia Skyscanner e guardas CI — 24/12/2026
+
+### Heads atuais e CI
+
+| PR | Head final | Run Agent runtime validation | Resultado |
+|---|---|---|---|
+| #26 | `f0076531ad8e00b059ffc23d722f5a53fcb9d952` | [51662974033](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/actions/runs/51662974033) | sucesso |
+| #27 | `b853734705119151ba9458bac34527d40537c1fb` | [51662980555](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/actions/runs/51662980555) | sucesso |
+| #28 | `16782e2f23d7b213b495e53c3b48597f8cf71449` | [51662987013](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/actions/runs/51662987013) | sucesso |
+| #29 | `d8d59d35726a6b1e14b757813b517ed4b438133f` | [51662993338](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/actions/runs/51662993338) | sucesso |
+| #30 | `5b2e16d0a0add1c4f4a087fce1f9e91d70dffacc` | [51663000142](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/actions/runs/51663000142) | sucesso |
+| #31 | `d7edaf2e63f4d7376689a2ec6d98557c432829d9` | [51663294239](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/actions/runs/51663294239) | sucesso |
+| #32 | `6e9675af769f05ac5cd91d7f71e7c2377eb2e5f1` | [51663303752](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/actions/runs/51663303752) | sucesso |
+
+Todos os sete runs concluíram `npm test`, `npm run check`, validador de timeout/AbortSignal/deep links e validador de SHA/checkout. #31/#32 também passaram pela validação de gate de chamadas pagas e conectores; #32 passou pela validação do workflow live. Os runs executaram testes locais/mocks, não chamaram o fornecedor.
+
+### Correções dos validadores
+
+- Corrigida a comparação Ruby que não reconhecia a vírgula em declarações de teste assíncronas.
+- Corrigida a validação do nome real da variável runtime `VOEGO_AGENT_ALLOW_PAID_CALLS` nas branches #31/#32.
+- Corrigido o método de string Ruby `splitlines` para `lines`.
+- As versões finais dos validadores passaram em todos os sete heads listados acima.
+
+### Estado de integração e dependências externas
+
+As sete PRs seguem draft. #26 é a única que a API indica como mergeable; #27–#32 permanecem não mergeable por dependências de base empilhada. Nenhuma branch foi rebaseada, mesclada ou publicada. O smoke test comercial Skyscanner não foi executado, pois ainda depende de aprovação comercial, credencial oficial e autorização explícita para a chamada real. Não houve reserva ou cobrança.
