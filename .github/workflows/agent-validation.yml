@@ -108,6 +108,21 @@ jobs:
             permissions = workflow.fetch("permissions")
             abort "The Agent workflow must keep GitHub token permissions read-only" unless permissions.fetch("contents") == "read" && permissions.fetch("issues") == "read" && permissions.fetch("pull-requests") == "read" && permissions.values.all? { |value| value == "read" }
           '
+      - name: Validate immutable third-party action references
+        run: |
+          ruby -e '
+            require "yaml"
+            workflows = Dir.glob("../.github/workflows/*.{yml,yaml}")
+            references = workflows.flat_map do |path|
+              definition = YAML.load_file(path) || {}
+              definition.fetch("jobs", {}).values.flat_map do |job|
+                [(job["uses"]), *(job["steps"] || []).map { |step| step["uses"] }].compact
+              end
+            end
+            external = references.reject { |reference| reference.start_with?("./", "docker://") }
+            unpinned = external.reject { |reference| reference.match?(/\\A[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+@[0-9a-f]{40}\\z/) }
+            abort "All external GitHub Actions must use immutable 40-character commit SHAs: #{unpinned.join(', ')}" unless unpinned.empty?
+          '
       - name: Validate GitHub write adapter safety boundaries
         run: |
           ruby -e '
