@@ -1593,6 +1593,7 @@ test("Agent can refresh a selected Skyscanner itinerary without receiving suppli
 
 test("Skyscanner readiness status never calls the provider or exposes credential values", async () => {
   const states = [];
+  let supplierCalls = 0;
   for (const environment of [
     { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
     { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
@@ -1604,6 +1605,7 @@ test("Skyscanner readiness status never calls the provider or exposes credential
       requestedDepartment: "travel",
       allowPaidCall: true,
       environment,
+      connectorOptions: { skyscanner: { fetchImpl: async () => { supplierCalls += 1; throw new Error("unexpected live provider call"); } } },
       client: { createMessage: async (payload) => {
         request = payload;
         if (payload.messages.length === 1) return {
@@ -1635,4 +1637,5 @@ test("Skyscanner readiness status never calls the provider or exposes credential
   assert.equal(states[0].liveSearchExecuted, false);
   assert.equal(states[0].bookingEnabled, false);
   assert.equal(states[0].paymentEnabled, false);
+  assert.equal(supplierCalls, 0);
 });
