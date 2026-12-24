@@ -193,3 +193,23 @@ test("preserves opaque reasoning items across Responses API tool turns", async (
     { type: "function_call_output", call_id: "call_test", output: '{"ok":true}' },
   ]);
 });
+
+
+test("counts preserved provider state against the bounded request input budget", async () => {
+  let called = false;
+  const client = createOpenAIClient({
+    apiKey: "test-key",
+    allowPaidCalls: true,
+    fetchImpl: async () => { called = true; return mockResponse({ output: [] }); },
+  });
+  await assert.rejects(
+    client.createMessage({
+      messages: [
+        { role: "assistant", content: [{ type: "text", text: "ignored when provider state is present" }], providerState: [{ type: "reasoning", encrypted_content: "x".repeat(20_001) }] },
+        { role: "user", content: "continue" },
+      ],
+    }),
+    /limited to 20000 characters/,
+  );
+  assert.equal(called, false);
+});
