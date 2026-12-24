@@ -15,7 +15,7 @@ import { calculateMarketingMetrics, createCreativeBriefBatch, createMarketingCam
 import { createMetaAdsHandlersFromEnvironment } from "./meta-ads-adapter.mjs";
 import { createMetaAdLibraryHandlersFromEnvironment } from "./meta-ad-library-adapter.mjs";
 import { createGoogleAdsHandlersFromEnvironment } from "./google-ads-adapter.mjs";
-import { buildMarketingPerformanceReportFromReports } from "./marketing-data.mjs";
+import { buildMarketingPerformanceReportFromReports, evaluateCampaignOptimization } from "./marketing-data.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -53,6 +53,7 @@ export async function runTask({
     externalHandlers.marketing_local = {
       marketing_calculate_metrics: (input) => calculateMarketingMetrics(input),
       marketing_build_performance_report: (input) => buildMarketingPerformanceReportFromReports(input.reports),
+      marketing_evaluate_campaign_optimization: (input) => evaluateCampaignOptimization(input.snapshot, input.policy),
       marketing_create_campaign_blueprint: (input) => createMarketingCampaignBlueprint(input),
       marketing_create_creative_brief_batch: (input) => {
         const batch = createCreativeBriefBatch(input);
