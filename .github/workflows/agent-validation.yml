@@ -52,6 +52,10 @@ jobs:
             pricing = execute.fetch("env").fetch("VOEGO_AGENT_MODEL_PRICING_JSON")
             abort "Model pricing must come from an optional repository variable, not a secret" unless pricing.include?("vars.VOEGO_AGENT_MODEL_PRICING_JSON") && !pricing.include?("secrets.")
             abort "Model pricing must not be exposed at job scope" if workflow.fetch("jobs").fetch("execute").fetch("env", {}).key?("VOEGO_AGENT_MODEL_PRICING_JSON")
+            abort "Execution journal must be opt-in in the manual workflow" unless execute.fetch("env").fetch("VOEGO_AGENT_JOURNAL_ENABLED") == "true"
+            archive = workflow.fetch("jobs").fetch("execute").fetch("steps").find { |step| step["name"] == "Archive privacy-safe execution journal" }
+            abort "Execution journal artifact must retain only 90 days" unless archive && archive.fetch("with").fetch("retention-days").to_s == "90"
+            abort "Execution journal artifact path must be scoped to the Agent runtime" unless archive.fetch("with").fetch("path") == "agent-runtime/.agent-history/*.jsonl"
           '
 
       - name: Validate GitHub write adapter safety boundaries
