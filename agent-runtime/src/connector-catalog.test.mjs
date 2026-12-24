@@ -198,11 +198,11 @@ test("Meta Ad Library search is limited to Marketing and Research", async () => 
   assert.ok(registry.listTools("research").some((tool) => tool.name === "meta_ad_library_search"));
   assert.equal(registry.listTools("finance").some((tool) => tool.name === "meta_ad_library_search"), false);
   const result = await registry.execute("meta_ad_library_search", {
-    searchTerms: "viagem internacional", country: "BR", adType: "ALL", mediaType: "VIDEO", limit: 10,
+    searchTerms: "viagem internacional", country: "BR", adType: "ALL", mediaType: "VIDEO", limit: 4, afterCursor: "cursor_123",
   }, "research");
   assert.equal(result.connector, "meta_ad_library");
   await assert.rejects(registry.execute("meta_ad_library_search", {
-    searchTerms: "viagem", country: "BR", adType: "ALL", mediaType: "VIDEO", limit: 10, token: "x",
+    searchTerms: "viagem", country: "BR", adType: "ALL", mediaType: "VIDEO", limit: 4, token: "x",
   }, "research"), /unsupported fields/);
 });
 
