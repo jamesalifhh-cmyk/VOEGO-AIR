@@ -84,7 +84,9 @@ function validDate(value, label) {
 }
 
 function normalizeEventId(value) {
-  return requiredString(value, "providerEventId", 180, /^[A-Za-z0-9._:-]+$/);
+  const eventId = requiredString(value, "providerEventId", 180, /^[A-Za-z0-9._:-]+$/);
+  assertNoSensitiveIdentifier(eventId, "providerEventId");
+  return eventId;
 }
 
 export function createReservationRequest(input) {
@@ -101,6 +103,7 @@ export function createReservationRequest(input) {
     128,
     /^[A-Za-z0-9._:-]{16,128}$/,
   );
+  assertNoSensitiveIdentifier(idempotencyKey, "idempotencyKey");
   if (!PRODUCT_TYPES.includes(input.productType)) {
     throw new RangeError("productType must be one of the supported travel product types.");
   }
@@ -242,6 +245,7 @@ export function applyReservationEvent(reservation, event, context = {}) {
     throw new TypeError("This reservation event must not contain a provider reference.");
   }
   const reasonCode = optionalString(event.reasonCode, "reasonCode", 80);
+  assertNoSensitiveIdentifier(reasonCode, "reasonCode");
   const reasonRequired = ["PROVIDER_FAILED", "CHANGE_FAILED", "CANCELLATION_FAILED"].includes(event.type);
   if (reasonRequired && !reasonCode) throw new TypeError("A reasonCode is required for a provider failure event.");
   if (!reasonRequired && reasonCode) throw new TypeError("reasonCode is only valid for provider failure events.");
