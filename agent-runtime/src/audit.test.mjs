@@ -152,7 +152,6 @@ test("keeps execution audit available when operator pricing configuration is inv
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { writeExecutionJournal, aggregateAuditRecords } from "./audit.mjs";
 
 test("writes start and finish journal events without task, output, or credentials", async () => {
   const directory = await mkdtemp(join(tmpdir(), "voego-agent-journal-"));
