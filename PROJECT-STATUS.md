@@ -52,7 +52,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Atualização de tarifas e apresentação de itinerários homologadas.
 - [ ] Pesquisa de hospedagem, veículos e experiências integrada.
 
-**Estado:** parcial. A cadeia Skyscanner implementa busca, autosuggest, refresh de tarifa, detalhes dos voos e ordenação; PRs #26–#30 permanecem em rascunho e não mescladas. PR #29 foi reforçada contra referências malformadas e limites excessivos; workflows #732 e #740 passaram com 457 testes. PR #30 recebeu desempate lexical independente de localidade e testes de duração/métricas ausentes; workflows #734 e #741 passaram com 457 testes. PR #31 passou no workflow #757 com 459 testes; a verificação de prontidão agora informa presença da chave sem acionar a regra de redação de segredos e prova que não há chamada de rede.
+**Estado:** parcial. A cadeia Skyscanner implementa busca, autosuggest, refresh de tarifa, detalhes dos voos e ordenação; PRs #26–#30 permanecem em rascunho e não mescladas. As correções de documentação da cadeia foram validadas nos workflows #762 (PR #26), #763 (PR #27) e #765 (PR #28), todos aprovados. PR #29 foi reforçada contra referências malformadas e limites excessivos; workflows #732 e #740 passaram com 457 testes. PR #30 recebeu desempate lexical independente de localidade e testes de duração/métricas ausentes; workflows #734 e #741 passaram com 457 testes. PR #31 passou no workflow #757 com 459 testes; a verificação de prontidão agora informa presença da chave sem acionar a regra de redação de segredos e prova que não há chamada de rede.
 
 ### 7. Integrações com fornecedores e inventário
 - [ ] Acesso comercial Skyscanner aprovado e credencial válida confirmada.
@@ -110,8 +110,8 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 
 | PR | Entrega | Estado |
 |---|---|---|
-| #28 | Refresh de tarifas por itinerário | Rascunho; CI aprovado; não mesclada |
-| #29 | Detalhes de trechos e horários locais | Rascunho; CI aprovado; não mesclada |
+| #28 | Refresh de tarifas por itinerário | Workflow #765 aprovado; 453 testes; draft e não mesclada |
+| #29 | Detalhes de trechos e horários locais | Workflows #732 e #740 aprovados; 457 testes; draft e não mesclada |
 | #30 | Ordenação por preço, escalas e duração | Workflows #734 e #741 aprovados; 457 testes; draft e não mesclada |
 | #31 | Verificação local de prontidão e guia de acesso | Workflow #757 aprovado; 459 testes; draft e não mesclada |
 | #32 | Workflow manual com dupla aprovação para teste real | Workflow #758 aprovado; 459 testes; draft e não mesclada |
