@@ -10,7 +10,7 @@ import { createSupabaseHandlersFromEnvironment } from "./supabase-adapter.mjs";
 import { createOpenSEOHandlersFromEnvironment } from "./openseo-adapter.mjs";
 import { runDepartmentWorkflow } from "./workflow-orchestrator.mjs";
 import { createDepartmentPlan } from "./workflow-planner.mjs";
-import { createAuditRecord, writeGitHubAuditSummary, writeExecutionJournal } from "./audit.mjs";
+import { createAuditRecord, inspectExecutionHistory, writeGitHubAuditSummary, writeExecutionJournal } from "./audit.mjs";
 import { resolveMarketingSpecialist, getMarketingSpecialistInstruction } from "./marketing-specialists.mjs";
 import { createMetaAdsHandlersFromEnvironment } from "./meta-ads-adapter.mjs";
 import { createMetaAdLibraryHandlersFromEnvironment } from "./meta-ad-library-adapter.mjs";
@@ -314,6 +314,15 @@ export async function main(args = process.argv.slice(2), options = {}) {
   const environment = options.environment ?? process.env;
   const stdout = options.stdout ?? process.stdout;
   const stderr = options.stderr ?? process.stderr;
+  const historyFile = readArgument("--inspect-history", args);
+  if (historyFile !== undefined) {
+    const inspection = await inspectExecutionHistory(historyFile, {
+      directory: environment.VOEGO_AGENT_JOURNAL_DIR || ".agent-history",
+      ...(options.readHistory ? { read: options.readHistory } : {}),
+    });
+    stdout.write(inspection.markdown);
+    return { status: "history_inspected", recovery: inspection.recovery };
+  }
   const startedAt = Date.now();
   const journalEnabled = environment.VOEGO_AGENT_JOURNAL_ENABLED === "true";
   const journalDirectory = typeof environment.VOEGO_AGENT_JOURNAL_DIR === "string" && environment.VOEGO_AGENT_JOURNAL_DIR.trim()
