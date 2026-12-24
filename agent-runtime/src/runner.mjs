@@ -18,6 +18,7 @@ import { createMetaAdLibraryHandlersFromEnvironment } from "./meta-ad-library-ad
 import { createGoogleAdsHandlersFromEnvironment } from "./google-ads-adapter.mjs";
 import { buildMarketingPerformanceReportFromReports, evaluateCampaignOptimization } from "./marketing-data.mjs";
 import { buildRevenueReconciliation } from "./marketing-reconciliation.mjs";
+import { createServiceCasePlan } from "./service-case-routing.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -362,6 +363,10 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
     return { status: "specialists_listed", count: specialists.length, specialists };
   }
   const task = readArgument("--task", args);
+  if (args.includes("--plan-service-case")) {
+    const urgency = readArgument("--urgency", args);
+    return createServiceCasePlan({ task, ...(urgency === undefined ? {} : { urgency }) });
+  }
   const marketingSpecialist = readArgument("--marketing-specialist", args);
   const financeSpecialist = readArgument("--finance-specialist", args);
   const operationsSpecialist = readArgument("--operations-specialist", args);
