@@ -4,8 +4,12 @@ const CURRENCIES = /^[A-Z]{3}$/;
 const ID = /^[A-Za-z0-9._:-]{1,128}$/;
 
 function date(value, field) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value + "T00:00:00Z"))) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     throw new TypeError(field + " must be a valid YYYY-MM-DD date.");
+  }
+  const parsed = new Date(value + "T00:00:00Z");
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    throw new TypeError(field + " must be a real calendar date in YYYY-MM-DD format.");
   }
   return value;
 }
@@ -83,7 +87,9 @@ export function buildRevenueReconciliation({ periodStart, periodEnd, orders, pla
       grossSales,
       netRevenue,
       contributionBeforeAds: netRevenue - item.variableCosts,
+      contributionAvailable: true,
       currency: item.currency,
+      dataQuality: item.refunds > grossSales ? "review_required" : "calculated",
     });
   });
 
@@ -127,13 +133,16 @@ export function buildRevenueReconciliation({ periodStart, periodEnd, orders, pla
     platformComparisons: Object.freeze(comparisons),
     crossCurrencyTotalsCombined: false,
     platformAttributionCombined: false,
-    profitabilityAvailable: commerceByCurrency.every((item) => item.variableCosts >= 0),
+    contributionAvailable: true,
+    profitabilityAvailable: false,
     safeguards: Object.freeze([
       "First-party order revenue is the financial source of truth in this report; platform conversion value remains attributed media data.",
       "Meta and Google attributed values are never added together or substituted for actual order revenue.",
       "Comparisons are directional and do not prove incremental lift, causal impact or accounting reconciliation.",
       "Currency scopes remain separate; no FX conversion or exchange rate is inferred.",
       "Cancelled orders are excluded from recognized revenue; refunds reduce net revenue.",
+      "Contribution before advertising is not net profit; taxes, fixed overhead and other unprovided costs are excluded.",
+      "Refunds exceeding gross sales in a currency scope are flagged for manual review.",
     ]),
   });
 }
