@@ -25,6 +25,7 @@ As duas entradas começam em `false`. O job não inicia se uma delas estiver des
 ## Limites do executor
 
 - Até seis arquivos por proposta e limites de tamanho do validador.
+- Uma única proposta por tarefa; se o Agent enviar uma segunda proposta, o runtime descarta a primeira e falha fechado sem criar branch, gravar arquivos ou abrir PR.
 - Somente módulos `.mjs` em `agent-runtime/src/` ou `agent-runtime/docs/`.
 - Caminhos normalizados; arquivos de credenciais, padrões comuns de segredo e conteúdo suspeito são rejeitados.
 - Branch de tarefa criada exclusivamente a partir de `main`.
