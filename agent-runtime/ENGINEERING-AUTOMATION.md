@@ -21,6 +21,7 @@ As duas entradas começam em `false`. O job não inicia se uma delas estiver des
 - Os segredos só são injetados na etapa final, depois do checkout, testes e verificações de sintaxe.
 - Checkout usa `persist-credentials: false`.
 - Nenhuma integração externa de viagem, mapas, Supabase ou OpenSEO é habilitada.
+- No workflow de revisão contínua, a aprovação `approve_external_connectors` é propagada explicitamente para `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS`; sem essa variável o runtime mantém todos os conectores desativados, mesmo que a entrada manual esteja marcada.
 
 ## Limites do executor
 
