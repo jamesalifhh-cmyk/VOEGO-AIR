@@ -162,3 +162,18 @@ test("marketing and operations drafts reject common provider credentials and pri
     /must not contain common/,
   );
 });
+
+
+test("operations drafts reject long generic secret assignments", () => {
+  const secretValue = ["db", "secret", "value1234567890"].join("_");
+  assert.throws(
+    () => createMarketingDraft({
+      campaignName: "Campaign",
+      channel: "website",
+      objective: "Public information.",
+      content: "service_role_key=" + secretValue,
+      isAffiliate: false,
+    }),
+    /must not contain common/,
+  );
+});
