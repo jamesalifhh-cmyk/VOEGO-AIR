@@ -9,6 +9,7 @@ on:
       - agent/customer-support-specialists-foundation
       - agent/travel-specialists-foundation
       - agent/legal-specialists-foundation
+      - agent/research-specialists-foundation
   pull_request:
     branches:
       - main

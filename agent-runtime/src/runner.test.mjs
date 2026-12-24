@@ -1072,6 +1072,26 @@ test("routes Legal tasks to a specialist and injects source and review guardrail
   assert.match(request.system, /Não assine, aceite, negocie/);
 });
 
+test("routes Research tasks to a specialist and injects evidence guardrails", async () => {
+  let request;
+  const result = await runTask({
+    task: "Verificar fontes, evidências e citações",
+    requestedDepartment: "research",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Verificação estruturada para revisão.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.researchSpecialist, "source_verifier");
+  assert.equal(result.researchSpecialistName, "Verificador de Fontes");
+  assert.match(request.system, /Especialista de Pesquisa: Verificador de Fontes/);
+  assert.match(request.system, /Não invente fontes, citações, números/);
+  assert.match(request.system, /correlação como causalidade/);
+});
+
 test("exposes Meta Ads Insights only after the independent external-connector approval", async () => {
   const environment = {
     VOEGO_AGENT_ALLOW_PAID_CALLS: "true",

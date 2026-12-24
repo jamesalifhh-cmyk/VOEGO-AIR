@@ -17,6 +17,7 @@ import { resolveOperationsSpecialist, getOperationsSpecialistInstruction } from 
 import { resolveCustomerSupportSpecialist, getCustomerSupportSpecialistInstruction } from "./customer-support-specialists.mjs";
 import { resolveTravelSpecialist, getTravelSpecialistInstruction } from "./travel-specialists.mjs";
 import { resolveLegalSpecialist, getLegalSpecialistInstruction } from "./legal-specialists.mjs";
+import { resolveResearchSpecialist, getResearchSpecialistInstruction } from "./research-specialists.mjs";
 import { createMetaAdsHandlersFromEnvironment } from "./meta-ads-adapter.mjs";
 import { createMetaAdLibraryHandlersFromEnvironment } from "./meta-ad-library-adapter.mjs";
 import { createGoogleAdsHandlersFromEnvironment } from "./google-ads-adapter.mjs";
@@ -32,7 +33,7 @@ const SYSTEM_PROMPT = [
 ].join("\n");
 
 export async function runTask({
-  task, requestedDepartment, marketingSpecialist, financeSpecialist, operationsSpecialist, supportSpecialist, travelSpecialist, legalSpecialist, allowPaidCall = false, client, toolRegistry,
+  task, requestedDepartment, marketingSpecialist, financeSpecialist, operationsSpecialist, supportSpecialist, travelSpecialist, legalSpecialist, researchSpecialist, allowPaidCall = false, client, toolRegistry,
   connectorHandlers, supabaseTables, environment = process.env, connectorOptions, signal,
 } = {}) {
   if (typeof task !== "string" || task.trim() === "") throw new TypeError("A non-empty task is required.");
@@ -136,7 +137,8 @@ export async function runTask({
   const support = routing.department === "customer_support" ? resolveCustomerSupportSpecialist(task, supportSpecialist) : undefined;
   const travel = routing.department === "travel" ? resolveTravelSpecialist(task, travelSpecialist) : undefined;
   const legal = routing.department === "legal" ? resolveLegalSpecialist(task, legalSpecialist) : undefined;
-  const system = [SYSTEM_PROMPT, getDepartmentInstruction(routing.department), ...(specialist ? [getMarketingSpecialistInstruction(specialist.id)] : []), ...(finance ? [getFinanceSpecialistInstruction(finance.id)] : []), ...(operations ? [getOperationsSpecialistInstruction(operations.id)] : []), ...(support ? [getCustomerSupportSpecialistInstruction(support.id)] : []), ...(travel ? [getTravelSpecialistInstruction(travel.id)] : []), ...(legal ? [getLegalSpecialistInstruction(legal.id)] : [])].join("\n\n");
+  const research = routing.department === "research" ? resolveResearchSpecialist(task, researchSpecialist) : undefined;
+  const system = [SYSTEM_PROMPT, getDepartmentInstruction(routing.department), ...(specialist ? [getMarketingSpecialistInstruction(specialist.id)] : []), ...(finance ? [getFinanceSpecialistInstruction(finance.id)] : []), ...(operations ? [getOperationsSpecialistInstruction(operations.id)] : []), ...(support ? [getCustomerSupportSpecialistInstruction(support.id)] : []), ...(travel ? [getTravelSpecialistInstruction(travel.id)] : []), ...(legal ? [getLegalSpecialistInstruction(legal.id)] : []), ...(research ? [getResearchSpecialistInstruction(research.id)] : [])].join("\n\n");
   let response;
   try {
     response = activeToolRegistry
@@ -156,6 +158,7 @@ export async function runTask({
     ...(support ? { supportSpecialist: support.id, supportSpecialistName: support.name } : {}),
     ...(travel ? { travelSpecialist: travel.id, travelSpecialistName: travel.name } : {}),
     ...(legal ? { legalSpecialist: legal.id, legalSpecialistName: legal.name } : {}),
+    ...(research ? { researchSpecialist: research.id, researchSpecialistName: research.name } : {}),
     model: response.model, usage: response.usage,
     ...(response.steps === undefined ? {} : { steps: response.steps, toolCalls: response.toolCalls }),
     result: response.text,
@@ -258,7 +261,7 @@ export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACT
   if (!githubActions || typeof result !== "object" || result === null) return JSON.stringify(result, null, 2);
 
   const safeMetadata = {};
-  for (const key of ["status", "department", "model", "marketingSpecialist", "financeSpecialist", "operationsSpecialist", "supportSpecialist", "travelSpecialist", "legalSpecialist"]) {
+  for (const key of ["status", "department", "model", "marketingSpecialist", "financeSpecialist", "operationsSpecialist", "supportSpecialist", "travelSpecialist", "legalSpecialist", "researchSpecialist"]) {
     const value = result[key];
     if (typeof value === "string" && /^[A-Za-z0-9._-]{1,80}$/.test(value)) safeMetadata[key] = value;
   }
@@ -354,6 +357,7 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
   const supportSpecialist = readArgument("--support-specialist", args);
   const travelSpecialist = readArgument("--travel-specialist", args);
   const legalSpecialist = readArgument("--legal-specialist", args);
+  const researchSpecialist = readArgument("--research-specialist", args);
   const cliApproval = args.includes("--allow-paid-call");
   const envApproval = environment.VOEGO_AGENT_ALLOW_PAID_CALLS === "true";
   if (!task) throw new Error('Informe a tarefa com --task "descrição".');
@@ -369,6 +373,7 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
       supportSpecialist,
       travelSpecialist,
       legalSpecialist,
+      researchSpecialist,
       allowPaidCall,
       environment,
       client,
@@ -377,7 +382,7 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
       ...(maxModelCallsValue === undefined ? {} : { maxModelCalls: Number(maxModelCallsValue) }),
     });
   }
-  return runTask({ task, requestedDepartment, marketingSpecialist, financeSpecialist, operationsSpecialist, supportSpecialist, travelSpecialist, legalSpecialist, allowPaidCall, environment, client, signal });
+  return runTask({ task, requestedDepartment, marketingSpecialist, financeSpecialist, operationsSpecialist, supportSpecialist, travelSpecialist, legalSpecialist, researchSpecialist, allowPaidCall, environment, client, signal });
 }
 
 export async function main(args = process.argv.slice(2), options = {}) {
