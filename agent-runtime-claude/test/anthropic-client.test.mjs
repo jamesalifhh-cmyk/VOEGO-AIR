@@ -70,3 +70,18 @@ test("does not expose credentials in error messages", async () => {
     return error instanceof ClaudeApiError;
   });
 });
+
+
+test("does not expose upstream error bodies in sanitized API errors", async () => {
+  const client = createClaudeClient({
+    apiKey: "secret-never-leak",
+    fetchImpl: async () => response({ error: { message: "sensitive echoed payload secret-never-leak" } }, 400),
+  });
+  await assert.rejects(client.sendMessage({ prompt: "test" }), (error) => {
+    assert.ok(error instanceof ClaudeApiError);
+    assert.equal(error.status, 400);
+    assert.match(error.message, /HTTP 400/);
+    assert.doesNotMatch(error.message, /sensitive echoed payload|secret-never-leak/);
+    return true;
+  });
+});
