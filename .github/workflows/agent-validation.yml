@@ -75,7 +75,7 @@ jobs:
               "does not return supplier links with credentials, local hosts or non-HTTPS schemes",
             ]
             required_tests.each do |name|
-              abort "Missing Skyscanner regression test: #{name}" unless tests.include?(%Q{test("#{name}")})
+              abort "Missing Skyscanner regression test: #{name}" unless tests.include?("test(\"" + name + "\"")
             end
             package = JSON.parse(File.read("package.json"))
             check = package.fetch("scripts").fetch("check")
