@@ -15,7 +15,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Contratos entre site, Agent, serviços e dados homologados.
 - [ ] Ambientes de desenvolvimento, homologação e produção comprovados.
 
-**Estado:** parcial. Há fundação de runtime e contratos implementados em branches; a cadeia ainda depende de integração e homologação.
+**Estado:** parcial. Há runtime e contratos em branches. O projeto Supabase está ativo (`ACTIVE_HEALTHY`) e possui esquema CMS com cinco tabelas públicas protegidas por RLS; porém, as nove migrações aplicadas no banco ainda não estão versionadas no repositório e os ambientes não foram comprovados.
 
 ### 2. Redesign VOEGO AIR 2.0
 - [ ] Redesign integrado na branch principal.
@@ -44,7 +44,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Auditoria e trilhas operacionais validadas no ambiente real.
 - [ ] Gestão e rotação de credenciais testadas sem exposição de segredos.
 
-**Estado:** parcial; há guardrails e testes em branches, mas a cadeia de segurança permanece pendente de merge e homologação.
+**Estado:** parcial. A auditoria read-only confirmou RLS nas cinco tabelas públicas, políticas de leitura pública limitadas a conteúdo publicado/configurações públicas, escrita administrativa restrita a `app_metadata.role=admin` com `aal2` e newsletter somente com consentimento. O Advisor de segurança apontou um alerta: proteção contra senhas vazadas desativada. Não foi alterada configuração de autenticação.
 
 ### 6. Pesquisa de viagens
 - [ ] Pesquisa de voos conectada à experiência do site e integrada na branch principal.
@@ -81,7 +81,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Marketing conectado às plataformas autorizadas, com publicação controlada.
 - [ ] Operações, filas, incidentes e escalonamento validados.
 
-**Estado:** parcial; existem módulos e especialistas em branches, mas a integração operacional final ainda não foi comprovada.
+**Estado:** parcial. O CMS e o painel administrativo já existem no site principal e no Supabase; integração com plataformas de marketing, suporte real e operações ainda não foi homologada.
 
 ### 11. Integração e homologação
 - [ ] Cadeia de PRs dependentes integrada na ordem correta.
@@ -117,6 +117,25 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 | #30 | Ordenação por preço, escalas e duração | Workflows #734 e #741 aprovados; 457 testes; draft e não mesclada |
 | #31 | Verificação local de prontidão e guia de acesso | Workflow #757 aprovado; 459 testes; draft e não mesclada |
 | #32 | Workflow manual com dupla aprovação para teste real | Workflow #758 aprovado; 459 testes; draft e não mesclada |
+
+## Auditoria read-only do Supabase — 24/12/2026
+
+- Projeto `iktcdnqwpkurwnmodfqc`: status `ACTIVE_HEALTHY`, PostgreSQL 17.12, região `sa-east-1`.
+- Tabelas públicas verificadas: `destinations` (4 registros), `articles` (3), `offers` (0), `newsletter_subscribers` (0) e `site_settings` (3). RLS está habilitado em todas.
+- Políticas verificadas: visitantes leem apenas destinos/artigos/ofertas publicados; configurações públicas limitadas às chaves `brand`, `contact` e `seo`; administradores precisam de `app_metadata.role=admin` e `aal2` para escrita; newsletter permite inserção com consentimento e não concede leitura pública.
+- Grants conferidos: `anon` não possui leitura de assinantes; `authenticated` não recebeu privilégios de escrita na newsletter; privilégios de escrita de conteúdo exigem autenticação e passam pelas políticas RLS.
+- Migrações registradas no projeto remoto: 9. O repositório principal ainda não contém `supabase/` nem histórico versionado correspondente. Não foi feita alteração de esquema ou de dados.
+- Edge Functions: nenhuma implantada.
+- Advisors: nenhum alerta de performance ou saúde; um alerta de segurança permanece — proteção contra senhas vazadas desativada. A correção depende de configuração de Auth no painel, não disponível pelas ferramentas conectadas nesta sessão.
+- Documentação consultada: changelog oficial até 23/12/2026 e guia atual de RLS. Não foi identificada mudança recente que invalide as políticas auditadas.
+
+## Atualização do Agent — 24/12/2026
+
+- Cadeia de engenharia `#9 → #33 → #36 → #39` conferida diretamente no GitHub: todas abertas, draft, não mescladas e marcadas como mergeable.
+- PR #39 reporta CI aprovado com 215 testes; o executor permanece protegido por aprovações explícitas e ainda não foi executado para escrever no repositório.
+- A cadeia de 48 especialistas (#10–#20), o adaptador OpenAI (#23/#24), a prévia do redesign (#8), a publicação Pages (#25) e a integração Skyscanner (#26–#32) permanecem em PRs dependentes e não mescladas.
+- A homepage da branch `main` ainda exibe o aviso de manutenção em tela cheia. A prévia VOEGO AIR 2.0 é isolada e não substitui a homepage oficial.
+- O arquivo ZIP de redesign recebido contém apenas `index.html` e `README.txt`; o README declara que newsletter, contato, afiliados, privacidade e termos ainda exigem configuração/validação antes de publicação.
 
 ## Critério de progresso
 
