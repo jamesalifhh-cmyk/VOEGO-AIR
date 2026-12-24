@@ -193,3 +193,10 @@ Campaign snapshot reporting can derive CTR, CPC, CPM, CPA and platform-attribute
 ### Optimization review gates
 
 \`evaluateCampaignOptimization\` requires operator-supplied minimum conversion count and reporting-window length, plus explicit CPA/ROAS targets for a scale candidate. An optional maximum spend without conversions can trigger \`pause_review\`, which is only a human-review recommendation. Incomplete metrics, incomplete pagination or an undersized window return \`insufficient_data\`. The evaluator never pauses, activates or changes a budget.
+
+
+### Local cross-platform campaign performance report
+
+\`marketing_build_performance_report\` is a deterministic local tool exposed to Marketing and Finance; it does not require external connector approval. It accepts up to eight complete report scopes, each containing up to 40 campaign rows, and builds normalized snapshots from Meta Ads, Google Ads or an explicitly identified manual import. The report keeps provider, account, currency, timezone, date range, attribution window and source API version isolated. It never creates a grand total across incompatible scopes. Missing metric fields remain null, incomplete pagination marks the scope partial, and platform-attributed ROAS is never described as profit or reconciled revenue.
+
+To report on a paginated account, collect all campaign pages first, combine the unique campaign rows for that same scope, and mark \`paginationComplete=true\` only after the final page confirms there are no more results. Do not submit duplicate campaigns or mix different account/date/currency/attribution scopes into one report object. The output is bounded to eight scopes and 80 campaign rows.
