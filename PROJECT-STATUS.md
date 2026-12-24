@@ -305,3 +305,11 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - A documentação oficial confirma que redirects precisam estar em Auth > URL Configuration: https://supabase.com/docs/guides/auth/redirect-urls. O allowlist do projeto não é exposto pelas ferramentas conectadas; o valor pretendido continua `https://voego-air.github.io/admin.html`, mas não está confirmado no Dashboard.
 - Os testes finais, a restauração do snapshot em ambiente temporário, testes integrados, rebase/merge das PRs dependentes e homologação ponta a ponta continuam deliberadamente reservados para a etapa posterior.
 - Nenhuma alteração foi feita na branch `main`, em produção, nas configurações de Auth, no plano Supabase, ou em fornecedores externos.
+
+
+## Atualização de hardening dos contratos — 24/12/2026
+
+- PR #48 foi ampliada no head `a95368a563405409f4f58cfbb8e91336d863a4f4`: validações auxiliares rejeitam padrões comuns de e-mail, CPF/CNPJ e cartões em referências, localizadores, descrições, chaves de idempotência, IDs de eventos e códigos selecionados. Novos casos de regressão foram especificados no arquivo de teste; não foram executados.
+- PR #49 foi ampliada no head `2dc625325c341a84bef79896b21a3a0dafbb7228`: os rascunhos de marketing e planos operacionais também rejeitam padrões comuns de dados pessoais/pagamento em campos textuais. O README e os contratos documentam que essa filtragem não é DLP completa.
+- PR #48 permanece aberta, draft e mergeable, empilhada sobre PR #39. PR #49 permanece aberta, draft e não mergeable porque sua base é a PR #48 que avançou; não fazer rebase nesta etapa reservada à integração.
+- Não foram executados testes unitários/finais, chamadas de fornecedores, alterações de produção, merges, deploys nem operações financeiras.
