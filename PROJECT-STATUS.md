@@ -453,3 +453,12 @@ A varredura estrutural após as correções conferiu as branches atuais, sem dis
 - PR #32 Skyscanner live validation: 5 workflows, 5 checkouts isolados, nenhuma Action externa sem SHA de 40 caracteres.
 - O commit oficial fixado para `actions/checkout@v5.0.0` foi confirmado diretamente no repositório oficial `actions/checkout`: `08c6903cd8c0fde910a37f88322edcfb5dd907a8` (40 caracteres). A referência truncada e a variante duplicada foram corrigidas.
 - Essas verificações foram feitas por leitura dos arquivos; não substituem a execução de CI/testes, que permanece reservada. As branches empilhadas não foram rebaseadas nem integradas.
+
+
+## Sanitização expandida para revisão cruzada — 24/12/2026
+
+- PR #24 head atual: `345718de822638a12c3a01d7614fc59435e8f343`. A PR permanece draft e empilhada sobre #23.
+- A cópia enviada ao revisor secundário passa a remover padrões comuns de JWT, Google API keys, Slack tokens, Stripe secret/restricted keys, AWS access-key IDs AKIA/ASIA e blocos PEM de chave privada, além das categorias anteriormente cobertas.
+- Novos casos de regressão foram adicionados e incluídos em `npm run check`. A suíte não foi executada nesta etapa.
+- A sanitização é defesa por padrões, não DLP completa; conteúdo confidencial/sensível continua fora do escopo recomendado da revisão cruzada.
+- Nenhuma chamada paga ou envio real a provedor ocorreu.
