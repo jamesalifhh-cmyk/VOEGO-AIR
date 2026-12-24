@@ -81,7 +81,7 @@ test("enforces customer allowlist and validates bounded reporting windows before
     customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-01' OR 1=1", limit: 10,
   }), /real calendar date/);
   await assert.rejects(handlers.google_ads_campaign_insights({
-    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 10, afterCampaignId: "1 OR 1=1",
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8, afterCampaignId: "1 OR 1=1",
   }), /numeric Google Ads campaign ID cursor/);
   await assert.rejects(handlers.google_ads_campaign_insights({
     customerId: "1234567890", dateStart: "2026-01-01", dateEnd: "2026-04-10", limit: 10,
