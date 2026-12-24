@@ -19,6 +19,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 ## Fases
 
 ### 1. Fundação e arquitetura
+- [~] Auditoria de arquitetura, inventário Supabase, schema reference/snapshot e preparação de contratos documentados em branches.
 - [ ] Arquitetura final integrada e aprovada na branch principal.
 - [ ] Contratos entre site, Agent, serviços e dados homologados.
 - [ ] Ambientes de desenvolvimento, homologação e produção comprovados.
@@ -26,6 +27,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 **Estado:** parcial. Há runtime e contratos em branches. O projeto Supabase está ativo (`ACTIVE_HEALTHY`) e possui esquema CMS com cinco tabelas públicas protegidas por RLS. O snapshot DDL e o inventário de policies/grants agora estão versionados em branch; as nove migrations históricas continuam sem seus corpos SQL originais, e o snapshot ainda não foi restaurado/comparado em homologação. Os ambientes também não foram comprovados.
 
 ### 2. Redesign VOEGO AIR 2.0
+- [~] Prévia do redesign VOEGO AIR 2.0 implementada em branch, com CMS read-only, fallback e validação estática.
 - [ ] Redesign integrado na branch principal.
 - [ ] Responsividade e acessibilidade validadas nos dispositivos-alvo.
 - [ ] Navegação e fluxos reais conectados aos serviços.
@@ -33,6 +35,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 **Estado:** em andamento; PR #8 permanece em rascunho e não mesclada. A prévia agora consulta o CMS Supabase em modo somente leitura para carregar até cinco destinos publicados, com chave publishable, RLS, renderização via DOM seguro, imagens HTTPS e fallback estático. O validador automatizado foi ampliado para verificar esses limites. Workflows #51508799410 (prévia) e #51508799423 (qualidade do site) passaram no head atualizado; nenhuma publicação foi realizada.
 
 ### 3. Motor Super Agent
+- [~] Runtime GitHub-first, orquestração multiárea, executor isolado, auditoria e workflows protegidos preparados em PRs draft.
 - [ ] Runtime completo integrado e executável no ambiente oficial.
 - [ ] Planejamento, roteamento, ferramentas, memória operacional e execução multi-etapas homologados.
 - [x] Cliente Anthropic nativo integrado na branch principal por PR #21.
@@ -41,6 +44,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 **Estado:** preparação técnica ampla concluída em branches: runtime GitHub-first, oito departamentos, loop de ferramentas, planejamento multiárea, orçamento, auditoria, adaptador de escrita isolado, workflows manual/recorrente e hardening de permissões. PRs #9/#33/#36/#39 e #23/#24 seguem draft/empilhadas; integração no produto oficial e homologação multiprovedor ficam para a etapa reservada.
 
 ### 4. Oito departamentos e 48 especialistas
+- [~] 48 especialistas distribuídos pelos oito departamentos e permissões específicas implementados nas PRs #10–#20.
 - [ ] Catálogo completo integrado na branch principal.
 - [ ] Roteamento, permissões departamentais e execução de especialistas homologados.
 - [ ] Testes integrados de ponta a ponta após merge.
@@ -48,6 +52,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 **Estado:** catálogo de 48 especialistas e permissões por departamento preparados nas PRs #10–#20; o runtime valida a seleção e os limites. Integração e homologação dos perfis continuam reservadas.
 
 ### 5. Segurança, permissões e auditoria
+- [~] Gating de chamadas pagas, conectores, escrita, tokens e cadeia de suprimentos preparado e verificado estaticamente nas branches.
 - [ ] Modelo de permissões e aprovações integrado e homologado.
 - [ ] Auditoria e trilhas operacionais validadas no ambiente real.
 - [ ] Gestão e rotação de credenciais testadas sem exposição de segredos.
@@ -55,6 +60,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 **Estado:** preparação de segurança concluída em branches: permissões read-only por padrão, aprovações independentes para chamadas pagas/conectores/escritas, segredos restritos à etapa final, Actions fixadas por SHA, checkout sem credenciais persistentes, validadores de regressão e hardening de privacidade. No Supabase, RLS e policies foram auditadas; seguem externos a allowlist real de redirects e Leaked Password Protection (plano Free, requisito Pro+). Nenhuma configuração Auth foi alterada.
 
 ### 6. Pesquisa de viagens
+- [~] Busca, autosuggest, refresh, detalhes e ranking Skyscanner implementados em branches, com teste real separado e protegido.
 - [ ] Pesquisa de voos conectada à experiência do site e integrada na branch principal.
 - [ ] Autosuggest de cidades/aeroportos homologado com acesso real.
 - [ ] Atualização de tarifas e apresentação de itinerários homologadas.
@@ -63,6 +69,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 **Estado:** preparação funcional concluída em branches: adaptador Flights Live Prices v3, autosuggest, refresh, detalhes, ordenação, verificação local de prontidão e smoke test com duas aprovações. PRs #26–#32 seguem draft. O workflow live está restrito a `main`, a segredo só entra no passo aprovado, as Actions estão fixadas em SHA e os checkouts não persistem credenciais. PR #32 head `0ed9911db40b5c72dcab6ca22762b43ce3838f4d`; o hardening recente e os novos casos de timeout ainda não foram testados. Acesso comercial, credencial e smoke test real dependem da Skyscanner e de autorização.
 
 ### 7. Integrações com fornecedores e inventário
+- [~] Onboarding, diagnóstico local e workflow live de uma busca + refresh com dupla aprovação preparados; credencial e acesso comercial continuam externos.
 - [ ] Acesso comercial Skyscanner aprovado e credencial válida confirmada.
 - [ ] Teste real de busca e atualização de tarifa concluído.
 - [ ] Contratos de fornecedores adicionais e fallback homologados.
@@ -71,6 +78,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 **Estado:** preparação técnica do adaptador e do workflow concluída em branches; nenhum endpoint/segredo foi exposto e nenhuma chamada real foi executada. Restam aprovação comercial/credencial Skyscanner, smoke test real aprovado e validação de operação.
 
 ### 8. Reservas, alterações e cancelamentos
+- [~] Contrato de reserva, máquina de estados, allowlist e proposta SQL de persistência idempotente/ledger preparados em PR #48.
 - [ ] Fornecedor de reservas aprovado e integrado.
 - [ ] Criação, consulta, alteração e cancelamento homologados.
 - [ ] Idempotência, reconciliação e tratamento de falhas testados.
@@ -78,6 +86,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 **Estado:** contratos de reserva prontos e operações bloqueadas por padrão. PR #48 também contém a proposta DDL `supabase/COMMERCE-LEDGER-PROPOSAL.sql`: chaves únicas com hash SHA-256, ledger de eventos imutável, RLS sem acesso público, grants mínimos e algoritmo transacional documentado. A proposta não foi aplicada. Adapter transacional, escolha de fornecedor, credenciais e homologação ficam para a integração autorizada.
 
 ### 9. Pagamentos e reembolsos
+- [~] Intenção de pagamento, controle de valor/versão, restrição de dados e proposta SQL de ledger preparada em PR #48.
 - [ ] Provedor de pagamentos aprovado e integrado.
 - [ ] Autorização, captura, estorno e reembolso homologados.
 - [ ] Reconciliação financeira, antifraude e trilha de auditoria validadas.
@@ -85,6 +94,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 **Estado:** intenção de pagamento, estado/versão, limites de captura/reembolso e proposta de persistência durável estão preparados na PR #48. Checkout, autorização, captura, void e refund permanecem bloqueados; nenhum PSP foi escolhido, nenhum segredo provisionado e nenhum pagamento foi processado. Adaptador de PSP, webhooks, reconciliação e homologação ficam para integração após aprovação.
 
 ### 10. Suporte, marketing e operações
+- [~] Contratos draft-only de suporte, marketing afiliado e operações, com runbook e rollback, preparados em PR #49.
 - [ ] Fluxos reais de suporte integrados e homologados.
 - [ ] Marketing conectado às plataformas autorizadas, com publicação controlada.
 - [ ] Operações, filas, incidentes e escalonamento validados.
@@ -100,7 +110,8 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 **Estado:** pendente. CI de branches comprova testes automatizados, não homologação ponta a ponta nem disponibilidade real dos fornecedores.
 
 ### 12. Lançamento, monitoramento e expansão
-- [ ] Aprovação de lançamento e publicação em produção.
+- [x] Site institucional estático publicado via GitHub Pages, com workflow de deploy e quality checks aprovados.
+- [ ] Aprovação de lançamento do produto completo e publicação dos fluxos operacionais em produção.
 - [ ] Monitoramento, alertas, métricas, backups e resposta a incidentes ativos.
 - [ ] Plano de suporte, continuidade e expansão aprovado.
 
@@ -110,8 +121,8 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 
 | PR | Fase | Implementação preparada | Estado real |
 |---|---:|---|---|
-| [#48 — contratos de comércio](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/48) | 8 e 9 | Máquina de estados para reservas e intenções de pagamento, controles de versão/idempotência em memória, allowlists de dados, referências externas e bloqueio fechado de operações. | Draft aberto; head `9f1b9bead94a06e0f57e3a51449f3438560f63c8`; GitHub reporta mergeable. Empilhado sobre PR #39. Sem fornecedor/PSP, API real ou banco transacional; testes desta etapa não executados. |
-| [#49 — contratos de suporte e operações](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/49) | 10 | Rascunhos de atendimento, marketing com disclosure afiliado e planos operacionais com rollback obrigatório; runbook proposto de incidentes, conciliação, privacidade e escalonamento. | Draft aberto; head `e14cd4c4526deba71d4879a9add1d4a7b83e5c23`; GitHub reporta `mergeable=false` após avanço da branch-base. Atualização/rebase fica para a fase de integração. Sem plataformas conectadas, mensagens enviadas, publicações ou execução de infraestrutura. |
+| [#48 — contratos de comércio](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/48) | 8 e 9 | Máquinas de estado, allowlists, hardening de privacidade e proposta SQL para reservas, payment intents e ledger append-only com hashes/idempotência. | Draft aberto; head `a81f29bfba582932d0476deda6d92b034c2724c1`; base PR #39. SQL não aplicado; adapter transacional, fornecedor/PSP e testes continuam pendentes. |
+| [#49 — contratos de suporte e operações](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/49) | 10 | Rascunhos de atendimento, marketing afiliado e planos operacionais com rollback; runbook de incidentes, conciliação, privacidade e escalonamento. | Draft aberto; head `2dc625325c341a84bef79896b21a3a0dafbb7228`; `mergeable=false` após avanço da base #48. Rebase reservado à integração; plataformas externas não conectadas. |
 
 Os arquivos de teste foram adicionados como especificações executáveis, mas permanecem sem execução conforme o escopo desta etapa. A existência de contratos não muda o estado de homologação de produção.
 
@@ -346,8 +357,8 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 
 ## Supply chain e least privilege dos workflows — 24/12/2026
 
-- PR #23 head atual: `73678d10bcd8812cb73a4e4c263d53754a0cf213`, draft/open/mergeable.
-- PR #24 head atual: `3b460d424e34a5bd551bd762e8548186fb934e61`, draft/open/não mergeable enquanto a base #23 avança; atualização de base reservada à integração.
+- PR #23 head atual: `b4f4e249bf3e802e864b05ffc2289b403f35c602`, draft/open/mergeable.
+- PR #24 head atual: `2793a7bddf1216c4faa691af68d37ef5369b6530`, draft/open/não mergeable enquanto a base #23 avança; atualização de base reservada à integração.
 - Actions externas nos quatro workflows do runtime/site/extensão foram fixadas em commits oficiais: checkout v5.0.0 `08c6903cd8c0fde910a37f88322edcfb5dd907a8`, setup-node v5.0.0 `a0853c24544627f65ddf259abe73b1d18a591444`, upload-artifact v4.6.2 `ea165f8d65b6e75b540449e92b4886f43607fa02`, checkout v4.2.2 `11bd71901bbe5b1630ceea73d27597364c9af683`, setup-python v5.6.0 `a26af69be951a213d495a4c3e4e4022e16d87065`.
 - O workflow `agent-validation.yml` passou a conter uma verificação estática para exigir SHA de 40 caracteres em todas as Actions externas e evitar retorno acidental a tags móveis.
 - `GITHUB_TOKEN` passou a ser disponibilizado somente com aprovação simultânea de chamada paga e de conectores externos. Permissões do workflow continuam estritamente read-only para `contents`, `issues` e `pull-requests`; o cliente de escrita continua fora do workflow manual.
