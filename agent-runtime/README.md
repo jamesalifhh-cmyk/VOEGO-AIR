@@ -220,3 +220,10 @@ Marketing and Finance can use the local \`marketing_build_performance_report\` t
 
 
 Marketing and Finance also have a local campaign-optimization review tool. It evaluates complete campaign snapshots against explicit conversion, period, CPA and ROAS thresholds and returns a review recommendation only. Scale candidates, holds and pause reviews never execute changes; campaign and budget mutation authorization remains false.
+
+
+### First-party revenue reconciliation
+
+The local `marketing_reconcile_revenue` tool compares operator-supplied first-party order records with separately scoped Meta, Google or manual platform-attribution values. It validates unique order IDs, reporting dates, order statuses, currencies and non-negative amounts; excludes cancelled orders from recognized revenue; subtracts refunds; and keeps currency scopes separate. Each platform account remains a separate comparison. Meta and Google attributed conversion values are never added together or treated as accounting revenue.
+
+The output reports gross sales, net revenue and contribution before advertising. Contribution is not net profit: taxes, fixed overhead and any costs not supplied by the operator are outside the calculation. Refunds exceeding gross sales in a currency scope are marked for manual review. Comparisons are directional only and do not establish incremental lift, causal impact or accounting reconciliation. No order system is connected by this local tool; the operator must provide the records, and no external requests or writes occur.
