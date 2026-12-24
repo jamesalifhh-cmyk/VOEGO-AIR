@@ -101,7 +101,7 @@ function boundIssue(issue) {
   };
 }
 
-export function createToolRegistry({ githubReadClient, allowedTools } = {}) {
+export function createToolRegistry({ githubReadClient, allowedTools, onChangeProposal } = {}) {
   if (!githubReadClient || typeof githubReadClient !== "object") {
     throw new TypeError("A read-only GitHub client is required.");
   }
@@ -131,7 +131,12 @@ export function createToolRegistry({ githubReadClient, allowedTools } = {}) {
     github_review_change_proposal: async (input) => {
       rejectUnknownKeys(input, ["title", "summary", "changes"]);
       if (!Array.isArray(input.changes)) throw new TypeError("changes must be an array.");
-      return reviewChangeProposal(input);
+      const reviewed = reviewChangeProposal(input);
+      if (onChangeProposal !== undefined) {
+        if (typeof onChangeProposal !== "function") throw new TypeError("onChangeProposal must be a function.");
+        await onChangeProposal(structuredClone(input), reviewed);
+      }
+      return reviewed;
     },
     github_get_issue: async (input, context) => {
       rejectUnknownKeys(input, ["issueNumber"]);
