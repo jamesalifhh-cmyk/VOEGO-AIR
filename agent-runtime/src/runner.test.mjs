@@ -1319,3 +1319,20 @@ test("Finance receives the local cross-platform campaign report without external
   assert.equal(request.tools.some((tool) => tool.name === "google_ads_campaign_insights"), false);
   assert.equal(request.tools.some((tool) => tool.name === "meta_ads_campaign_insights"), false);
 });
+
+
+test("central specialist registry rejects cross-department selections before provider invocation", async () => {
+  let called = false;
+  await assert.rejects(
+    runTask({
+      task: "Build an accessible website",
+      requestedDepartment: "engineering",
+      marketingSpecialist: "copywriter",
+      allowPaidCall: true,
+      environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+      client: { createMessage: async () => { called = true; return { text: "unexpected" }; } },
+    }),
+    /does not belong|Unknown Engineering specialist/,
+  );
+  assert.equal(called, false);
+});
