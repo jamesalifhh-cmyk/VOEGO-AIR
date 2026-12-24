@@ -289,6 +289,27 @@ export function formatExecutionRecoveryReport(report) {
   ].join("\n");
 }
 
+export async function inspectExecutionHistory(fileName, {
+  directory = ".agent-history",
+  read,
+} = {}) {
+  if (typeof fileName !== "string" || !/^[A-Za-z0-9._-]{1,100}\.jsonl$/.test(fileName)) {
+    throw new TypeError("History inspection accepts only a JSONL filename, not a path.");
+  }
+  if (typeof directory !== "string" || directory.trim() === "" || directory.length > 1024) {
+    throw new TypeError("A bounded history directory is required.");
+  }
+  const { join } = await import("node:path");
+  const filePath = join(directory, fileName);
+  const entries = await readExecutionJournal(filePath, read ? { read } : {});
+  const recovery = classifyExecutionRecovery(entries);
+  return Object.freeze({
+    fileName,
+    recovery,
+    markdown: formatExecutionRecoveryReport(recovery),
+  });
+}
+
 export function aggregateAuditRecords(records) {
   if (!Array.isArray(records) || records.length > 10_000) {
     throw new RangeError("Audit history must be an array containing at most 10000 records.");
