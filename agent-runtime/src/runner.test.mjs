@@ -1012,6 +1012,26 @@ test("routes Operations tasks to a specialist and injects automation guardrails"
   assert.match(request.system, /Não execute workflows/);
 });
 
+test("routes Customer Support tasks to a specialist and injects privacy guardrails", async () => {
+  let request;
+  const result = await runTask({
+    task: "Solicitar reembolso de cobrança duplicada",
+    requestedDepartment: "customer_support",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Solicitação organizada para revisão humana.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.supportSpecialist, "refunds_billing");
+  assert.equal(result.supportSpecialistName, "Especialista em Reembolsos e Cobrança");
+  assert.match(request.system, /Especialista de Atendimento: Especialista em Reembolsos e Cobrança/);
+  assert.match(request.system, /Não reserve, altere, cancele/);
+  assert.match(request.system, /Não solicite senhas/);
+});
+
 test("exposes Meta Ads Insights only after the independent external-connector approval", async () => {
   const environment = {
     VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
