@@ -107,6 +107,31 @@ jobs:
             end
           '
 
+      - name: Validate immutable actions and checkout credential isolation
+        run: |
+          ruby -e '
+            require "yaml"
+            paths = Dir.glob("../.github/workflows/*.{yml,yaml}")
+            abort "No GitHub workflow files found" if paths.empty?
+            paths.each do |path|
+              raw = File.read(path)
+              checkouts = raw.scan(/^\s*uses:\s*actions\/checkout@/).length
+              persisted = raw.scan(/^\s+persist-credentials:\s*false\s*$/).length
+              abort "#{path}: every checkout must have exactly one persist-credentials: false" unless checkouts == persisted
+              workflow = YAML.load_file(path) || {}
+              workflow.fetch("jobs", {}).each do |job_name, job|
+                (job["steps"] || []).each do |step|
+                  ref = step["uses"]
+                  next unless ref && !ref.start_with?("./", "docker://")
+                  abort "#{path}:#{step["name"]} must pin external Actions to a full 40-character SHA" unless ref.match?(/\A[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}\z/)
+                  if ref.start_with?("actions/checkout@")
+                    abort "#{path}:#{step["name"]} must disable persisted credentials" unless step.fetch("with", {})["persist-credentials"] == false
+                  end
+                end
+              end
+            end
+          '
+
       - name: Validate GitHub write adapter safety boundaries
         run: |
           ruby -e '
