@@ -287,3 +287,13 @@ Todos os perfis aceitam seleção explícita por CLI, além do roteamento por pa
 O arquivo `src/specialist-registry.mjs` centraliza o catálogo dos 48 especialistas e conecta as oito áreas aos respectivos resolvedores e instruções existentes. A API exporta `listAllSpecialists()`, `listDepartmentSpecialists(department)`, `getDepartmentSpecialist(department, specialistId)`, `getDepartmentSpecialistInstruction(department, specialistId)` e `resolveDepartmentSpecialist(department, task, requestedSpecialist)`.
 
 O runtime usa esse registro central para selecionar o especialista de cada tarefa. A seleção explícita é validada dentro do departamento solicitado; IDs desconhecidos ou pertencentes a outra área são rejeitados antes da chamada ao provedor. Os metadados retornados são cópias imutáveis, e a especialização não amplia permissões de ferramentas, conectores ou ações. Os testes verificam os oito departamentos, seis perfis por departamento, 48 IDs únicos, instruções disponíveis, resolução automática e bloqueio de seleção cruzada.
+
+
+O catálogo também pode ser consultado localmente sem tarefa, credenciais ou chamada ao modelo:
+
+```bash
+node src/runner.mjs --list-specialists
+node src/runner.mjs --list-specialists --department engineering
+```
+
+A primeira forma lista os 48 perfis; a segunda limita a listagem ao departamento informado.
