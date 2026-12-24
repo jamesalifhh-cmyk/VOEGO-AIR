@@ -36,12 +36,15 @@ test("commerce tables require RLS and expose no public policies", () => {
     assert.match(sql, new RegExp("ALTER TABLE public\\." + table + " ENABLE ROW LEVEL SECURITY;"));
   }
   assert.match(sql, /REVOKE ALL ON TABLE[\s\S]+FROM PUBLIC, anon, authenticated, service_role;/);
+  assert.doesNotMatch(sql, /CREATE POLICY/i);
 });
 
 test("commerce grants remain minimal and provider event history append-only", () => {
   assert.match(sql, /GRANT SELECT, INSERT, UPDATE ON TABLE[\s\S]+public\.commerce_reservations,[\s\S]+public\.commerce_payment_intents[\s\S]+TO service_role;/);
   assert.match(sql, /GRANT SELECT, INSERT ON TABLE public\.commerce_provider_events TO service_role;/);
+  assert.match(sql, /commerce_provider_events[\s\S]+GRANT SELECT, INSERT ON TABLE public\.commerce_provider_events/);
   assert.doesNotMatch(sql, /GRANT[^;]*DELETE[^;]*commerce_/i);
+  assert.doesNotMatch(sql, /GRANT[^;]*TRUNCATE[^;]*commerce_/i);
 });
 
 test("schema constraints block common sensitive data in identifiers and descriptions", () => {
