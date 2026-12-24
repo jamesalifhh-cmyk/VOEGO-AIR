@@ -7,7 +7,7 @@ function makeHandlers(overrides = {}) {
     openstreetmap: { osm_geocode: async ({ query }) => [{ displayName: query }], osm_route: async ({ profile }) => ({ profile, distanceMeters: 1200 }) },
     openseo: { openseo_site_overview: async () => ({ clicks: 12 }), openseo_keyword_research: async ({ topic }) => ({ topic, opportunities: 3 }) },
     supabase: { supabase_list_allowed_tables: async () => ["safe_table"], supabase_read_table: async ({ table, columns, limit }) => ({ table, columns, limit, rows: [] }) },
-    travel_local: { travel_prepare_search: async (input) => ({ status: "search_link_prepared", type: input.type, bookingCreated: false, paymentTaken: false }), skyscanner_flights_search: async (input) => ({ status: "inventory_normalized", origin: input.originIata, liveAvailabilityVerified: false, bookingCreated: false, paymentTaken: false }) },
+    travel_local: { travel_prepare_search: async (input) => ({ status: "search_link_prepared", type: input.type, bookingCreated: false, paymentTaken: false }), skyscanner_autosuggest_places: async (input) => ({ status: "suggestions_ready", suggestions: [{ entityId: "27544008", name: input.searchTerm }] }), skyscanner_flights_search: async (input) => ({ status: "inventory_normalized", origin: input.originIata || input.originEntityId, liveAvailabilityVerified: false, bookingCreated: false, paymentTaken: false }) },
     marketing_local: { marketing_reconcile_revenue: async (input) => {
       const { buildRevenueReconciliation } = await import("./marketing-reconciliation.mjs");
       return buildRevenueReconciliation(input);
@@ -17,7 +17,7 @@ function makeHandlers(overrides = {}) {
 }
 
 test("catalog contains only bounded read capabilities", () => {
-  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "skyscanner_flights_search", "travel_prepare_search", "marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_evaluate_campaign_optimization", "marketing_build_performance_report", "marketing_reconcile_revenue", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
+  assert.deepEqual(connectorCatalog.map((x) => x.name), ["osm_geocode", "osm_route", "skyscanner_autosuggest_places", "skyscanner_flights_search", "travel_prepare_search", "marketing_create_campaign_blueprint", "marketing_create_creative_brief_batch", "marketing_calculate_metrics", "marketing_evaluate_campaign_optimization", "marketing_build_performance_report", "marketing_reconcile_revenue", "google_ads_campaign_insights", "meta_ads_campaign_insights", "meta_ad_library_search", "openseo_site_overview", "openseo_keyword_research", "supabase_list_allowed_tables", "supabase_read_table"]);
   assert.equal(connectorCatalog.some((x) => /write|delete|update|execute_sql/i.test(x.name)), false);
 });
 test("travel search preparation is local, Travel-only and never books or pays", async () => {
@@ -410,4 +410,31 @@ test("Skyscanner live flight search is restricted to Travel and validates bounde
     outboundDate: "2027-05-10",
     payment: true,
   }, "travel"), /unsupported fields/);
+});
+
+test("Skyscanner autosuggest is Travel-only and returns place suggestions", async () => {
+  const registry = createConnectorRegistry({ handlers: makeHandlers() });
+  assert.ok(registry.listTools("travel").some((tool) => tool.name === "skyscanner_autosuggest_places"));
+  assert.equal(registry.listTools("research").some((tool) => tool.name === "skyscanner_autosuggest_places"), false);
+  const result = await registry.execute("skyscanner_autosuggest_places", { searchTerm: "Lisboa", market: "BR", locale: "pt-BR" }, "travel");
+  assert.equal(result.connector, "travel_local");
+  assert.equal(result.data.status, "suggestions_ready");
+  await assert.rejects(registry.execute("skyscanner_autosuggest_places", { searchTerm: "x" }, "travel"), /between 2 and 100/);
+  await assert.rejects(registry.execute("skyscanner_autosuggest_places", { searchTerm: "Lisboa", limit: 100 }, "travel"), /between 1 and 20/);
+});
+
+test("Skyscanner flight tool accepts one entity ID per endpoint and rejects ambiguous identifiers", async () => {
+  const registry = createConnectorRegistry({ handlers: makeHandlers() });
+  const result = await registry.execute("skyscanner_flights_search", {
+    originEntityId: "27544008",
+    destinationEntityId: "95565050",
+    outboundDate: "2027-05-10",
+  }, "travel");
+  assert.equal(result.data.origin, "27544008");
+  await assert.rejects(registry.execute("skyscanner_flights_search", {
+    originIata: "GRU",
+    originEntityId: "27544008",
+    destinationIata: "LIS",
+    outboundDate: "2027-05-10",
+  }, "travel"), /exactly one IATA code or entity ID/);
 });
