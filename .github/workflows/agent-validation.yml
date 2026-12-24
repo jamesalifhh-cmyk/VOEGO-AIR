@@ -140,10 +140,20 @@ jobs:
             paths = Dir.glob("../.github/workflows/*.{yml,yaml}")
             abort "No GitHub workflow files found" if paths.empty?
             paths.each do |path|
-              raw = File.read(path)
-              checkouts = raw.scan(/^\s*uses:\s*actions\/checkout@/).length
-              persisted = raw.scan(/^\s+persist-credentials:\s*false\s*$/).length
-              abort "#{path}: every checkout must have exactly one persist-credentials: false" unless checkouts == persisted
+              lines = File.read(path).lines
+              step_starts = lines.each_index.select { |index| lines[index].match?(/^\s+-\s+name:\s*/) }
+              lines.each_with_index do |line, index|
+                next unless line.match?(/^\s+uses:\s*actions\/checkout@/)
+                starts = step_starts.select { |step_start| step_start <= index }
+                abort "#{path}:#{index + 1}: checkout must be inside a named step" if starts.empty?
+                step_start = starts.last
+                following = step_starts.select { |step_start| step_start > index }
+                step_end = following.empty? ? lines.length : following.first
+                block = lines[step_start...step_end]
+                checkout_count = block.count { |entry| entry.match?(/^\s+uses:\s*actions\/checkout@/) }
+                persist_count = block.count { |entry| entry.match?(/^\s+persist-credentials:\s*false\s*$/) }
+                abort "#{path}:#{index + 1}: each checkout step must contain exactly one persist-credentials: false" unless checkout_count == 1 && persist_count == 1
+              end
               workflow = YAML.load_file(path) || {}
               workflow.fetch("jobs", {}).each do |job_name, job|
                 (job["steps"] || []).each do |step|
