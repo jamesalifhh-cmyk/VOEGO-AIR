@@ -262,5 +262,5 @@ test("local Marketing tools create safe plans, paginate creative briefs and calc
     objective: "Teste", offer: "Oferta", targetAudience: "Público",
   }, "finance"), /not available/);
   const metrics = await registry.execute("marketing_calculate_metrics", { spend: 100, clicks: 20 }, "finance");
-  assert.equal(metrics.cpc, 5);
+  assert.equal(metrics.data.cpc, 5);
 });
