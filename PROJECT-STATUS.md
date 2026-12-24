@@ -539,3 +539,11 @@ Essas PRs continuam em draft e não foram integradas. Os resultados de CI anteri
 - PR #48 (ledger comercial e contratos): `cd9cb1d166a2e166ba50f9d660f7a99c61634428`.
 - PR #49 (suporte/marketing/operações): `0c8904bd6f7dfe00c6c52b126210347a4af39902`.
 - As três PRs continuam draft. Nenhuma suíte foi executada, nenhum provedor foi chamado e o DDL não foi aplicado.
+
+
+## Fechamento da documentação de sanitização e testes preparados — 24/12/2026
+
+- PR #24 (head `5e392a845507a3631d03f257b543eb9abccfce6b`): sanitização da revisão cruzada cobre credenciais de provedores conhecidas e atribuições genéricas de segredo. Os testes estão incluídos em `node --test`; não foram executados.
+- PR #48 (head `cd9cb1d166a2e166ba50f9d660f7a99c61634428`): contratos de reserva/pagamento, helper SQL de credenciais e especificação estática no pacote. `npm run check` inclui a sintaxe de `commerce-schema-proposal.test.mjs`; nenhum teste ou SQL foi executado.
+- PR #49 (head `0c8904bd6f7dfe00c6c52b126210347a4af39902`): contratos de suporte, marketing e operações cobrem credenciais conhecidas e atribuições genéricas; README e OPERATIONS-CONTRACTS atualizados. Testes não executados.
+- As três PRs continuam draft; PR #24 e #49 seguem dependentes de suas bases empilhadas e não foram rebaseadas. Nenhuma integração, chamada paga, conexão de fornecedor ou alteração Supabase ocorreu.
