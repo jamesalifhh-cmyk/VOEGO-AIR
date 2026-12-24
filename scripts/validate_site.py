@@ -201,6 +201,17 @@ for page in pages:
             ERRORS.append(f"{page.name}: missing structured data (JSON-LD)")
 
 
+admin_source = (ROOT / "admin.html").read_text(encoding="utf-8")
+if "window.location.origin+window.location.pathname" not in admin_source:
+    ERRORS.append("admin.html: password recovery must return to the current deployment origin and path")
+if "voego-air.vercel.app/admin.html" in admin_source:
+    ERRORS.append("admin.html: password recovery must not hardcode the Vercel fallback domain")
+if "user?.app_metadata?.role!=='admin'" not in admin_source or "aalData.currentLevel!=='aal2'" not in admin_source:
+    ERRORS.append("admin.html: administrative access must require admin role and aal2")
+if "sb_publishable_" not in admin_source or "service_role" in admin_source:
+    ERRORS.append("admin.html: browser must use a publishable key and never a service-role key")
+
+
 homepage_search = (ROOT / "index.html").read_text(encoding="utf-8")
 if 'role="search"' not in homepage_search or 'aria-label="Pesquisar viagens e serviços"' not in homepage_search:
     ERRORS.append("index.html: search form must expose an accessible search landmark and name")
