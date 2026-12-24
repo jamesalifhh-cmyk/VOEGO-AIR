@@ -321,3 +321,13 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - Os checks Netlify dos previews do site e o preview Vercel do projeto `voego-air` reportaram sucesso.
 - O check Vercel do projeto separado `voego-air-agent` falhou no estágio de inicialização do build, antes de compilar: `NOW_SANDBOX_WORKER_ROOTDIR_NOT_EXIST`. O log confirma que a configuração do projeto Vercel aponta Root Directory `agent-runtime`, diretório ausente na branch `fix/remove-maintenance-stamp`, que contém apenas a correção da homepage.
 - Isso é incompatibilidade da configuração externa do projeto auxiliar, não falha do código do site nem dos checks GitHub Pages. O projeto oficial usa GitHub Pages; não alterar o Root Directory ou transformar Vercel em hospedagem primária sem decisão arquitetural expressa.
+
+
+## Hardening de privacidade da revisão cruzada — 24/12/2026
+
+- PR #24 (`feat/claude-openai-review`) recebeu uma camada de mascaramento antes do envio ao segundo provedor: padrões conhecidos de Bearer tokens, chaves `sk-`, tokens GitHub, access keys AWS, e-mails, CPF, CNPJ e números de cartão são substituídos por marcadores.
+- O mascaramento é aplicado somente à cópia enviada ao revisor; a resposta principal ao operador permanece inalterada. O revisor continua sem ferramentas, payloads de ferramentas ou segredos de execução.
+- O opt-in `enable_model_review` agora informa claramente que contexto e resposta candidata são encaminhados ao segundo provedor e que haverá uma segunda chamada paga. A aprovação paga principal continua obrigatória e independente.
+- README e `OPERATIONS-READINESS.md` documentam as categorias mascaradas e as limitações: a filtragem por padrões não é DLP completa e pode não identificar nomes, telefones, endereços, documentos atípicos ou dados sensíveis indiretos.
+- Novos casos de regressão foram adicionados a `model-collaboration.test.mjs`, mas nenhum teste foi executado nesta etapa. O CI #638 é histórico do head anterior às mudanças e não cobre o head atual `5288c05ceb2a17f4b13904201b309956b7475374`.
+- PR #24 permanece draft e dependente da PR #23. Não foi realizado rebase, merge, chamada paga ou chamada real a provedor.
