@@ -22,3 +22,7 @@ jobs:
           python-version: "3.12"
       - name: Validate HTML references and deployment configuration
         run: python scripts/validate_site.py
+      - name: Test GitHub Pages publication allowlist
+        run: python scripts/test_build_pages.py
+      - name: Build GitHub Pages artifact
+        run: python scripts/build_pages.py --output /tmp/voego-air-pages
