@@ -211,3 +211,6 @@ Campaign snapshots are aggregated only within matching provider/account/date/tim
 
 
 The same history inspection report also includes the privacy-safe execution ledger: token totals and cost estimates only when explicit operator-configured rates match the recorded model. Missing pricing is shown as unconfigured; the estimate is not a provider invoice.
+
+
+The report builder \`buildMarketingPerformanceReport\` creates one performance summary per compatible source scope and marks the overall report as partial if any metric is missing or a result page is incomplete. It does not add totals across unrelated accounts, providers, currencies or attribution settings.
