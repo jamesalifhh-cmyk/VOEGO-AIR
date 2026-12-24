@@ -87,7 +87,7 @@ The Anthropic account currently has an API key created but no credit purchase wa
 
 ## 7. External connector boundary
 
-The connector catalog defines read-only capabilities for OpenStreetMap, OpenSEO and Supabase and is integrated into the model loop through a composite registry. OpenStreetMap and Supabase have explicit server-side HTTP adapters that remain disabled until all required environment settings are supplied; OpenSEO has an HTTPS bridge adapter that activates only with a configured bridge origin and bearer token; the operator must separately deploy the bridge and provision its OpenSEO credential. No ChatGPT MCP credentials are inherited. Supabase reads require a dedicated authenticated user, RLS/SELECT-only permissions and explicit table/column allowlists; they never accept arbitrary SQL or use service-role keys. Every connector is restricted by department, validates inputs, limits results and receives an AbortSignal that is triggered at timeout. Adapters must honor the signal to stop underlying I/O. See [CONNECTORS.md](./CONNECTORS.md) for the operational contract.
+The connector catalog defines read-only capabilities for OpenStreetMap, OpenSEO, Supabase, Meta Ads Insights, Meta Ad Library and Google Ads and is integrated into the model loop through a composite registry. Each adapter remains disabled until all required server-side settings are supplied and the separate external-connector approval is enabled. The OpenSEO bridge must be separately deployed and provisioned. No ChatGPT MCP credentials are inherited. Supabase reads require a dedicated authenticated user, RLS/SELECT-only permissions and explicit table/column allowlists; they never accept arbitrary SQL or use service-role keys. Every connector is restricted by department, validates inputs, limits results and receives an AbortSignal that is triggered at timeout. Adapters must honor the signal to stop underlying I/O. See [CONNECTORS.md](./CONNECTORS.md) for the operational contract.
 
 ## References
 
@@ -132,7 +132,7 @@ Specialist instructions inherit the global safety prompt and Marketing departmen
 
 The pure metrics module validates finite non-negative inputs and computes CTR, CPC, CPM, CPA, ROAS, net revenue and contribution after variable costs and media spend. Undefined denominators yield null. It does not infer currency, attribution or data provenance. The creative test planner treats a 30–40 asset first batch as an optional planning reference and returns no production or publication authorization.
 
-This foundation does not claim that Meta Ads, Google Ads, Ad Library, image/video/voice generation or sales-platform integrations are connected. Each integration must be independently provisioned, permission-checked, mocked in tests and then explicitly validated before operational use.
+Meta Ads Insights, Meta Ad Library and Google Ads now have read-only adapter implementations with strict schemas and mocked tests, but no real account connection is established until the operator provisions the required server-side credentials, verifies provider permissions and separately approves external connector use. Image/video/voice generation and sales-platform integrations remain future work.
 
 
 ## Execution journal and recovery boundary
