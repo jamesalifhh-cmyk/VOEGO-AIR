@@ -13,7 +13,7 @@ O projeto ainda não aprovou um fornecedor de reservas nem um provedor de pagame
 - Eventos de fornecedor só podem ser aplicados após verificação de assinatura no servidor. O contrato não verifica assinaturas nem processa webhooks. O parâmetro `providerEventVerified` é apenas uma pré-condição declarativa para ser fornecida por um adaptador server-side confiável após validação criptográfica real; nunca deve ser controlado pelo navegador, pelo usuário ou por dados do evento.
 - Versão esperada em cada transição evita aplicar eventos sobre um estado desatualizado.
 - Eventos repetidos são reconhecidos pelo ID dentro da janela local limitada de 64 IDs; a produção ainda precisará de deduplicação durável e constraint única no banco.
-- Allowlist estrita rejeita campos dedicados a nome, e-mail, telefone, documento, endereço, cartão, CVV e token do PSP. Além disso, referências, localizadores e descrição da intenção verificam padrões comuns de e-mail, CPF/CNPJ e cartão de 13–19 dígitos. Essa verificação é uma defesa auxiliar, não DLP completa: não detecta todo nome, telefone, dado indireto ou formato de documento; revisão de privacidade continuará obrigatória.
+- Allowlist estrita rejeita campos dedicados a nome, e-mail, telefone, documento, endereço, cartão, CVV e token do PSP. Além disso, chaves de idempotência, IDs de eventos, referências, localizadores, códigos de fornecedor e descrição da intenção verificam padrões comuns de e-mail, CPF/CNPJ e cartão de 13–19 dígitos. Essa verificação é uma defesa auxiliar, não DLP completa: não detecta todo nome, telefone, dado indireto ou formato de documento; revisão de privacidade continuará obrigatória.
 
 ## Fase 8 — reservas
 
@@ -31,7 +31,7 @@ A partir de `confirmed`, o contrato também permite `change_pending` e `cancella
 `src/payment-contract.mjs` prepara uma intenção de pagamento vinculada a uma reserva, com valor em unidade monetária mínima inteira e moeda em formato de três letras. A moeda é validada sintaticamente; não há conversão cambial nem catálogo de moedas configurado.
 
 - O contrato aceita apenas metadados mínimos da intenção.
-- Campos adicionais de cartão, CVV, credenciais, tokens do PSP e dados do titular são rejeitados por allowlist estrita. IDs de reserva, referências do fornecedor e descrição também passam por detecção auxiliar de e-mail, CPF/CNPJ e números de cartão comuns; a validação não substitui DLP ou revisão humana.
+- Campos adicionais de cartão, CVV, credenciais, tokens do PSP e dados do titular são rejeitados por allowlist estrita. IDs de reserva, chaves de idempotência, IDs de eventos, referências do fornecedor e descrição também passam por detecção auxiliar de e-mail, CPF/CNPJ e números de cartão comuns; a validação não substitui DLP ou revisão humana.
 - Operações de checkout, autorização, captura, void e refund permanecem bloqueadas.
 - Eventos de sessão, autorização, captura, falha, cancelamento e reembolso exigem verificação de assinatura externa no servidor e controle otimista de versão.
 - Captura total é exigida nesta versão do contrato; reembolsos parciais usam total acumulado, e o total não pode exceder o valor capturado.
