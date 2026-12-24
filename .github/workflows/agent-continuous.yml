@@ -15,6 +15,11 @@ on:
         required: true
         default: false
         type: boolean
+      approve_external_connectors:
+        description: "AUTORIZO consultas ao conector GitHub somente leitura nesta execução"
+        required: true
+        default: false
+        type: boolean
       max_departments:
         description: "Máximo de departamentos no fluxo"
         required: true
@@ -41,7 +46,14 @@ jobs:
   review:
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' || vars.VOEGO_AGENT_SCHEDULE_ENABLED == 'true')
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (
+          vars.VOEGO_AGENT_SCHEDULE_ENABLED == 'true' &&
+          vars.VOEGO_AGENT_SCHEDULE_PAID_CALL_APPROVED == 'true' &&
+          vars.VOEGO_AGENT_SCHEDULE_EXTERNAL_CONNECTORS_ENABLED == 'true'
+        )
+      )
     name: Run bounded autonomous review
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -49,7 +61,8 @@ jobs:
       run:
         working-directory: agent-runtime
     env:
-      AGENT_APPROVE_PAID_CALL: ${{ github.event_name == 'schedule' && vars.VOEGO_AGENT_SCHEDULE_ENABLED == 'true' || inputs.approve_paid_call == true }}
+      AGENT_APPROVE_PAID_CALL: ${{ github.event_name == 'schedule' && vars.VOEGO_AGENT_SCHEDULE_PAID_CALL_APPROVED == 'true' || inputs.approve_paid_call == true }}
+      AGENT_APPROVE_EXTERNAL_CONNECTORS: ${{ github.event_name == 'schedule' && vars.VOEGO_AGENT_SCHEDULE_EXTERNAL_CONNECTORS_ENABLED == 'true' || inputs.approve_external_connectors == true }}
       AGENT_MAX_DEPARTMENTS: ${{ inputs.max_departments || '4' }}
       AGENT_MAX_MODEL_CALLS: ${{ inputs.max_model_calls || '12' }}
     steps:
@@ -84,7 +97,7 @@ jobs:
         env:
           VOEGO_AGENT_ALLOW_PAID_CALLS: ${{ env.AGENT_APPROVE_PAID_CALL }}
           ANTHROPIC_API_KEY: ${{ env.AGENT_APPROVE_PAID_CALL == 'true' && secrets.ANTHROPIC_API_KEY || '' }}
-          GITHUB_TOKEN: ${{ env.AGENT_APPROVE_PAID_CALL == 'true' && secrets.GITHUB_TOKEN || '' }}
+          GITHUB_TOKEN: ${{ env.AGENT_APPROVE_PAID_CALL == 'true' && env.AGENT_APPROVE_EXTERNAL_CONNECTORS == 'true' && secrets.GITHUB_TOKEN || '' }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           VOEGO_AGENT_MODEL_PRICING_JSON: ${{ vars.VOEGO_AGENT_MODEL_PRICING_JSON || '' }}
         run: |
