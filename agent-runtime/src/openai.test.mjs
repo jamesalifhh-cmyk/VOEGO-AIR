@@ -125,3 +125,18 @@ test("rejects unsupported content blocks before contacting OpenAI", async () => 
   );
   assert.equal(called, false);
 });
+
+
+test("preserves refusal text returned by the Responses API", async () => {
+  const client = createOpenAIClient({
+    apiKey: "test-key",
+    allowPaidCalls: true,
+    fetchImpl: async () => mockResponse({
+      model: "test-openai",
+      status: "completed",
+      output: [{ type: "message", role: "assistant", content: [{ type: "refusal", refusal: "Não posso ajudar com essa solicitação." }] }],
+    }),
+  });
+  const result = await client.createMessage({ messages: [{ role: "user", content: "test" }] });
+  assert.equal(result.text, "Não posso ajudar com essa solicitação.");
+});
