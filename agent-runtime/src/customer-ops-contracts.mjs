@@ -43,7 +43,18 @@ function stringList(value, label, maximum, itemLength) {
 }
 
 function containsCommonSensitiveData(value) {
+  if (typeof value !== "string") return false;
   const patterns = [
+    /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
+    /\bBearer\s+[A-Za-z0-9._~+/-]{12,}=*/i,
+    /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/,
+    /\bAIza[0-9A-Za-z_-]{20,}\b/,
+    /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,
+    /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/,
+    /\bsk-[A-Za-z0-9_-]{16,}\b/,
+    /\bgithub_pat_[A-Za-z0-9_]{20,}\b/i,
+    /\bgh[pousr]_[A-Za-z0-9]{20,}\b/i,
+    /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
     /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i,
     /\b\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2}\b/,
     /\b(?:\d[ -]?){13,19}\b/,
