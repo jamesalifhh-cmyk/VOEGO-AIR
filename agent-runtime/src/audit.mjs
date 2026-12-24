@@ -285,7 +285,7 @@ export function formatExecutionRecoveryReport(report) {
     "- Input tokens: " + (report.ledger?.usage?.input_tokens ?? 0),
     "- Output tokens: " + (report.ledger?.usage?.output_tokens ?? 0),
     "",
-    "| Execution | Started at (UTC) | Departments | Required action |";
+    "| Execution | Started at (UTC) | Departments | Required action |",
     "|---|---|---|---|",
     ...(rows.length ? rows : ["| None | — | — | No manual recovery needed |"]),
     "",
