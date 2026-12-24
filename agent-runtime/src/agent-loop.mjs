@@ -89,7 +89,11 @@ export async function runAgentLoop({
       };
     }
 
-    messages.push({ role: "assistant", content: lastResponse.content });
+    messages.push({
+      role: "assistant",
+      content: lastResponse.content,
+      ...(Array.isArray(lastResponse.providerState) ? { providerState: lastResponse.providerState } : {}),
+    });
     const results = [];
     for (const call of calls) {
       if (signal?.aborted) return { status: "cancelled", text: "Execução cancelada.", model: lastResponse?.model || null, usage: usageSnapshot(), steps, toolCalls, stopReason: "aborted" };

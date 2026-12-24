@@ -27,6 +27,14 @@ on:
         required: true
         default: false
         type: boolean
+      provider:
+        description: "Provedor de IA desta execução"
+        required: true
+        default: anthropic
+        type: choice
+        options:
+          - anthropic
+          - openai
       approve_paid_call:
         description: "AUTORIZO chamadas pagas ao provedor de IA nesta execução"
         required: true
@@ -77,15 +85,16 @@ jobs:
       AGENT_MAX_DEPARTMENTS: ${{ inputs.max_departments }}
       AGENT_MAX_MODEL_CALLS: ${{ inputs.max_model_calls }}
       VOEGO_AGENT_ALLOW_PAID_CALLS: "false"
+      VOEGO_AGENT_PROVIDER: ${{ inputs.provider }}
     steps:
       - name: Checkout trusted default branch
-        uses: actions/checkout@v5
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
-          ref: main
           persist-credentials: false
+          ref: main
 
       - name: Set up Node.js 24
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
 
@@ -97,19 +106,26 @@ jobs:
       - name: Verify paid-call prerequisites
         if: inputs.approve_paid_call
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ inputs.provider == 'anthropic' && secrets.ANTHROPIC_API_KEY || '' }}
+          OPENAI_API_KEY: ${{ inputs.provider == 'openai' && secrets.OPENAI_API_KEY || '' }}
+          AGENT_PROVIDER: ${{ inputs.provider }}
         run: |
-          if [[ -z "${ANTHROPIC_API_KEY}" ]]; then
-            echo "::error::A chamada paga foi autorizada, mas o secret ANTHROPIC_API_KEY não está configurado."
+          if [[ "${AGENT_PROVIDER}" == "anthropic" && -z "${ANTHROPIC_API_KEY}" ]]; then
+            echo "::error::A chamada foi autorizada, mas o secret ANTHROPIC_API_KEY não está configurado."
+            exit 1
+          fi
+          if [[ "${AGENT_PROVIDER}" == "openai" && -z "${OPENAI_API_KEY}" ]]; then
+            echo "::error::A chamada foi autorizada, mas o secret OPENAI_API_KEY não está configurado."
             exit 1
           fi
 
       - name: Execute task
         env:
-          VOEGO_AGENT_ALLOW_PAID_CALL: ${{ inputs.approve_paid_call && 'true' || 'false' }}
+          VOEGO_AGENT_ALLOW_PAID_CALLS: ${{ inputs.approve_paid_call && 'true' || 'false' }}
           VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: ${{ inputs.approve_external_connectors && 'true' || 'false' }}
-          ANTHROPIC_API_KEY: ${{ inputs.approve_paid_call && secrets.ANTHROPIC_API_KEY || '' }}
-          GITHUB_TOKEN: ${{ inputs.approve_paid_call && secrets.GITHUB_TOKEN || '' }}
+          ANTHROPIC_API_KEY: ${{ inputs.approve_paid_call && inputs.provider == 'anthropic' && secrets.ANTHROPIC_API_KEY || '' }}
+          OPENAI_API_KEY: ${{ inputs.approve_paid_call && inputs.provider == 'openai' && secrets.OPENAI_API_KEY || '' }}
+          GITHUB_TOKEN: ${{ inputs.approve_paid_call && inputs.approve_external_connectors && secrets.GITHUB_TOKEN || '' }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           VOEGO_AGENT_MODEL_PRICING_JSON: ${{ vars.VOEGO_AGENT_MODEL_PRICING_JSON || '' }}
           VOEGO_AGENT_JOURNAL_ENABLED: "true"
@@ -150,7 +166,7 @@ jobs:
 
       - name: Archive privacy-safe execution journal
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: agent-execution-${{ github.run_id }}-${{ github.run_attempt }}
           path: agent-runtime/.agent-history/*.jsonl

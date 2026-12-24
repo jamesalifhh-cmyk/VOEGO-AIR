@@ -1,4 +1,4 @@
-import { createAnthropicClient } from "./anthropic.mjs";
+import { createModelClient } from "./model-provider.mjs";
 import { getDepartmentGitHubTools, getDepartmentInstruction, routeDepartment } from "./departments.mjs";
 import { runAgentLoop } from "./agent-loop.mjs";
 import { createGitHubReadClient } from "./github.mjs";
@@ -37,11 +37,11 @@ export async function runTask({
   if (task.length > 5000) throw new RangeError("Task descriptions are limited to 5000 characters.");
   const routing = routeDepartment(task, requestedDepartment);
   if (!allowPaidCall || environment.VOEGO_AGENT_ALLOW_PAID_CALLS !== "true") {
-    return { status: "approval_required", department: routing.department, routingConfidence: routing.confidence, message: "A chamada paga de IA está desativada. Nenhum dado foi enviado à Anthropic." };
+    return { status: "approval_required", department: routing.department, routingConfidence: routing.confidence, message: "A chamada paga de IA está desativada. Nenhum dado foi enviado ao provedor de IA." };
   }
 
   if (signal?.aborted) return { status: "cancelled", department: routing.department, routingConfidence: routing.confidence, message: "Execução cancelada antes da chamada ao modelo." };
-  const modelClient = client || createAnthropicClient({ allowPaidCalls: true });
+  const modelClient = client || createModelClient({ environment, allowPaidCalls: true });
   const departmentTools = getDepartmentGitHubTools(routing.department);
   const registries = [];
   if (departmentTools.length > 0 && environment.GITHUB_TOKEN && environment.GITHUB_REPOSITORY) {
@@ -201,7 +201,7 @@ export async function runAutonomousWorkflow({ task, maxDepartments = 4, maxModel
     };
   }
 
-  const providerClient = options.client || createAnthropicClient({ allowPaidCalls: true });
+  const providerClient = options.client || createModelClient({ environment, allowPaidCalls: true });
   let modelCalls = 0;
   const budgetedClient = {
     createMessage: async (request) => {
