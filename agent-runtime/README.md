@@ -297,3 +297,8 @@ node src/runner.mjs --list-specialists --department engineering
 ```
 
 A primeira forma lista os 48 perfis; a segunda limita a listagem ao departamento informado.
+
+
+## Prontidão operacional
+
+Antes de ativar qualquer integração real, siga o [checklist de prontidão operacional](./OPERATIONS-READINESS.md). Ele documenta as aprovações independentes, as credenciais e allowlists necessárias, os controles por conector, os critérios de aceite e o procedimento de desativação. O documento não ativa integrações nem substitui a autorização humana.
