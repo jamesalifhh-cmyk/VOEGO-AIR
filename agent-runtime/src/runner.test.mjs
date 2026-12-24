@@ -1098,6 +1098,7 @@ test("Marketing exposes local creative and campaign planning tools without exter
   assert.ok(names.includes("marketing_create_campaign_blueprint"));
   assert.ok(names.includes("marketing_create_creative_brief_batch"));
   assert.ok(names.includes("marketing_calculate_metrics"));
+  assert.ok(names.includes("marketing_build_performance_report"));
   assert.equal(names.includes("google_ads_campaign_insights"), false);
   assert.equal(names.includes("meta_ads_campaign_insights"), false);
 });
