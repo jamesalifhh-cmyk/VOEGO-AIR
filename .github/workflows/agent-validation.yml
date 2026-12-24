@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - agent/github-actions-runtime
+      - agent/continuous-execution
   pull_request:
     branches:
       - main
@@ -40,6 +41,7 @@ jobs:
 
       - name: Check JavaScript syntax
         run: npm run check
+
       - name: Validate manual Agent workflow YAML syntax and independent connector approval
         run: |
           ruby -e '
@@ -55,6 +57,31 @@ jobs:
             abort "Model pricing must not be exposed at job scope" if workflow.fetch("jobs").fetch("execute").fetch("env", {}).key?("VOEGO_AGENT_MODEL_PRICING_JSON")
           '
 
+      - name: Validate continuous Agent workflow gates and limits
+        run: |
+          ruby -e '
+            require "yaml"
+            workflow = YAML.load_file("../.github/workflows/agent-continuous.yml")
+            review = workflow.fetch("jobs").fetch("review")
+            abort "Continuous workflow must be limited to main" unless review.fetch("if").include?("refs/heads/main")
+            abort "Scheduled execution must remain opt-in" unless review.fetch("if").include?("VOEGO_AGENT_SCHEDULE_ENABLED")
+            abort "Scheduled paid approval must be independent" unless review.fetch("if").include?("VOEGO_AGENT_SCHEDULE_PAID_CALL_APPROVED")
+            abort "Scheduled connector approval must be independent" unless review.fetch("if").include?("VOEGO_AGENT_SCHEDULE_EXTERNAL_CONNECTORS_ENABLED")
+            abort "Execution timeout must remain bounded to 60 minutes" unless review.fetch("timeout-minutes") == 60
+            abort "Workflow permissions must remain read-only" unless workflow.fetch("permissions") == { "contents" => "read", "issues" => "read", "pull-requests" => "read" }
+            inputs = workflow.fetch("on", workflow[true]).fetch("workflow_dispatch").fetch("inputs")
+            abort "Manual paid approval must default to false" unless inputs.fetch("approve_paid_call").fetch("default") == false
+            abort "Manual connector approval must default to false" unless inputs.fetch("approve_external_connectors").fetch("default") == false
+            abort "Manual model-call budget must remain capped at 33" unless inputs.fetch("max_model_calls").fetch("options").include?("33")
+            execution = review.fetch("steps").find { |step| step["name"] == "Execute bounded autonomous review" }
+            abort "Execution must require the paid-call gate" unless execution.fetch("run").include?("AGENT_APPROVE_PAID_CALL")
+            connector_gate = review.fetch("env").fetch("AGENT_APPROVE_EXTERNAL_CONNECTORS")
+            abort "Connector gate must be independent for manual and schedule" unless connector_gate.include?("inputs.approve_external_connectors") && connector_gate.include?("VOEGO_AGENT_SCHEDULE_EXTERNAL_CONNECTORS_ENABLED")
+            github_token = execution.fetch("env").fetch("GITHUB_TOKEN")
+            abort "GitHub token must require paid and connector approval" unless github_token.include?("AGENT_APPROVE_PAID_CALL") && github_token.include?("AGENT_APPROVE_EXTERNAL_CONNECTORS")
+            abort "External connectors must not be enabled in this workflow" if execution.fetch("env", {}).keys.any? { |key| key.start_with?("VOEGO_OSM_", "VOEGO_SUPABASE_", "VOEGO_OPENSEO_") }
+          '
+
       - name: Validate GitHub write adapter safety boundaries
         run: |
           ruby -e '
@@ -65,6 +92,7 @@ jobs:
             abort "GitHub requests must propagate caller cancellation" unless source.include?("AbortSignal.any([signal, timeoutSignal])")
             abort "Pull requests must remain drafts targeting main" unless source.include?(%q{base: "main"}) && source.include?("draft: true")
           '
+
       - name: Validate task routing without calling an AI provider
         env:
           TASK: "Corrigir um bug no site VOEGO AIR"
