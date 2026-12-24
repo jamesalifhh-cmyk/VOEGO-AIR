@@ -13,6 +13,7 @@ on:
       - agent/engineering-specialists-foundation
       - agent/specialist-registry
       - agent/operational-readiness
+      - feat/skyscanner-flights-adapter
   pull_request:
     branches:
       - main
@@ -20,6 +21,7 @@ on:
       - agent/engineering-specialists-foundation
       - agent/specialist-registry
       - agent/operational-readiness
+      - agent/travel-inventory-contract
   workflow_dispatch: {}
 
 permissions:
@@ -39,10 +41,12 @@ jobs:
         working-directory: agent-runtime
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
 
@@ -51,6 +55,70 @@ jobs:
 
       - name: Check JavaScript syntax
         run: npm run check
+      - name: Validate immutable Actions and per-step checkout isolation
+        run: |
+          ruby -e '
+            require "yaml"
+            paths = Dir.glob("../.github/workflows/*.{yml,yaml}")
+            abort "No GitHub workflow files found" if paths.empty?
+            paths.each do |path|
+              lines = File.read(path).lines
+              step_starts = lines.each_index.select { |index| lines[index].match?(/^\s+-\s+name:\s*/) }
+              lines.each_with_index do |line, index|
+                match = line.match(/^\s*uses:\s*([^\s#]+)/)
+                next unless match
+                reference = match[1]
+                next if reference.start_with?("./", "docker://")
+                abort "#{path}:#{index + 1}: external Action must use a full 40-character commit SHA" unless reference.match?(/\A[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}\z/)
+                next unless reference.start_with?("actions/checkout@")
+                starts = step_starts.select { |step_start| step_start <= index }
+                abort "#{path}:#{index + 1}: checkout must be inside a named step" if starts.empty?
+                step_start = starts.last
+                next_steps = step_starts.select { |step| step > step_start }
+                step_end = next_steps.empty? ? lines.length : next_steps.first
+                block = lines[step_start...step_end]
+                checkout_count = block.count { |entry| entry.match?(/^\s+uses:\s*actions\/checkout@/) }
+                persist_count = block.count { |entry| entry.match?(/^\s+persist-credentials:\s*false\s*$/) }
+                abort "#{path}:#{index + 1}: checkout step must have exactly one persist-credentials: false" unless checkout_count == 1 && persist_count == 1
+              end
+              workflow = YAML.load_file(path) || {}
+              workflow.fetch("jobs", {}).each do |job_name, job|
+                (job["steps"] || []).each do |step|
+                  reference = step["uses"]
+                  next unless reference && reference.start_with?("actions/checkout@")
+                  abort "#{path}:#{step["name"]}: checkout must disable persisted credentials" unless step.fetch("with", {})["persist-credentials"] == false
+                end
+              end
+            end
+          '
+
+      - name: Validate Skyscanner HTTP timeout and supplier-link safeguards
+        run: |
+          ruby -e '
+            require "json"
+            source = File.read("src/skyscanner-flights-adapter.mjs")
+            tests = File.read("src/skyscanner-flights-adapter.test.mjs")
+            abort "Skyscanner request timeout must remain configurable from 1s to 120s" unless source.include?("timeoutMs = 30_000") && source.include?("timeoutMs < 1_000") && source.include?("timeoutMs > 120_000")
+            abort "Skyscanner requests must combine caller cancellation and timeout" unless source.include?("AbortSignal.timeout(timeoutMs)") && source.include?("AbortSignal.any([signal, timeoutSignal])")
+            abort "Skyscanner requests must validate AbortSignal inputs" unless source.include?("signal !== undefined && !(signal instanceof AbortSignal)")
+            abort "Supplier links must be parsed and restricted to HTTPS" unless source.include?("new URL(value)") && source.include?("url.protocol !== \"https:\"")
+            abort "Supplier links must reject embedded credentials" unless source.include?("url.username || url.password")
+            abort "Supplier links must reject local/internal hosts and IP literals" unless source.include?("hostname === \"localhost\"") && source.include?("hostname.endsWith(\".local\")") && source.include?("hostname.endsWith(\".internal\")") && source.include?("hostname.startsWith(\"[\")")
+            abort "Normalized results must use the safe supplier-link validator" unless source.include?("safeHttpsDeepLink(entry?.deepLink)")
+            required_tests = [
+              "bounds provider HTTP requests with a timeout",
+              "combines caller cancellation with the provider request timeout",
+              "rejects invalid timeout settings",
+              "does not return supplier links with credentials, local hosts or non-HTTPS schemes",
+            ]
+            required_tests.each do |name|
+              abort "Missing Skyscanner regression test: #{name}" unless tests.include?("test(\"" + name + "\"")
+            end
+            package = JSON.parse(File.read("package.json"))
+            check = package.fetch("scripts").fetch("check")
+            abort "npm run check must validate Skyscanner adapter and test syntax" unless check.include?("node --check src/skyscanner-flights-adapter.mjs") && check.include?("node --check src/skyscanner-flights-adapter.test.mjs")
+          '
+
       - name: Validate manual Agent workflow YAML syntax and independent connector approval
         run: |
           ruby -e '
@@ -74,6 +142,9 @@ jobs:
               abort "#{name} must be injected only after connector approval" unless mapping.include?("inputs.approve_external_connectors") && mapping.include?("secrets.#{name}")
             end
             abort "Google Ads secrets must not be exposed at job scope" if google_secret_names.any? { |name| workflow.fetch("jobs").fetch("execute").fetch("env", {}).key?(name) }
+            skyscanner_key = execute.fetch("env").fetch("SKYSCANNER_API_KEY")
+            abort "Skyscanner key must require external connector approval" unless skyscanner_key.include?("inputs.approve_external_connectors") && skyscanner_key.include?("secrets.SKYSCANNER_API_KEY")
+            abort "Skyscanner key must not be exposed at job scope" if workflow.fetch("jobs").fetch("execute").fetch("env", {}).key?("SKYSCANNER_API_KEY")
           '
 
       - name: Validate GitHub write adapter safety boundaries

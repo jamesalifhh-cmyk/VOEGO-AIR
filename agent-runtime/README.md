@@ -321,3 +321,16 @@ This feature only returns a proposed department/specialist sequence. It does not
 ### Preparação de pesquisa de viagens
 
 O Agent de Viagens dispõe da ferramenta local `travel_prepare_search` para montar links de pesquisa de passagens, hospedagem, experiências e aluguel de veículos. Ela valida datas e ocupação, não realiza chamadas a fornecedores e não depende da aprovação de conectores externos. O link abre uma pesquisa no Google Travel/Search; preço e disponibilidade permanecem não verificados. A ferramenta não cria reservas nem processa pagamentos. A integração direta com inventário de fornecedores continua separada e depende de contratos, credenciais próprias, validação jurídica/privacidade e aprovação humana. Consulte [CONNECTORS.md](./CONNECTORS.md).
+
+## Skyscanner Flights API adapter
+
+`src/skyscanner-flights-adapter.mjs` implements the official Skyscanner Flights Live Prices v3 `create` + `poll` flow and normalizes results into `travel-inventory-contract.mjs`. It is server-side only and reads `SKYSCANNER_API_KEY` from the runtime environment. The API key must never be placed in browser code, GitHub Pages, public artifacts, logs or repository files.
+
+Access to Skyscanner Travel APIs requires a commercial application and approval by Skyscanner Partnerships. Until an approved key is provisioned, the adapter remains unconfigured. Tests use a mocked fetch implementation and never call Skyscanner. Live prices and availability are not represented as confirmed; all results require a fresh revalidation before checkout. The adapter does not book or charge.
+
+See [TRAVEL-INVENTORY-CONTRACT.md](./TRAVEL-INVENTORY-CONTRACT.md) for configuration and the documented request flow.
+
+
+### Timeout e validação de deep links do Skyscanner
+
+Cada chamada do adaptador recebe timeout HTTP próprio de 30 segundos por padrão, configurável entre 1 e 120 segundos e combinado ao `AbortSignal` do chamador. Os deep links são convertidos por `URL` e rejeitados quando não usam HTTPS, carregam credenciais embutidas ou apontam para hosts locais/IP. O adaptador continua sem confirmar disponibilidade final, reservar ou cobrar. Os testes desses controles foram adicionados, mas não executados nesta etapa.

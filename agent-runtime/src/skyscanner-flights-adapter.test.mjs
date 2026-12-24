@@ -1,0 +1,181 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createSkyscannerFlightsClient, SkyscannerApiError } from "./skyscanner-flights-adapter.mjs";
+
+const query = {
+  originIata: "GRU",
+  destinationIata: "LIS",
+  outboundDate: "2027-03-10",
+  inboundDate: "2027-03-20",
+  adults: 2,
+};
+
+function response(payload, status = 200, headers = {}) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: (name) => headers[name.toLowerCase()] || null },
+    text: async () => JSON.stringify(payload),
+  };
+}
+
+const payload = (status = "RESULT_STATUS_COMPLETE") => ({
+  sessionToken: "session-token-123",
+  status,
+  content: { results: {
+    itineraries: {
+      itinerary1: {
+        legIds: ["out", "in"],
+        pricingOptions: [
+          { price: { amount: "1500.50", unit: "PRICE_UNIT_PER_ADULT" }, items: [{ deepLink: "https://www.skyscanner.net/transport/flights/gru/lis/" }] },
+          { price: { amount: "1600.00" }, items: [{ deepLink: "https://www.skyscanner.net/transport/flights/gru/lis/agent/" }] },
+        ],
+      },
+    },
+    legs: {
+      out: { originPlaceId: "p1", destinationPlaceId: "p2", marketingCarrierIds: ["c1"] },
+      in: { originPlaceId: "p2", destinationPlaceId: "p1", marketingCarrierIds: ["c1"] },
+    },
+    places: { p1: { iata: "GRU" }, p2: { iata: "LIS" } },
+    carriers: { c1: { name: "TAP Air Portugal" } },
+  } },
+});
+
+test("creates a live search with the documented v3 request and API key header", async () => {
+  let request;
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    now: () => Date.parse("2027-01-01T10:00:00.000Z"),
+    fetchImpl: async (url, options) => { request = { url, options }; return response(payload()); },
+  });
+  const result = await client.createSearch(query);
+  assert.equal(request.url, "https://partners.api.skyscanner.net/apiservices/v3/flights/live/search/create");
+  assert.equal(request.options.headers["x-api-key"], "test-key");
+  const body = JSON.parse(request.options.body);
+  assert.deepEqual(body.query.queryLegs, [
+    { originPlaceId: { iata: "GRU" }, destinationPlaceId: { iata: "LIS" }, date: { year: 2027, month: 3, day: 10 } },
+    { originPlaceId: { iata: "LIS" }, destinationPlaceId: { iata: "GRU" }, date: { year: 2027, month: 3, day: 20 } },
+  ]);
+  assert.equal(body.query.market, "BR");
+  assert.equal(body.query.locale, "pt-BR");
+  assert.equal(body.query.currency, "BRL");
+  assert.equal(result.status, "complete");
+  assert.equal(result.sessionToken, "session-token-123");
+  assert.equal(result.snapshot.source.providerId, "skyscanner");
+  assert.equal(result.snapshot.items[0].price.amount, 1500.5);
+  assert.equal(result.snapshot.items[0].availability, "available");
+  assert.equal(result.snapshot.items[0].title, "GRU → LIS · TAP Air Portugal · ida e volta");
+  assert.equal(result.snapshot.liveAvailabilityVerified, false);
+  assert.equal(result.snapshot.pricesVerified, false);
+});
+
+test("polls a session without sending a request body", async () => {
+  let request;
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    fetchImpl: async (url, options) => { request = { url, options }; return response(payload("RESULT_STATUS_INCOMPLETE")); },
+  });
+  const result = await client.pollSearch("session-token-123", query);
+  assert.equal(request.url, "https://partners.api.skyscanner.net/apiservices/v3/flights/live/search/poll/session-token-123");
+  assert.equal(request.options.body, undefined);
+  assert.equal(result.status, "running");
+});
+
+test("polls only up to the configured bounded attempt count", async () => {
+  let calls = 0;
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    fetchImpl: async () => { calls += 1; return response({ ...payload("RESULT_STATUS_INCOMPLETE"), sessionToken: "session-token-123" }); },
+  });
+  const result = await client.searchUntilComplete(query, { maxPolls: 2, pollIntervalMs: 0 });
+  assert.equal(calls, 3);
+  assert.equal(result.pollLimitReached, true);
+  assert.equal(result.pollingComplete, false);
+});
+
+test("rejects invalid routes, dates, passenger counts and session tokens", async () => {
+  const client = createSkyscannerFlightsClient({ apiKey: "test-key", fetchImpl: async () => response(payload()) });
+  await assert.rejects(client.createSearch({ ...query, originIata: "GRUU" }), /originIata/);
+  await assert.rejects(client.createSearch({ ...query, outboundDate: "2027-02-30" }), /real calendar date/);
+  await assert.rejects(client.createSearch({ ...query, adults: 0 }), /adults/);
+  await assert.rejects(client.pollSearch("../bad", query), /sessionToken/);
+});
+
+
+test("bounds provider HTTP requests with a timeout", async () => {
+  let requestSignal;
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    timeoutMs: 1_000,
+    fetchImpl: async (_url, options) => {
+      requestSignal = options.signal;
+      return new Promise((_resolve, reject) => {
+        options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
+      });
+    },
+  });
+  await assert.rejects(client.createSearch(query), (error) => error?.name === "TimeoutError");
+  assert.equal(requestSignal.aborted, true);
+});
+
+test("combines caller cancellation with the provider request timeout", async () => {
+  const controller = new AbortController();
+  let requestSignal;
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    timeoutMs: 5_000,
+    fetchImpl: async (_url, options) => {
+      requestSignal = options.signal;
+      return new Promise((_resolve, reject) => {
+        options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
+      });
+    },
+  });
+  const pending = client.createSearch(query, { signal: controller.signal });
+  controller.abort();
+  await assert.rejects(pending, (error) => error?.name === "AbortError");
+  assert.equal(requestSignal.aborted, true);
+});
+
+test("rejects invalid timeout settings", () => {
+  assert.throws(() => createSkyscannerFlightsClient({ apiKey: "test-key", timeoutMs: 999 }), /timeoutMs/);
+  assert.throws(() => createSkyscannerFlightsClient({ apiKey: "test-key", timeoutMs: 120_001 }), /timeoutMs/);
+});
+
+test("does not return supplier links with credentials, local hosts or non-HTTPS schemes", async () => {
+  const unsafePayload = payload();
+  unsafePayload.content.results.itineraries.itinerary1.pricingOptions = [
+    { price: { amount: "100.00" }, items: [{ deepLink: "https://user:pass@provider.example/checkout" }] },
+    { price: { amount: "110.00" }, items: [{ deepLink: "http://provider.example/checkout" }] },
+    { price: { amount: "120.00" }, items: [{ deepLink: "https://localhost/checkout" }] },
+    { price: { amount: "130.00" }, items: [{ deepLink: "https://192.168.1.10/checkout" }] },
+  ];
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    fetchImpl: async () => response(unsafePayload),
+  });
+  const result = await client.createSearch(query);
+  assert.equal(result.snapshot.items.length, 0);
+});
+
+test("does not leak API response bodies or credentials in errors", async () => {
+  const client = createSkyscannerFlightsClient({
+    apiKey: "private-key",
+    fetchImpl: async () => response({ error: "private-key must not leak" }, 401, { "x-request-id": "request-1" }),
+  });
+  await assert.rejects(client.createSearch(query), (error) => {
+    assert.ok(error instanceof SkyscannerApiError);
+    assert.equal(error.status, 401);
+    assert.equal(error.requestId, "request-1");
+    assert.doesNotMatch(error.message, /private-key/);
+    return true;
+  });
+});
+
+test("rejects missing credentials and oversized responses", async () => {
+  assert.throws(() => createSkyscannerFlightsClient({ apiKey: "" }), /SKYSCANNER_API_KEY/);
+  const client = createSkyscannerFlightsClient({ apiKey: "test-key", fetchImpl: async () => ({
+    ok: true, status: 200, headers: { get: () => null }, text: async () => "x".repeat(2_000_001),
+  }) });
+  await assert.rejects(client.createSearch(query), /oversized response/);
+});
