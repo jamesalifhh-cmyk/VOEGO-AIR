@@ -130,3 +130,35 @@ test("operations plans reject empty rollback procedures and unsafe fields", () =
     sql: "DROP TABLE users",
   }), /unsupported field/);
 });
+
+
+test("marketing and operations drafts reject common provider credentials and private keys", () => {
+  const marketing = {
+    campaignName: "Campanha",
+    channel: "website",
+    objective: "Informar conteúdo público.",
+    isAffiliate: false,
+  };
+  const slackToken = ["xoxb", "1234567890", "abcdefghijklmnop"].join("-");
+  const stripeKey = ["sk", "live", "1234567890abcdefghijklmnop"].join("_");
+  const googleKey = ["AIza", "0123456789abcdefghijklmnopqrstuv"].join("");
+  const privateKey = "-----BEGIN PRIVATE KEY-----\nredacted-test-material\n-----END PRIVATE KEY-----";
+  for (const secret of [slackToken, stripeKey, googleKey, privateKey]) {
+    assert.throws(
+      () => createMarketingDraft({ ...marketing, content: "Referência " + secret }),
+      /must not contain common/,
+    );
+  }
+  assert.throws(
+    () => createOperationsChangePlan({
+      title: "Plano operacional",
+      objective: "Executar alteração segura.",
+      riskLevel: "low",
+      ownerRole: "operations",
+      preconditions: ["Backup"],
+      steps: ["Usar token " + slackToken],
+      rollbackSteps: ["Restaurar"],
+    }),
+    /must not contain common/,
+  );
+});
