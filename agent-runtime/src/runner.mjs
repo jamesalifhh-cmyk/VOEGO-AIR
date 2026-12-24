@@ -25,6 +25,7 @@ const SYSTEM_PROMPT = [
 export async function runTask({
   task, requestedDepartment, allowPaidCall = false, allowRepositoryWrites = false, client, toolRegistry,
   connectorHandlers, supabaseTables, environment = process.env, connectorOptions, signal,
+  githubReadClient, githubWriteClient,
 } = {}) {
   if (typeof task !== "string" || task.trim() === "") throw new TypeError("A non-empty task is required.");
   if (task.length > 5000) throw new RangeError("Task descriptions are limited to 5000 characters.");
@@ -46,7 +47,7 @@ export async function runTask({
   let engineeringProposal;
   if (departmentTools.length > 0 && environment.GITHUB_TOKEN && environment.GITHUB_REPOSITORY) {
     registries.push(createToolRegistry({
-      githubReadClient: createGitHubReadClient({ token: environment.GITHUB_TOKEN, repository: environment.GITHUB_REPOSITORY }),
+      githubReadClient: githubReadClient || createGitHubReadClient({ token: environment.GITHUB_TOKEN, repository: environment.GITHUB_REPOSITORY }),
       allowedTools: departmentTools,
       onChangeProposal: (proposal) => {
         if (engineeringProposal) throw new Error("Only one engineering proposal may be submitted per task.");
@@ -93,13 +94,13 @@ export async function runTask({
 
   let engineeringExecution;
   if (engineeringProposal && allowRepositoryWrites) {
-    const githubWriteClient = createGitHubChangeClient({
+    const activeGitHubWriteClient = githubWriteClient || createGitHubChangeClient({
       token: environment.GITHUB_TOKEN,
       repository: environment.GITHUB_REPOSITORY,
     });
     engineeringExecution = await executeEngineeringProposal({
       proposal: engineeringProposal,
-      githubWriteClient,
+      githubWriteClient: activeGitHubWriteClient,
       humanApproved: environment.VOEGO_AGENT_ALLOW_REPOSITORY_WRITES === "true",
       signal,
     });
