@@ -263,4 +263,5 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - PR #8 (redesign VOEGO AIR 2.0): continua aberta, draft e isolada em /design-preview/; validação da prévia e validação geral do site passaram. A integração na homepage continua condicionada a revisão humana.
 - PR #42 (este checklist): continua draft, sem merge; atualizado para registrar o estado real. A validação estática deste head passou no run 51643357495.
 - PR #45: correção do selo de manutenção no repositório de engenharia; o workflow Validate static website passou no run 51643222695. O check externo Workers Builds falhou (159630891097); a causa ainda não foi diagnosticada e esse check não substitui a validação estática.
+- PR #46: proteção do validador contra âncoras internas inexistentes e links mailto sem destinatário; workflow Validate static website aprovado no run 51643551446. PR segue draft, sem merge.
 - PR #43 está integrada. Não deve mais ser descrita como aberta/draft.
