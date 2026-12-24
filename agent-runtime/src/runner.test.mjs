@@ -1129,3 +1129,19 @@ test("CLI inspects a downloaded execution journal without starting an Agent task
   assert.equal(result.recovery.interruptedExecutions, 1);
   assert.match(output, /Interrupted executions: 1/);
 });
+
+
+test("Finance receives the local cross-platform campaign report without external connector approval", async () => {
+  let request;
+  const result = await runTask({
+    task: "Consolidar desempenho das campanhas Meta e Google",
+    requestedDepartment: "finance",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "false" },
+    client: { createMessage: async (payload) => { request = payload; return { text: "Relatório local habilitado.", model: "mock", usage: null }; } },
+  });
+  assert.equal(result.status, "completed");
+  assert.ok(request.tools.some((tool) => tool.name === "marketing_build_performance_report"));
+  assert.equal(request.tools.some((tool) => tool.name === "google_ads_campaign_insights"), false);
+  assert.equal(request.tools.some((tool) => tool.name === "meta_ads_campaign_insights"), false);
+});
