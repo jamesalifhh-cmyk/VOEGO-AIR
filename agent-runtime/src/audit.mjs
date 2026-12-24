@@ -195,6 +195,16 @@ export function aggregateAuditRecords(records) {
   if (!Array.isArray(records) || records.length > 10_000) {
     throw new RangeError("Audit history must be an array containing at most 10000 records.");
   }
+  const latestByExecution = new Map();
+  for (const entry of records) {
+    const wrapped = entry && typeof entry === "object" && !Array.isArray(entry) && entry.record
+      ? entry
+      : { event: "finished", record: entry };
+    if (!JOURNAL_EVENTS.has(wrapped.event)) throw new TypeError("Audit history contains an unsupported journal event.");
+    const safe = safeJournalRecord(wrapped.record);
+    latestByExecution.set(safe.executionId, { event: wrapped.event, record: safe });
+  }
+  const effectiveRecords = [...latestByExecution.values()].map((entry) => entry.record);
   const byStatus = {};
   const usage = {
     input_tokens: 0,
@@ -205,8 +215,7 @@ export function aggregateAuditRecords(records) {
   let estimatedCostUsd = 0;
   let pricedExecutions = 0;
   let totalDurationMs = 0;
-  for (const record of records) {
-    const safe = safeJournalRecord(record);
+  for (const safe of effectiveRecords) {
     byStatus[safe.status] = (byStatus[safe.status] ?? 0) + 1;
     for (const [key, value] of Object.entries(safe.usage ?? {})) usage[key] += value;
     if (safe.estimatedCost) {
@@ -216,12 +225,12 @@ export function aggregateAuditRecords(records) {
     totalDurationMs += safe.durationMs ?? 0;
   }
   return Object.freeze({
-    totalExecutions: records.length,
+    totalExecutions: effectiveRecords.length,
     byStatus: Object.freeze(byStatus),
     usage: Object.freeze(usage),
     estimatedCostUsd: pricedExecutions ? Number(estimatedCostUsd.toFixed(8)) : null,
     pricedExecutions,
-    unpricedExecutions: records.length - pricedExecutions,
+    unpricedExecutions: effectiveRecords.length - pricedExecutions,
     totalDurationMs,
   });
 }
