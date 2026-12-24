@@ -257,3 +257,8 @@ The Legal department now has six focused profiles: contract analyst, privacy and
 ### Research specialist profiles
 
 The Research department now has six focused profiles: market researcher, competitor analyst, data analyst, source verifier, trend analyst and research synthesizer. The runtime selects a profile from task wording, accepts an explicit identifier through `--research-specialist`, and falls back to synthesis for ambiguous tasks. Instructions require a defined research question, scope, period and method; traceable sources; evaluation of freshness, authorship, methodology, sample and bias; and explicit separation of observation, estimate, inference and hypothesis. Research profiles do not invent citations or treat correlation as causation.
+
+
+### Engineering specialist profiles
+
+The Engineering department now has six focused profiles: systems architect, frontend/UI engineer, backend/API engineer, QA engineer, DevOps/CI engineer and security/reliability engineer. The runtime selects a profile from task wording, accepts an explicit identifier through `--engineering-specialist`, and falls back to systems architecture for ambiguous tasks. Instructions require complete implementations, tests, input validation, accessibility and responsive behavior where applicable, plus repository compatibility and evidence-backed validation. Specialist selection does not authorize merge, deployment, publication, destructive migration or production changes.
