@@ -53,7 +53,9 @@ jobs:
             workflow = YAML.load_file("../.github/workflows/agent-task.yml")
             execute = workflow.fetch("jobs").fetch("execute").fetch("steps").find { |step| step["name"] == "Execute task" }
             abort "Missing independent external connector approval gate" unless execute && execute.fetch("env").fetch("VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS").include?("inputs.approve_external_connectors")
-            abort "Paid-call approval must remain independent" unless execute.fetch("env").fetch("VOEGO_AGENT_ALLOW_PAID_CALL").include?("inputs.approve_paid_call")
+            paid_env = execute.fetch("env").fetch("VOEGO_AGENT_ALLOW_PAID_CALLS")
+            abort "Runtime paid-call flag must map the explicit manual approval" unless paid_env.include?("inputs.approve_paid_call")
+            abort "Do not use the obsolete singular paid-call variable" if execute.fetch("env").key?("VOEGO_AGENT_ALLOW_PAID_CALL")
             github_token = execute.fetch("env").fetch("GITHUB_TOKEN")
             abort "GitHub read token must require both paid-call and external-connector approvals" unless github_token.include?("inputs.approve_paid_call") && github_token.include?("inputs.approve_external_connectors")
             abort "Task text must not be injected into job-level environment" if workflow.fetch("jobs").fetch("execute").fetch("env", {}).key?("AGENT_TASK")
