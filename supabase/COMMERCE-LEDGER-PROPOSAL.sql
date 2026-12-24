@@ -28,6 +28,7 @@ AS $function$
     OR coalesce(input_text, '') ~* 'github_pat_[A-Za-z0-9_]{20,}'
     OR coalesce(input_text, '') ~* 'gh[pousr]_[A-Za-z0-9]{20,}'
     OR coalesce(input_text, '') ~* '(AKIA|ASIA)[0-9A-Z]{16}'
+    OR coalesce(input_text, '') ~* '(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret[_-]?key|service[_-]?role[_-]?key|database[_-]?password)[[:space:]]*[:=][[:space:]]*["'']?[A-Za-z0-9_./+=-]{16,}
     OR coalesce(input_text, '') ~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}'
     OR coalesce(input_text, '') ~ '[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}[-.]?[0-9]{2}'
     OR coalesce(input_text, '') ~ '[0-9]{2}[.]?[0-9]{3}[.]?[0-9]{3}/[0-9]{4}-[0-9]{2}'
