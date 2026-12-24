@@ -365,7 +365,7 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
   const task = readArgument("--task", args);
   if (args.includes("--plan-service-case")) {
     const urgency = readArgument("--urgency", args);
-    return createServiceCasePlan({ task, ...(urgency === undefined ? {} : { urgency }) });
+    return createServiceCasePlan({ request: task, ...(urgency === undefined ? {} : { urgency }) });
   }
   const marketingSpecialist = readArgument("--marketing-specialist", args);
   const financeSpecialist = readArgument("--finance-specialist", args);
