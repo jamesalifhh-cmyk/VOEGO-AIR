@@ -109,26 +109,40 @@ function localAirportDateTime(value) {
     String(minute).padStart(2, "0") + ":" + String(second).padStart(2, "0");
 }
 
+function resolveFlightLegs(itinerary, content) {
+  const legIds = Array.isArray(itinerary?.legIds) ? itinerary.legIds.slice(0, 4) : [];
+  return legIds
+    .filter((id) => typeof id === "string" && id.length <= 128)
+    .map((id) => content?.legs?.[id])
+    .filter((leg) => leg && typeof leg === "object" && !Array.isArray(leg));
+}
+
 function buildFlightDetails(itinerary, content) {
-  const legs = (itinerary?.legIds || []).map((id) => content?.legs?.[id]).filter(Boolean);
+  const legs = resolveFlightLegs(itinerary, content);
   if (legs.length === 0) return null;
   const places = content?.places || {};
   const carriers = content?.carriers || {};
   const placeLabel = (id) => {
+    if (typeof id !== "string" || !Object.hasOwn(places, id)) return null;
     const place = places[id];
-    return typeof place?.iata === "string" && place.iata ? place.iata
+    const label = typeof place?.iata === "string" && place.iata ? place.iata
       : typeof place?.name === "string" && place.name ? place.name : null;
+    return label ? label.slice(0, 180) : null;
   };
-  const carrierName = (id) => typeof carriers[id]?.name === "string" && carriers[id].name
-    ? carriers[id].name : null;
+  const carrierName = (id) => {
+    if (typeof id !== "string" || !Object.hasOwn(carriers, id)) return null;
+    const name = carriers[id]?.name;
+    return typeof name === "string" && name ? name.slice(0, 180) : null;
+  };
   return {
-    legs: legs.slice(0, 4).map((leg) => {
-      const segments = (Array.isArray(leg.segmentIds) ? leg.segmentIds : [])
+    legs: legs.map((leg) => {
+      const segmentIds = Array.isArray(leg.segmentIds) ? leg.segmentIds.slice(0, 10) : [];
+      const segments = segmentIds
+        .filter((id) => typeof id === "string" && id.length <= 128)
         .map((id) => content?.segments?.[id])
-        .filter(Boolean)
-        .slice(0, 10);
-      const carrierNames = [...new Set((Array.isArray(leg.marketingCarrierIds) ? leg.marketingCarrierIds : [])
-        .map(carrierName).filter(Boolean))].slice(0, 8);
+        .filter((segment) => segment && typeof segment === "object" && !Array.isArray(segment));
+      const carrierIds = Array.isArray(leg.marketingCarrierIds) ? leg.marketingCarrierIds.slice(0, 32) : [];
+      const carrierNames = [...new Set(carrierIds.map(carrierName).filter(Boolean))].slice(0, 8);
       return {
         origin: placeLabel(leg.originPlaceId),
         destination: placeLabel(leg.destinationPlaceId),
@@ -152,15 +166,15 @@ function buildFlightDetails(itinerary, content) {
 }
 
 function titleFor(itinerary, content, query) {
-  const legs = (itinerary.legIds || []).map((id) => content.legs?.[id]).filter(Boolean);
+  const legs = resolveFlightLegs(itinerary, content);
   const first = legs[0];
   const last = legs[legs.length - 1];
   const places = content.places || {};
   const carriers = content.carriers || {};
   const origin = places[first?.originPlaceId]?.iata || query.origin;
   const destination = places[first?.destinationPlaceId]?.iata || query.destination;
-  const carrierIds = [...new Set(legs.flatMap((leg) => leg.marketingCarrierIds || []))];
-  const names = carrierIds.map((id) => carriers[id]?.name).filter(Boolean);
+  const carrierIds = [...new Set(legs.flatMap((leg) => Array.isArray(leg.marketingCarrierIds) ? leg.marketingCarrierIds.slice(0, 16) : []))].slice(0, 32);
+  const names = carrierIds.map((id) => carriers[id]?.name).filter((name) => typeof name === "string").map((name) => name.slice(0, 80));
   const route = origin + " → " + destination;
   return route + (names.length ? " · " + names.slice(0, 2).join(" / ") : "") +
     (query.inboundDate ? " · ida e volta" : " · só ida");
