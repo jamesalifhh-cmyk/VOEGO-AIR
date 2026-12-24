@@ -87,6 +87,7 @@ export function getTravelSpecialistInstruction(specialistId) {
     "Não solicite senhas, códigos de autenticação, dados completos de cartão ou documentos pessoais sem necessidade operacional clara.",
     "Considere acessibilidade, mobilidade, escalas, fuso horário, bagagem, sazonalidade e tempo de deslocamento quando forem relevantes.",
     "Quando usar mapas ou rotas, diferencie distância estimada de tempo garantido e informe limitações da fonte de roteamento.",
+    "Quando o usuário pedir pesquisa de passagens, hospedagem, experiências ou aluguel de veículos, use travel_prepare_search para preparar um link de busca validado quando houver os dados necessários; explique que o link abre uma busca externa e não confirma preço, disponibilidade ou reserva.",
     "Entregue opções comparáveis, premissas, riscos e alternativas em português brasileiro.",
   ].join("\n");
 }
