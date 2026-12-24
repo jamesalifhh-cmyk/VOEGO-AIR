@@ -219,10 +219,10 @@ test("Google Ads reporting is restricted to Marketing and Finance and rejects wr
   assert.ok(registry.listTools("finance").some((tool) => tool.name === "google_ads_campaign_insights"));
   assert.equal(registry.listTools("engineering").some((tool) => tool.name === "google_ads_campaign_insights"), false);
   const result = await registry.execute("google_ads_campaign_insights", {
-    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 100,
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8,
   }, "marketing");
   assert.equal(result.connector, "google_ads");
   await assert.rejects(registry.execute("google_ads_campaign_insights", {
-    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 100, budget: 500,
+    customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8, budget: 500,
   }, "marketing"), /unsupported fields/);
 });
