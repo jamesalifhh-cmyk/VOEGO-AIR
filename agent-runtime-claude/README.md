@@ -32,7 +32,7 @@ O teste real envia apenas uma mensagem curta e imprime metadados de conectividad
 
 Adicione o segredo `ANTHROPIC_API_KEY` em Settings → Secrets and variables → Actions → New repository secret. Opcionalmente, adicione `ANTHROPIC_MODEL` como variável. Não use secrets em workflows de forks.
 
-O workflow `Claude API validation` executa testes simulados em pull requests e permite uma verificação real manual. A chamada real pode gerar cobrança na conta Anthropic.
+O workflow `Claude API validation` executa testes simulados em pull requests e permite uma verificação real manual pela opção `live_smoke_test`. O teste manual deve ser executado na branch padrão após o workflow estar disponível nela. A chamada real pode gerar cobrança na conta Anthropic.
 
 ## Limites desta entrega
 
