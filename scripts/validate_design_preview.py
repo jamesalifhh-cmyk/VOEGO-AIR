@@ -18,6 +18,8 @@ class Audit(HTMLParser):
         self.search = self.menu = self.nav = self.robots = False
         self.destinations, self.categories = [], []
         self.label_for, self.controls = set(), []
+        self.kind_options = set()
+        self.current_select = None
         self.in_script = False
         self.script_buffer = []
     def handle_starttag(self, tag, attrs):
@@ -27,6 +29,8 @@ class Audit(HTMLParser):
             self.ids.add(a["id"])
         if tag == "html": self.lang = a.get("lang") == "pt-BR"
         if tag == "label" and a.get("for"): self.label_for.add(a["for"])
+        if tag == "select": self.current_select = a.get("id")
+        if tag == "option" and self.current_select == "kind" and a.get("value"): self.kind_options.add(a["value"])
         if tag in ("input", "select", "textarea") and a.get("id"): self.controls.append(a["id"])
         if tag == "title": self.title = True
         if tag == "h1": self.h1 += 1
@@ -44,6 +48,7 @@ class Audit(HTMLParser):
             if "category" in classes: self.categories.append(a.get("data-kind", ""))
         if tag == "script" and not a.get("src"): self.in_script, self.script_buffer = True, []
     def handle_endtag(self, tag):
+        if tag == "select": self.current_select = None
         if tag == "script" and self.in_script:
             self.scripts.append("".join(self.script_buffer))
             self.in_script = False
@@ -71,6 +76,7 @@ else:
         (len(audit.destinations) == 5 and all(audit.destinations), "all five destination cards must provide a search destination"),
         (len(audit.categories) == 6 and all(audit.categories), "all six category cards must provide a search category"),
         (all(f'data-kind="{kind}"' in html for kind in ("flights", "stays", "experiences", "cars", "packages", "insurance")), "category cards must use values supported by the search selector"),
+        (set(audit.categories).issubset(audit.kind_options), "every category card must map to an actual search selector option"),
         ('kind==="flights"||kind==="stays"||kind==="cars"' in html, "date range validation must only run for categories that collect dates"),
         ("dateStart.min=localDateString()" in html, "travel start dates must not allow past dates"),
         ("Escape" in html, "mobile menu must close with Escape"),
