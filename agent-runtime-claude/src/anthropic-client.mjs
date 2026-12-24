@@ -74,7 +74,7 @@ export function createClaudeClient({
 
         const payload = await response.json().catch(() => null);
         if (!response.ok) {
-          const message = payload?.error?.message || `Anthropic API respondeu HTTP ${response.status}.`;
+          const message = `Anthropic API respondeu HTTP ${response.status}.`;
           throw new ClaudeApiError(message, response.status, response.headers?.get?.("request-id") || undefined);
         }
 
