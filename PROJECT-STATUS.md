@@ -261,6 +261,6 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 
 - Cadeia do Agent #9 → #33 → #36 → #39: continua aberta, draft e não mesclada; dependências e gates devem ser preservados. Testes unitários já passaram em execuções anteriores, mas os checks externos Workers tiveram falhas e os previews Supabase foram ignorados em algumas execuções. Isso não equivale a integração do runtime.
 - PR #8 (redesign VOEGO AIR 2.0): continua aberta, draft e isolada em /design-preview/; validação da prévia e validação geral do site passaram. A integração na homepage continua condicionada a revisão humana.
-- PR #42 (este checklist): continua draft, sem merge; atualizado para registrar o estado real.
-- PR #45: correção do selo de manutenção no repositório de engenharia; aguardando CI.
+- PR #42 (este checklist): continua draft, sem merge; atualizado para registrar o estado real. A validação estática deste head passou no run 51643357495.
+- PR #45: correção do selo de manutenção no repositório de engenharia; o workflow Validate static website passou no run 51643222695. O check externo Workers Builds falhou (159630891097); a causa ainda não foi diagnosticada e esse check não substitui a validação estática.
 - PR #43 está integrada. Não deve mais ser descrita como aberta/draft.
