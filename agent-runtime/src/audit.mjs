@@ -38,14 +38,14 @@ function estimateCostSafely({ usage, model, pricing }) {
   }
 }
 
-export function createAuditRecord({ result, environment = process.env, startedAt, finishedAt = Date.now(), pricing } = {}) {
+export function createAuditRecord({ result, environment = process.env, startedAt, finishedAt = Date.now(), pricing, executionId: requestedExecutionId } = {}) {
   if (!result || typeof result !== "object" || Array.isArray(result)) throw new TypeError("An execution result is required.");
   if (!Number.isFinite(startedAt) || !Number.isFinite(finishedAt) || finishedAt < startedAt) {
     throw new RangeError("Valid execution timestamps are required.");
   }
   const runId = safeIdentifier(environment.GITHUB_RUN_ID);
   const attempt = safeIdentifier(environment.GITHUB_RUN_ATTEMPT) || "1";
-  const executionId = runId ? `${runId}.${attempt}` : randomUUID();
+  const executionId = safeIdentifier(requestedExecutionId) || (runId ? `${runId}.${attempt}` : randomUUID());
   const status = typeof result.status === "string" && /^[a-z_]{2,40}$/.test(result.status)
     ? result.status
     : "unknown";
