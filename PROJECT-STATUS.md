@@ -5,8 +5,9 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 ## Legenda
 
 - [x] Concluído e integrado na branch principal, com validação comprovada.
-- [ ] Em andamento, pendente, bloqueado ou aguardando integração.
-- **Parcial** indica que há código e testes em branches/PRs, mas a fase ainda não está concluída.
+- [~] Preparação técnica concluída em branch/PR, pronta para revisão e integração; ainda não homologada como parte do produto integrado.
+- [ ] Reservado para integração/testes finais ou bloqueado por fornecedor, credencial, custo, painel externo ou autorização.
+- **Parcial** indica que existe preparação técnica, mas a fase ainda não está integrada/homologada.
 
 ## Fundação Supabase — referência do schema observada
 
@@ -35,23 +36,23 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Runtime completo integrado e executável no ambiente oficial.
 - [ ] Planejamento, roteamento, ferramentas, memória operacional e execução multi-etapas homologados.
 - [x] Cliente Anthropic nativo integrado na branch principal por PR #21.
-- [ ] Seleção e colaboração entre provedores de IA homologadas; o adaptador OpenAI em PR #23 e a revisão cruzada em #24 continuam dependentes e não mesclados. O workflow #728 passou com 444 testes no head histórico anterior; os heads atuais #23 (`73678d10bcd8812cb73a4e4c263d53754a0cf213`) e #24 (`3b460d424e34a5bd551bd762e8548186fb934e61`) receberam hardening posterior e não foram testados nesta etapa.
+- [~] Adaptador OpenAI Responses e revisão cruzada Claude/OpenAI preparados em PRs #23/#24; hardening de privacidade, consentimento, SHA imutável e checkout sem credenciais concluído. Heads atuais #23 (`b4f4e249bf3e802e864b05ffc2289b403f35c602`) e #24 (`2793a7bddf1216c4faa691af68d37ef5369b6530`); CI anterior não cobre esses heads. Homologação multiprovedor e integração continuam reservadas.
 
-**Estado:** parcial. Integração do cliente Anthropic foi mesclada; o runtime completo e a integração multi-provedor ainda não estão concluídos.
+**Estado:** preparação técnica ampla concluída em branches: runtime GitHub-first, oito departamentos, loop de ferramentas, planejamento multiárea, orçamento, auditoria, adaptador de escrita isolado, workflows manual/recorrente e hardening de permissões. PRs #9/#33/#36/#39 e #23/#24 seguem draft/empilhadas; integração no produto oficial e homologação multiprovedor ficam para a etapa reservada.
 
 ### 4. Oito departamentos e 48 especialistas
 - [ ] Catálogo completo integrado na branch principal.
 - [ ] Roteamento, permissões departamentais e execução de especialistas homologados.
 - [ ] Testes integrados de ponta a ponta após merge.
 
-**Estado:** parcial; implementação e testes existem em PRs de fundação, mas ainda aguardam integração.
+**Estado:** catálogo de 48 especialistas e permissões por departamento preparados nas PRs #10–#20; o runtime valida a seleção e os limites. Integração e homologação dos perfis continuam reservadas.
 
 ### 5. Segurança, permissões e auditoria
 - [ ] Modelo de permissões e aprovações integrado e homologado.
 - [ ] Auditoria e trilhas operacionais validadas no ambiente real.
 - [ ] Gestão e rotação de credenciais testadas sem exposição de segredos.
 
-**Estado:** parcial. A auditoria read-only confirmou RLS nas cinco tabelas públicas, políticas de leitura pública limitadas a conteúdo publicado/configurações públicas, escrita administrativa restrita a `app_metadata.role=admin` com `aal2` e newsletter somente com consentimento. O Advisor de segurança apontou um alerta: proteção contra senhas vazadas desativada. Não foi alterada configuração de autenticação.
+**Estado:** preparação de segurança concluída em branches: permissões read-only por padrão, aprovações independentes para chamadas pagas/conectores/escritas, segredos restritos à etapa final, Actions fixadas por SHA, checkout sem credenciais persistentes, validadores de regressão e hardening de privacidade. No Supabase, RLS e policies foram auditadas; seguem externos a allowlist real de redirects e Leaked Password Protection (plano Free, requisito Pro+). Nenhuma configuração Auth foi alterada.
 
 ### 6. Pesquisa de viagens
 - [ ] Pesquisa de voos conectada à experiência do site e integrada na branch principal.
@@ -59,7 +60,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Atualização de tarifas e apresentação de itinerários homologadas.
 - [ ] Pesquisa de hospedagem, veículos e experiências integrada.
 
-**Estado:** parcial. A cadeia Skyscanner implementa busca, autosuggest, refresh de tarifa, detalhes dos voos e ordenação; PRs #26–#30 permanecem em rascunho e não mescladas. As correções de documentação da cadeia foram validadas nos workflows #762 (PR #26), #763 (PR #27) e #765 (PR #28), todos aprovados. PR #29 foi reforçada contra referências malformadas e limites excessivos; workflows #732 e #740 passaram com 457 testes. PR #30 recebeu desempate lexical independente de localidade e testes de duração/métricas ausentes; workflows #734 e #741 passaram com 457 testes. PR #31 passou no workflow #757 com 459 testes; a verificação de prontidão agora informa presença da chave sem acionar a regra de redação de segredos e prova que não há chamada de rede.
+**Estado:** preparação funcional concluída em branches: adaptador Flights Live Prices v3, autosuggest, refresh, detalhes, ordenação, verificação local de prontidão e smoke test com duas aprovações. PRs #26–#32 seguem draft. O workflow live está restrito a `main`, a segredo só entra no passo aprovado, as Actions estão fixadas em SHA e os checkouts não persistem credenciais. PR #32 head `0ed9911db40b5c72dcab6ca22762b43ce3838f4d`; o hardening recente e os novos casos de timeout ainda não foram testados. Acesso comercial, credencial e smoke test real dependem da Skyscanner e de autorização.
 
 ### 7. Integrações com fornecedores e inventário
 - [ ] Acesso comercial Skyscanner aprovado e credencial válida confirmada.
@@ -67,21 +68,21 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Contratos de fornecedores adicionais e fallback homologados.
 - [ ] Monitoramento de preço, disponibilidade, limites e erros em produção.
 
-**Estado:** parcial/bloqueado por acesso externo. Adaptador e workflow de teste estão preparados; nenhuma chamada real à Skyscanner foi executada. PRs #26–#32 permanecem em rascunho.
+**Estado:** preparação técnica do adaptador e do workflow concluída em branches; nenhum endpoint/segredo foi exposto e nenhuma chamada real foi executada. Restam aprovação comercial/credencial Skyscanner, smoke test real aprovado e validação de operação.
 
 ### 8. Reservas, alterações e cancelamentos
 - [ ] Fornecedor de reservas aprovado e integrado.
 - [ ] Criação, consulta, alteração e cancelamento homologados.
 - [ ] Idempotência, reconciliação e tratamento de falhas testados.
 
-**Estado:** parcial. A PR #48 (`feat/reservation-payment-contracts`) adiciona contratos de domínio neutros de fornecedor: solicitação mínima, estados e transições, controle de versão, deduplicação limitada de eventos e exigência de evento verificado. Todas as operações do fornecedor permanecem bloqueadas; não há fornecedor escolhido, reserva real, persistência transacional nem integração. PR #48 está aberta, draft e depende da cadeia #39. Testes adicionados ainda não foram executados nesta etapa.
+**Estado:** contratos de reserva prontos e operações bloqueadas por padrão. PR #48 também contém a proposta DDL `supabase/COMMERCE-LEDGER-PROPOSAL.sql`: chaves únicas com hash SHA-256, ledger de eventos imutável, RLS sem acesso público, grants mínimos e algoritmo transacional documentado. A proposta não foi aplicada. Adapter transacional, escolha de fornecedor, credenciais e homologação ficam para a integração autorizada.
 
 ### 9. Pagamentos e reembolsos
 - [ ] Provedor de pagamentos aprovado e integrado.
 - [ ] Autorização, captura, estorno e reembolso homologados.
 - [ ] Reconciliação financeira, antifraude e trilha de auditoria validadas.
 
-**Estado:** parcial no nível de contrato, sem capacidade financeira operacional. A PR #48 adiciona intenção de pagamento em unidade monetária mínima, estados versionados, controle de eventos duplicados/verificados e limites de captura/reembolso. Checkout, autorização, captura, void e refund permanecem bloqueados; nenhum PSP foi escolhido e nenhum pagamento é processado. Não há integração, ledger, webhook nem reconciliação. PR #48 está aberta, draft e empilhada sobre PR #39.
+**Estado:** intenção de pagamento, estado/versão, limites de captura/reembolso e proposta de persistência durável estão preparados na PR #48. Checkout, autorização, captura, void e refund permanecem bloqueados; nenhum PSP foi escolhido, nenhum segredo provisionado e nenhum pagamento foi processado. Adaptador de PSP, webhooks, reconciliação e homologação ficam para integração após aprovação.
 
 ### 10. Suporte, marketing e operações
 - [ ] Fluxos reais de suporte integrados e homologados.
@@ -121,7 +122,7 @@ A documentação de seleção de fornecedor e PSP está em `agent-runtime/RESERV
 | PR | Entrega | Evidência / estado |
 |---|---|---|
 | #8 | Prévia VOEGO AIR 2.0 | Workflow #45 aprovado; draft, isolada e não mesclada |
-| #23 | Adaptador OpenAI Responses e seleção de provider | Workflow #728 aprovado; 444 testes, incluindo continuidade de raciocínio; draft e dependente |
+| #23 | Adaptador OpenAI Responses e seleção de provider | Workflow #728 aprovado em head anterior; head atual `b4f4e249bf3e802e864b05ffc2289b403f35c602`, com hardening posterior ainda não testado; draft e dependente |
 | #29 | Detalhes de itinerários e hardening de referências externas | Workflows #732 e #740 aprovados; 457 testes; draft e não mesclada |
 
 ## Evidências recentes — integração Skyscanner
@@ -233,7 +234,7 @@ A documentação de seleção de fornecedor e PSP está em `agent-runtime/RESERV
 
 ## Proteção adicional do teste real Skyscanner — 24/12/2026
 
-- O workflow manual `.github/workflows/skyscanner-live-validation.yml` agora só pode executar em `refs/heads/main`, além das duas aprovações independentes já existentes.
+- O workflow manual `.github/workflows/skyscanner-live-validation.yml` só executa em `refs/heads/main`, com duas aprovações independentes. A branch live também fixa Actions em SHA, desativa persistência de credenciais e aplica timeout por requisição; alterações recentes permanecem sem execução de testes.
 - O validador CI exige o bloqueio por branch, ambas as aprovações, segredo injetado somente na etapa final e gates repetidos no runner.
 - Workflow #51510153631 aprovado no head `6116560a69e2b4e969eb2a73a24a347e30111694`; a execução de push #51510144436 também passou.
 - Nenhuma chamada real Skyscanner foi executada. PR #32 permanece draft, aberta e não mesclada.
@@ -297,7 +298,7 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 ## Retomada de execução — auditoria e preparação de schema — 24/12/2026
 
 - Reconsulta ao GitHub confirmou o estado atual do repositório legado: PR #40 (head `61acc53c4cb10ca633f7789133aae8590c8125aa`), #41 (head `2d87e1f8f93da448cf7c9e2359c593fe6d0b05ba`) e #42 (branch do checklist) continuam abertas, draft e sem merge.
-- PR #48 continua aberta/draft/mergeable, head `9f1b9bead94a06e0f57e3a51449f3438560f63c8`; PR #49 continua aberta/draft, head `e14cd4c4526deba71d4879a9add1d4a7b83e5c23`, com `mergeable=false` por divergência da branch-base. A atualização/rebase da branch faz parte da integração e não foi executada.
+- PR #48 continua aberta/draft/mergeable, head `a81f29bfba582932d0476deda6d92b034c2724c1`; PR #49 continua aberta/draft, head `2dc625325c341a84bef79896b21a3a0dafbb7228`, com `mergeable=false` por avanço da base. A atualização/rebase da branch pertence à integração e não foi executada.
 - Consulta read-only atual confirmou cinco tabelas, 17 policies, 26 constraints de negócio/PK/UNIQUE (sem contar os NOT NULL internos), 13 índices, quatro triggers, a função `public.set_updated_at()`, grants por role e nove migrations remotas.
 - Novo artefato `supabase/SCHEMA-SNAPSHOT.sql`: DDL do schema público observado, com tabelas, constraints, índices normalizados, função, triggers, RLS, policies e grants. O artefato é um snapshot de catálogo, não migração histórica nem backup de dados; sua aplicação foi deliberadamente evitada.
 - `supabase/SCHEMA-REFERENCE.md` agora contém expressões RLS detalhadas, matriz de grants e limitações do snapshot.
@@ -361,7 +362,7 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - O README do repositório oficial foi corrigido para descrever o site, CMS, painel, PWA, extensão, runtime Claude e o fato de que configurações específicas de Netlify/Vercel não são automaticamente aplicadas pelo GitHub Pages.
 - As Actions externas no site oficial foram fixadas em SHAs imutáveis; todos os checkouts foram configurados com `persist-credentials: false`.
 - O workflow Claude exige disparo manual em `main`, pedido do smoke test e aprovação paga separados, checkout explícito de `main`, timeout e segredo somente na etapa final. Não houve chamada paga.
-- `scripts/validate_workflows.py` foi adicionado ao workflow de qualidade, com regras estáticas para hashes de actions, checkout sem credenciais persistentes e gates de smoke test. Ainda não executado; CI do PR não retornou runs no momento da consulta.
+- `scripts/validate_workflows.py` foi adicionado ao workflow de qualidade. Run #51652353157 passou no head #6 `94dae8724c24b1eec0fb08f8d215a05343da9b30`, incluindo validação de site e workflow; extensão #51652353154 e testes unitários Claude #51652353164 também passaram. O smoke test pago foi ignorado.
 - PR #6 continua draft; nenhum merge, deploy, alteração do projeto Supabase ou configuração Auth foi realizado.
 
 
@@ -411,3 +412,18 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - #23 e #31 continuam draft; #24 e #32 dependem de suas bases (#23 e #31) e permanecem não mergeable até integração/rebase.
 - #48 continua draft/mergeable no head acima; #49 continua draft e depende da base #48, sem rebase nesta etapa.
 - Não houve merge, alteração de `main`, deploy, chamada paga, chamada real a fornecedor, alteração do plano Supabase ou execução de SQL no banco.
+
+
+## Fechamento da preparação técnica não integrada — 24/12/2026
+
+A preparação implementável nas branches abertas foi consolidada: workflows com gates independentes, Actions imutáveis, checkouts sem credenciais persistentes, verificadores de regressão, runtime multiárea, adaptadores de IA e Skyscanner, contratos de operações, documentação e proposta transacional de reservas/pagamentos. Isso **não** marca fases como integradas ou homologadas. Os itens de teste final e integração continuam desmarcados por instrução do usuário.
+
+As únicas frentes restantes fora dessa reserva são dependências externas ou decisões não delegáveis nesta sessão:
+1. Confirmar no Supabase Dashboard o Site URL/Redirect URL; a allowlist não é exposta pelas ferramentas conectadas.
+2. Aprovar eventual upgrade Pro do Supabase para Leaked Password Protection.
+3. Obter aprovação comercial e credencial oficial Skyscanner antes do smoke test.
+4. Escolher/aprovar fornecedor de reservas e PSP; provisionar sandbox, credenciais e requisitos contratuais.
+5. Provisionar o bridge OpenSEO e credencial própria, caso se mantenha essa integração.
+6. Aprovar a ativação de monitoramento/backup e plataformas externas de suporte/marketing no ambiente de produção.
+
+Nenhuma dessas pendências foi simulada como concluída. Não houve merge, rebase, chamada paga, reserva, pagamento, alteração do Auth/Plano Supabase ou execução do DDL.
