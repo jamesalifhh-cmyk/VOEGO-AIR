@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aggregateCampaignSnapshots, aggregateCampaignSnapshotsByScope, buildMarketingPerformanceReport, calculateSnapshotPerformance, evaluateCampaignOptimization, normalizeCampaignSnapshot } from "./marketing-data.mjs";
+import { aggregateCampaignSnapshots, aggregateCampaignSnapshotsByScope, buildMarketingPerformanceReport, buildMarketingPerformanceReportFromReports, calculateSnapshotPerformance, evaluateCampaignOptimization, normalizeCampaignSnapshot } from "./marketing-data.mjs";
 
 const snapshot = (overrides = {}) => ({
   provider: "meta_ads",
@@ -247,4 +247,86 @@ test("rejects optimization policies with missing, unsafe or incomplete threshold
   assert.throws(() => evaluateCampaignOptimization(snapshot(), {
     minimumConversions: 5, minimumPeriodDays: 7, targetRoas: 4, surprise: true,
   }), /unsupported fields/);
+});
+
+
+test("builds a bounded Meta and Google performance report without mixing incompatible scopes", () => {
+  const meta = {
+    provider: "meta_ads",
+    accountId: "act_123",
+    currency: "BRL",
+    accountTimezone: "America/Sao_Paulo",
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-07",
+    retrievedAt: "2026-12-23T10:00:00.000Z",
+    sourceApiVersion: "v27.0",
+    paginationComplete: true,
+    campaigns: [{
+      campaignId: "meta_1",
+      campaignName: "VOEGO Meta",
+      metrics: { spend: 100, impressions: 10000, clicks: 200, conversions: 5, conversionValue: 700 },
+    }],
+  };
+  const google = {
+    ...meta,
+    provider: "google_ads",
+    accountId: "1234567890",
+    sourceApiVersion: "v26",
+    campaigns: [{
+      campaignId: "google_1",
+      campaignName: "VOEGO Google",
+      metrics: { spend: 200, impressions: 20000, clicks: 300, conversions: 10, conversionValue: 1000 },
+    }],
+  };
+  const report = buildMarketingPerformanceReportFromReports([meta, google]);
+  assert.equal(report.status, "complete");
+  assert.equal(report.campaignScopes, 2);
+  assert.equal(report.campaignCount, 2);
+  assert.equal(report.crossScopeTotalsCombined, false);
+  assert.deepEqual(report.scopes.map((scope) => scope.provider), ["meta_ads", "google_ads"]);
+  assert.deepEqual(report.scopes.map((scope) => scope.calculated.roas), [7, 5]);
+  assert.equal(report.scopes[0].currency, "BRL");
+  assert.equal(report.scopes[0].profitabilityAvailable, false);
+});
+
+test("marks cross-platform reports partial when any source page or metric is incomplete", () => {
+  const report = buildMarketingPerformanceReportFromReports([{
+    provider: "google_ads",
+    accountId: "1234567890",
+    currency: "BRL",
+    accountTimezone: "America/Sao_Paulo",
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-07",
+    retrievedAt: "2026-12-23T10:00:00.000Z",
+    sourceApiVersion: "v26",
+    paginationComplete: false,
+    campaigns: [{
+      campaignId: "google_1",
+      campaignName: "VOEGO Google",
+      metrics: { spend: 100, impressions: 1000, clicks: 20, conversions: null, conversionValue: 500 },
+    }],
+  }]);
+  assert.equal(report.status, "partial_data");
+  assert.equal(report.scopes[0].dataQuality, "partial");
+  assert.equal(report.scopes[0].calculated.cpa, null);
+  assert.deepEqual(report.scopes[0].missingMetrics, ["conversions"]);
+});
+
+test("rejects malformed report scopes, duplicate campaigns and oversized report batches", () => {
+  const report = {
+    provider: "meta_ads",
+    accountId: "act_123",
+    currency: "BRL",
+    accountTimezone: "America/Sao_Paulo",
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-07",
+    retrievedAt: "2026-12-23T10:00:00.000Z",
+    paginationComplete: true,
+    campaigns: [{ campaignId: "same", campaignName: "One", metrics: { spend: 1 } }],
+  };
+  assert.throws(() => buildMarketingPerformanceReportFromReports([]), /between 1 and 8/);
+  assert.throws(() => buildMarketingPerformanceReportFromReports([{ ...report, unexpected: true }]), /unsupported fields/);
+  assert.throws(() => buildMarketingPerformanceReportFromReports([{ ...report, campaigns: [report.campaigns[0], report.campaigns[0]] }]), /Duplicate campaign identifiers/);
+  assert.throws(() => buildMarketingPerformanceReportFromReports([{ ...report, campaigns: [] }]), /between 1 and 40/);
+  assert.throws(() => buildMarketingPerformanceReportFromReports([report, ...Array.from({ length: 8 }, () => report)]), /between 1 and 8/);
 });
