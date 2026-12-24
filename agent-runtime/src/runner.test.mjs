@@ -1047,3 +1047,36 @@ test("main does not create a local execution journal unless the operator enables
   });
   await assert.rejects(readdir(directory), { code: "ENOENT" });
 });
+
+
+test("Google Ads tools require independent connector approval and complete server credentials", async () => {
+  const environment = {
+    VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+    VOEGO_GOOGLE_ADS_CLIENT_ID: "google-oauth-client-id.apps.googleusercontent.com",
+    VOEGO_GOOGLE_ADS_CLIENT_SECRET: "google-oauth-client-secret",
+    VOEGO_GOOGLE_ADS_REFRESH_TOKEN: "google-refresh-token-value",
+    VOEGO_GOOGLE_ADS_API_VERSION: "v26",
+    VOEGO_GOOGLE_ADS_CUSTOMER_IDS_JSON: JSON.stringify(["1234567890"]),
+  };
+  let requestWithoutApproval;
+  await runTask({
+    task: "Analisar campanhas do Google Ads",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    environment,
+    client: { createMessage: async (payload) => { requestWithoutApproval = payload; return { text: "Sem conectores.", model: "mock", usage: null }; } },
+  });
+  assert.equal(requestWithoutApproval.tools, undefined);
+
+  let requestWithApproval;
+  await runTask({
+    task: "Analisar campanhas do Google Ads",
+    requestedDepartment: "marketing",
+    allowPaidCall: true,
+    environment: { ...environment, VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true" },
+    connectorOptions: { googleAds: { fetchImpl: async () => ({ ok: true, text: async () => JSON.stringify({ access_token: "mock-google-access-token-123456789", expires_in: 3600 }) }) } },
+    client: { createMessage: async (payload) => { requestWithApproval = payload; return { text: "Consulta preparada.", model: "mock", usage: null }; } },
+  });
+  assert.ok(requestWithApproval.tools.some((tool) => tool.name === "google_ads_campaign_insights"));
+  assert.equal(requestWithApproval.tools.some((tool) => /mutate|budget|create_campaign/i.test(tool.name)), false);
+});
