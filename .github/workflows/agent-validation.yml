@@ -13,6 +13,7 @@ on:
       - agent/engineering-specialists-foundation
       - agent/specialist-registry
       - agent/operational-readiness
+      - agent/travel-inventory-contract
   pull_request:
     branches:
       - main
