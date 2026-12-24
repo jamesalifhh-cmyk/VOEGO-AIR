@@ -1403,7 +1403,7 @@ test("exposes Skyscanner flight search only after external approval and a server
             type: "tool_use",
             id: "flight-search-1",
             name: "skyscanner_flights_search",
-            input: { originIata: "GRU", destinationIata: "LIS", outboundDate: "2027-05-10" },
+            input: { originEntityId: "27544008", destinationEntityId: "95565050", outboundDate: "2027-05-10" },
           }],
           model: "mock",
           usage: { input_tokens: 5, output_tokens: 2 },
@@ -1414,6 +1414,7 @@ test("exposes Skyscanner flight search only after external approval and a server
   });
   assert.equal(fetchCalls, 1);
   assert.ok(request.tools.some((tool) => tool.name === "skyscanner_flights_search"));
+  assert.ok(request.tools.some((tool) => tool.name === "skyscanner_autosuggest_places"));
   assert.equal(JSON.stringify(request).includes("server-only-test-key"), false);
   assert.equal(result.status, "completed");
   assert.equal(result.toolCalls, 1);
@@ -1437,4 +1438,63 @@ test("does not expose Skyscanner flight search without explicit connector approv
     } },
   });
   assert.deepEqual(request.tools.map((tool) => tool.name), ["travel_prepare_search"]);
+});
+
+test("exposes Skyscanner autosuggest to Travel only after connector approval", async () => {
+  let request;
+  let autosuggestCalls = 0;
+  const result = await runTask({
+    task: "Encontrar aeroportos e cidades para a viagem",
+    requestedDepartment: "travel",
+    allowPaidCall: true,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
+      SKYSCANNER_API_KEY: "server-only-test-key",
+    },
+    connectorOptions: {
+      skyscanner: {
+        fetchImpl: async (url, options) => {
+          autosuggestCalls += 1;
+          assert.equal(url, "https://partners.api.skyscanner.net/apiservices/v3/autosuggest/flights");
+          assert.equal(options.headers["x-api-key"], "server-only-test-key");
+          return {
+            ok: true,
+            status: 200,
+            headers: { get: () => null },
+            text: async () => JSON.stringify({
+              places: [{
+                entityId: "27544008",
+                iataCode: "LON",
+                name: "London",
+                cityName: "London",
+                countryName: "United Kingdom",
+                hierarchy: "London|England|United Kingdom",
+                type: "PLACE_TYPE_CITY",
+              }],
+            }),
+          };
+        },
+      },
+    },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      if (payload.messages.length === 1) return {
+        text: "",
+        content: [{
+          type: "tool_use",
+          id: "autosuggest-1",
+          name: "skyscanner_autosuggest_places",
+          input: { searchTerm: "London", market: "BR", locale: "pt-BR" },
+        }],
+        model: "mock",
+        usage: null,
+      };
+      return { text: "Local encontrado.", content: [{ type: "text", text: "Local encontrado." }], model: "mock", usage: null };
+    } },
+  });
+  assert.equal(autosuggestCalls, 1);
+  assert.ok(request.tools.some((tool) => tool.name === "skyscanner_autosuggest_places"));
+  assert.equal(result.status, "completed");
+  assert.equal(result.toolCalls, 1);
 });
