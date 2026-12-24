@@ -23,7 +23,7 @@ test("OSM is available to travel/research but not finance", () => {
   const r = createConnectorRegistry({ handlers: makeHandlers() });
   assert.ok(r.listTools("travel").some((x) => x.name === "osm_geocode"));
   assert.ok(r.listTools("research").some((x) => x.name === "osm_route"));
-  assert.equal(r.listTools("finance").length, 0);
+  assert.equal(r.listTools("finance").some((x) => x.name.startsWith("osm_")), false);
 });
 test("OpenSEO is restricted to relevant departments", () => {
   const r = createConnectorRegistry({ handlers: makeHandlers() });
