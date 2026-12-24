@@ -11,7 +11,7 @@ test("routes a task without making a paid model call by default", async () => {
   assert.equal(called, false);
   assert.equal(result.status, "approval_required");
   assert.equal(result.department, "engineering");
-  assert.match(result.message, /Nenhum dado foi enviado à Anthropic/);
+  assert.match(result.message, /Nenhum dado foi enviado ao provedor de IA/);
 });
 
 test("calls an injected provider only when explicitly enabled", async () => {
