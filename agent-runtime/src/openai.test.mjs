@@ -86,3 +86,35 @@ test("provider factory defaults to Anthropic and supports explicit OpenAI select
   assert.equal(typeof openai.createMessage, "function");
   assert.throws(() => createModelClient({ environment: { VOEGO_AGENT_PROVIDER: "gemini" } }), /must be anthropic or openai/);
 });
+
+
+test("rejects malformed tool arguments returned by OpenAI", async () => {
+  const client = createOpenAIClient({
+    apiKey: "test-key",
+    allowPaidCalls: true,
+    fetchImpl: async () => mockResponse({
+      model: "test-openai",
+      choices: [{ finish_reason: "tool_calls", message: { role: "assistant", content: null, tool_calls: [
+        { id: "call_bad", type: "function", function: { name: "lookup", arguments: "{invalid-json" } },
+      ] } }],
+    }),
+  });
+  await assert.rejects(
+    client.createMessage({ messages: [{ role: "user", content: "test" }] }),
+    /malformed tool arguments/,
+  );
+});
+
+test("rejects unsupported content blocks before contacting OpenAI", async () => {
+  let called = false;
+  const client = createOpenAIClient({
+    apiKey: "test-key",
+    allowPaidCalls: true,
+    fetchImpl: async () => { called = true; return mockResponse({}); },
+  });
+  await assert.rejects(
+    client.createMessage({ messages: [{ role: "user", content: [{ type: "image", source: {} }] }] }),
+    /Unsupported user content block/,
+  );
+  assert.equal(called, false);
+});
