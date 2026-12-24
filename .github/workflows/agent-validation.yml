@@ -68,7 +68,7 @@ jobs:
             paths = Dir.glob("../.github/workflows/*.{yml,yaml}")
             abort "No GitHub workflow files found" if paths.empty?
             paths.each do |path|
-              lines = File.read(path).splitlines
+              lines = File.read(path).lines
               step_starts = lines.each_index.select { |index| lines[index].match?(/^\s+-\s+name:\s*/) }
               lines.each_with_index do |line, index|
                 match = line.match(/^\s*uses:\s*([^\s#]+)/)
