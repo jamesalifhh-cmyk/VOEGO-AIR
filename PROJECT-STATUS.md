@@ -179,6 +179,13 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - PR #39 continua draft, aberta e não mesclada; a cadeia #9 → #33 → #36 → #39 continua sem integração na branch principal.
 - PR #42 adiciona o checklist mestre de 12 fases à raiz; CI #51509454203 aprovado. PR segue draft e não mesclada.
 
+## Revalidação final da prévia CMS — 24/12/2026
+
+- PR #8 head `a82c0ce69b5fa61ba3052f58c0a9ead498f54027` validado por workflow #51509780168 (push) e #51509789028 (pull request), ambos aprovados.
+- Workflow #51509789159 também passou nas verificações gerais do site.
+- O teste adicional comprova que até a criação do cliente Supabase ocorre dentro do bloco de fallback; se a inicialização do SDK falhar, o catálogo estático permanece disponível sem rejeição não tratada.
+- PR #8 continua draft, aberta e não mesclada. Nenhuma alteração foi publicada.
+
 ## Critério de progresso
 
 Não publicar percentual global baseado apenas em arquivos criados ou testes isolados. Atualizar cada fase conforme merge, validação integrada, acesso real aos fornecedores e homologação operacional forem comprovados.
