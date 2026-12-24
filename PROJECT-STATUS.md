@@ -581,3 +581,45 @@ Esta seção prevalece sobre inventários anteriores deste arquivo quando houver
 3. Completar documentação operacional e critérios de configuração dos conectores sem inventar credenciais, fornecedores ou aprovações.
 4. Deixar rebase, integração, execução final das suítes e homologação para a fase expressamente reservada.
 
+
+
+## Inventário completo das PRs draft — conferência de 24/12/2026 17:25 (-03:00)
+
+Heads e metadados consultados diretamente no GitHub nesta retomada. A coluna "mergeável" é apenas o estado informado pela API no momento da leitura; não equivale a aprovação técnica nem autorização para merge.
+
+### Repositório de engenharia — `jamesalifhh-cmyk/VOEGO-AIR`
+
+| PR | Escopo | Head SHA | Base | Draft | Mergeável |
+|---|---|---|---|---|---|
+| #9 | Fundação Agent GitHub-first | `8e930ff20ae3780fcac4a21d4aa5b18a7465d6aa` | main | sim | sim |
+| #23 | Adaptador OpenAI provider-neutral | `d99a21c5f01785af53b5a9453539483e49e5a037` | agent/travel-inventory-contract | sim | sim |
+| #24 | Revisão isolada Claude/OpenAI | `5e392a845507a3631d03f257b543eb9abccfce6b` | feat/openai-provider-adapter | sim | não |
+| #31 | Prontidão de acesso Skyscanner | `8b2188d883f7fb3db5e18d31d293713f00df3968` | feat/travel-flight-ranking | sim | não |
+| #32 | Smoke test Skyscanner com dupla aprovação | `12e7c2554f69c762b9265825c4763863ad2e8c84` | feat/skyscanner-access-readiness | sim | não |
+| #33 | Execução recorrente limitada | `5f385b9b2f6c6eebe83a8abaeb1d14191e896ed2` | agent/github-actions-runtime | sim | não |
+| #36 | Executor de código aprovado e validação | `a34049fa1e0e94a8ed21cb9c9cc86a7b6f45bd2c` | agent/continuous-execution | sim | sim |
+| #39 | Integração manual do executor de engenharia | `a50dfc4a38edf7ed365ee145f0ebc20cddfc622c` | agent/continuous-code-execution-final | sim | não |
+| #40 | Redirect de recuperação admin | `61acc53c4cb10ca633f7789133aae8590c8125aa` | main | sim | sim |
+| #41 | README do projeto | `2d87e1f8f93da448cf7c9e2359c593fe6d0b05ba` | main | sim | sim |
+| #42 | Checklist mestre | `0409759bd7cc2eafdedd2d9ac1a4a19b769e81c1` | main | sim | sim |
+| #48 | Contratos de reserva/pagamento e proposta de ledger | `cd9cb1d166a2e166ba50f9d660f7a99c61634428` | agent/continuous-code-workflow-final | sim | sim |
+| #49 | Contratos de suporte/marketing/operações | `0c8904bd6f7dfe00c6c52b126210347a4af39902` | feat/reservation-payment-contracts | sim | não |
+
+### Repositório oficial do GitHub Pages — `VOEGO-air/voegoair.github.io`
+
+| PR | Escopo | Head SHA | Base | Draft | Mergeável |
+|---|---|---|---|---|---|
+| #2 | Documentação e status | `d935f864fa42415cc1d8bd7457d37fe1d5ca09e9` | main | sim | sim |
+| #3 | Remoção do selo de manutenção | `0b1dadbe0fa9b8bf8bb82757ac0a31137e5b38bc` | main | sim | sim |
+| #4 | Verificação de âncoras e contatos | `af3ad2ee97b8920b6bdcc3d3c400f741836bd2bf` | main | sim | sim |
+| #5 | Links oficiais da extensão | `db7d4957d50f4f1047ed29982e534f1d70cc9e3c` | main | sim | sim |
+| #6 | Segurança dos workflows e smoke test Claude | `853ce2f9f0e57d8e19f65a3d3778c486c93f1ef6` | main | sim | sim |
+
+### Observações de execução
+
+- Todas as PRs acima permanecem abertas em draft; nenhuma foi integrada nesta retomada.
+- Heads mais recentes não herdam automaticamente o resultado de CI de commits anteriores. Não atribuir aprovação de CI ao head atual sem consultar o run correspondente.
+- PRs #24, #31, #32, #33, #39 e #49 informam dependências de branches empilhadas e/ou estado não mergeável. Seus rebases ficam reservados à integração, conforme a ordem definida.
+- O repositório oficial Pages tem PRs independentes do repositório de engenharia; manter os dois históricos e domínios distintos.
+- Nenhum teste final foi executado por esta atualização documental. O CI que possa ser acionado automaticamente pelo evento de atualização da PR é evidência separada e deve ser consultado pelo SHA antes de qualquer afirmação.
+- Não houve chamada paga, acesso comercial Skyscanner, operação de reserva/pagamento, alteração de configuração Supabase, merge ou publicação.
