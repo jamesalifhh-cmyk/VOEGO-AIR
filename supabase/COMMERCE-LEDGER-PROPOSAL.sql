@@ -53,23 +53,23 @@ CREATE TABLE public.commerce_reservations (
     CHECK (start_date IS NULL OR end_date IS NULL OR end_date >= start_date),
   CONSTRAINT commerce_reservations_no_common_sensitive_data
     CHECK (
-      idempotency_key !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
+      idempotency_key !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}'
       AND idempotency_key !~ '[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}[-.]?[0-9]{2}'
       AND idempotency_key !~ '[0-9]{2}[.]?[0-9]{3}[.]?[0-9]{3}/[0-9]{4}-[0-9]{2}'
       AND idempotency_key !~ '([0-9][ -]?){13,19}'
-      AND product_ref !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
+      AND product_ref !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}'
       AND product_ref !~ '[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}[-.]?[0-9]{2}'
       AND product_ref !~ '[0-9]{2}[.]?[0-9]{3}[.]?[0-9]{3}/[0-9]{4}-[0-9]{2}'
       AND product_ref !~ '([0-9][ -]?){13,19}'
-      AND coalesce(origin, '') !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
+      AND coalesce(origin, '') !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}'
       AND coalesce(origin, '') !~ '[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}[-.]?[0-9]{2}'
       AND coalesce(origin, '') !~ '[0-9]{2}[.]?[0-9]{3}[.]?[0-9]{3}/[0-9]{4}-[0-9]{2}'
       AND coalesce(origin, '') !~ '([0-9][ -]?){13,19}'
-      AND coalesce(destination, '') !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
+      AND coalesce(destination, '') !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}'
       AND coalesce(destination, '') !~ '[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}[-.]?[0-9]{2}'
       AND coalesce(destination, '') !~ '[0-9]{2}[.]?[0-9]{3}[.]?[0-9]{3}/[0-9]{4}-[0-9]{2}'
       AND coalesce(destination, '') !~ '([0-9][ -]?){13,19}'
-      AND coalesce(provider_reference, '') !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
+      AND coalesce(provider_reference, '') !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}'
       AND coalesce(provider_reference, '') !~ '[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}[-.]?[0-9]{2}'
       AND coalesce(provider_reference, '') !~ '[0-9]{2}[.]?[0-9]{3}[.]?[0-9]{3}/[0-9]{4}-[0-9]{2}'
       AND coalesce(provider_reference, '') !~ '([0-9][ -]?){13,19}'
@@ -121,15 +121,15 @@ CREATE TABLE public.commerce_payment_intents (
     ),
   CONSTRAINT commerce_payment_intents_no_common_sensitive_data
     CHECK (
-      idempotency_key !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
+      idempotency_key !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}'
       AND idempotency_key !~ '[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}[-.]?[0-9]{2}'
       AND idempotency_key !~ '[0-9]{2}[.]?[0-9]{3}[.]?[0-9]{3}/[0-9]{4}-[0-9]{2}'
       AND idempotency_key !~ '([0-9][ -]?){13,19}'
-      AND coalesce(description, '') !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
+      AND coalesce(description, '') !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}'
       AND coalesce(description, '') !~ '[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}[-.]?[0-9]{2}'
       AND coalesce(description, '') !~ '[0-9]{2}[.]?[0-9]{3}[.]?[0-9]{3}/[0-9]{4}-[0-9]{2}'
       AND coalesce(description, '') !~ '([0-9][ -]?){13,19}'
-      AND coalesce(provider_reference, '') !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
+      AND coalesce(provider_reference, '') !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}'
       AND coalesce(provider_reference, '') !~ '[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}[-.]?[0-9]{2}'
       AND coalesce(provider_reference, '') !~ '[0-9]{2}[.]?[0-9]{3}[.]?[0-9]{3}/[0-9]{4}-[0-9]{2}'
       AND coalesce(provider_reference, '') !~ '([0-9][ -]?){13,19}'
@@ -154,7 +154,7 @@ CREATE TABLE public.commerce_provider_events (
       AND provider_event_id ~ '^[A-Za-z0-9._:-]+$'),
   CONSTRAINT commerce_provider_events_id_no_common_sensitive_data
     CHECK (
-      provider_event_id !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
+      provider_event_id !~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}'
       AND provider_event_id !~ '[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}[-.]?[0-9]{2}'
       AND provider_event_id !~ '[0-9]{2}[.]?[0-9]{3}[.]?[0-9]{3}/[0-9]{4}-[0-9]{2}'
       AND provider_event_id !~ '([0-9][ -]?){13,19}'
@@ -217,7 +217,7 @@ REVOKE ALL ON TABLE
   public.commerce_reservations,
   public.commerce_payment_intents,
   public.commerce_provider_events
-FROM PUBLIC, anon, authenticated;
+FROM PUBLIC, anon, authenticated, service_role;
 
 GRANT SELECT, INSERT, UPDATE ON TABLE
   public.commerce_reservations,
