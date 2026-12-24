@@ -4,6 +4,7 @@ import {
   createServiceCasePlan,
   listServiceCaseRules,
 } from "./service-case-routing.mjs";
+import { runCli } from "./runner.mjs";
 
 test("routes travel disruption through support and travel risk specialists", () => {
   const plan = createServiceCasePlan({ request: "Meu voo foi cancelado e perdi a conexão." });
@@ -69,4 +70,16 @@ test("rule catalog exposes bounded routing metadata only", () => {
   assert.equal(rules.length, 5);
   assert.ok(rules.every((rule) => rule.departments.length > 0 && rule.specialists.length > 0));
   assert.equal(JSON.stringify(rules).includes("patterns"), false);
+});
+
+test("CLI service case planning works without paid model approval", async () => {
+  const result = await runCli([
+    "--task", "Meu voo foi cancelado e perdi a conexão.",
+    "--plan-service-case",
+  ], {
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "false" },
+  });
+  assert.equal(result.status, "plan_ready");
+  assert.equal(result.caseType, "travel_disruption");
+  assert.equal(result.steps.length, 2);
 });
