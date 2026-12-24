@@ -218,3 +218,120 @@ export function createMarketingCampaignBlueprint({
     note: "Blueprint de planejamento. Não cria ativos, campanhas, chamadas externas ou gastos; cada fase requer dados e aprovação compatíveis.",
   });
 }
+
+
+const CREATIVE_ANGLES = Object.freeze([
+  Object.freeze({
+    id: "value_clarity",
+    label: "Clareza de valor",
+    hypothesis: "Uma proposta explicada com clareza pode reduzir dúvidas iniciais.",
+    hook: "Entenda como [benefício verificável da oferta] pode ajudar no planejamento da sua viagem.",
+    evidence: "Validar o benefício com a descrição real do serviço; não prometer economia, disponibilidade ou resultado.",
+  }),
+  Object.freeze({
+    id: "planning_friction",
+    label: "Fricção de planejamento",
+    hypothesis: "Abordar uma dificuldade real do público pode aumentar relevância.",
+    hook: "Na hora de planejar uma viagem, comece por [dúvida real identificada no público].",
+    evidence: "A dúvida deve vir de pesquisa, atendimento ou dados observáveis; não presumir uma dor universal.",
+  }),
+  Object.freeze({
+    id: "discovery",
+    label: "Descoberta e inspiração",
+    hypothesis: "Uma experiência ou destino relevante pode despertar intenção de pesquisa.",
+    hook: "Já pensou em conhecer [destino ou experiência verificada]?",
+    evidence: "Usar destinos, imagens e informações atuais, com direitos de uso confirmados.",
+  }),
+  Object.freeze({
+    id: "decision_support",
+    label: "Apoio à decisão",
+    hypothesis: "Critérios transparentes podem ajudar o público a comparar opções.",
+    hook: "Compare [critérios verificáveis] antes de escolher sua próxima viagem.",
+    evidence: "Critérios objetivos, atuais e comparáveis; não inventar preços, avaliações ou vantagens.",
+  }),
+  Object.freeze({
+    id: "process_transparency",
+    label: "Transparência do processo",
+    hypothesis: "Mostrar etapas reais pode reduzir incerteza antes do contato ou da compra.",
+    hook: "Veja como funciona [etapa real do serviço VOEGO AIR].",
+    evidence: "Confirmar o processo atual com a operação; não prometer prazos ou garantias não documentados.",
+  }),
+  Object.freeze({
+    id: "seasonal_planning",
+    label: "Planejamento sazonal",
+    hypothesis: "Uma data ou período confirmado pode tornar a mensagem mais contextual.",
+    hook: "Comece a planejar sua viagem para [período confirmado].",
+    evidence: "Validar datas, disponibilidade e condições; não usar falsa urgência, escassez ou contagem regressiva.",
+  }),
+]);
+
+const CREATIVE_FORMATS = Object.freeze([
+  Object.freeze({ id: "meta_feed_static", channel: "Meta", format: "Imagem estática de feed", aspectRatio: "1:1", execution: "Uma ideia central, título legível, imagem licenciada e CTA curto." }),
+  Object.freeze({ id: "meta_story", channel: "Meta", format: "Story vertical", aspectRatio: "9:16", execution: "Mensagem principal na área segura, sequência visual curta e CTA visível." }),
+  Object.freeze({ id: "meta_reel", channel: "Meta", format: "Reel vertical", aspectRatio: "9:16", execution: "Abertura visual imediata, roteiro objetivo, legendas e encerramento com CTA." }),
+  Object.freeze({ id: "meta_carousel", channel: "Meta", format: "Carrossel", aspectRatio: "4:5", execution: "Uma ideia por cartão, progressão lógica e último cartão com CTA." }),
+  Object.freeze({ id: "google_search", channel: "Google", format: "Anúncio responsivo de pesquisa", aspectRatio: "texto", execution: "Títulos e descrições independentes, sem alegações não comprovadas." }),
+  Object.freeze({ id: "google_display", channel: "Google", format: "Display responsivo", aspectRatio: "1.91:1 e 1:1", execution: "Imagem de marca autorizada, mensagem curta e hierarquia visual simples." }),
+]);
+
+export function createCreativeBriefBatch({
+  objective,
+  offer,
+  targetAudience,
+  targetCount = 36,
+} = {}) {
+  const requiredText = (value, key) => {
+    if (typeof value !== "string" || !value.trim() || value.length > 1000) {
+      throw new TypeError(key + " must contain 1–1000 characters.");
+    }
+    return value.trim();
+  };
+  const normalizedObjective = requiredText(objective, "objective");
+  const normalizedOffer = requiredText(offer, "offer");
+  const normalizedAudience = requiredText(targetAudience, "targetAudience");
+  if (!Number.isInteger(targetCount) || targetCount < 30 || targetCount > 40) {
+    throw new RangeError("targetCount must be an integer between 30 and 40.");
+  }
+  const briefs = [];
+  for (let index = 0; index < targetCount; index += 1) {
+    const angle = CREATIVE_ANGLES[Math.floor(index / CREATIVE_FORMATS.length) % CREATIVE_ANGLES.length];
+    const format = CREATIVE_FORMATS[index % CREATIVE_FORMATS.length];
+    briefs.push(Object.freeze({
+      id: "VOEGO-CRE-" + String(index + 1).padStart(2, "0"),
+      angleId: angle.id,
+      angle: angle.label,
+      channel: format.channel,
+      format: format.format,
+      aspectRatio: format.aspectRatio,
+      objective: normalizedObjective,
+      offer: normalizedOffer,
+      targetAudience: normalizedAudience,
+      hypothesis: angle.hypothesis,
+      hookTemplate: angle.hook,
+      execution: format.execution,
+      proofRequirement: angle.evidence,
+      testVariable: "Ângulo da mensagem e formato criativo",
+      controlVariable: "Oferta, público, evento de conversão e janela de mensuração",
+      callToAction: "Conheça a VOEGO AIR",
+      status: "brief_ready_for_human_review",
+      assetCreated: false,
+      publicationAuthorized: false,
+    }));
+  }
+  return Object.freeze({
+    status: "brief_batch_ready_for_review",
+    brand: "VOEGO AIR",
+    targetCount,
+    uniqueAngles: CREATIVE_ANGLES.length,
+    formats: CREATIVE_FORMATS.length,
+    briefs: Object.freeze(briefs),
+    productionAuthorized: false,
+    publicationAuthorized: false,
+    safeguards: Object.freeze([
+      "Não inventar depoimentos, avaliações, preços, descontos, disponibilidade ou resultados.",
+      "Confirmar direitos de imagem, música, marcas e materiais de terceiros.",
+      "Validar oferta, datas, destino e processo operacional antes da produção.",
+      "Tratar cada briefing como hipótese de teste, não como previsão de performance.",
+    ]),
+  });
+}
