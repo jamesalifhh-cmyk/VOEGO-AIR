@@ -176,12 +176,12 @@ test("Meta Ads Insights is available only to Marketing and Finance and remains r
   assert.ok(registry.listTools("finance").some((tool) => tool.name === "meta_ads_campaign_insights"));
   assert.equal(registry.listTools("engineering").some((tool) => tool.name === "meta_ads_campaign_insights"), false);
   const result = await registry.execute("meta_ads_campaign_insights", {
-    accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 20,
+    accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8, afterCursor: "meta_cursor_123",
   }, "marketing");
   assert.equal(result.connector, "meta_ads");
   assert.equal(result.data.accountId, "act_123456789");
   await assert.rejects(registry.execute("meta_ads_campaign_insights", {
-    accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 20, write: true,
+    accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8, write: true,
   }, "marketing"), /unsupported fields/);
 });
 
