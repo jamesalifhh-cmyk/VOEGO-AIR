@@ -61,18 +61,18 @@ test("reservation request validates dates and idempotency keys", () => {
 test("reservation criteria and references reject common personal and payment data", () => {
   assert.throws(
     () => createReservationRequest({ ...reservationInput, origin: "cliente@example.com" }),
-    /must not contain e-mail/,
+    /must not contain personal/,
   );
   assert.throws(
     () => createReservationRequest({ ...reservationInput, productRef: "4111111111111111" }),
-    /must not contain e-mail/,
+    /must not contain personal/,
   );
 });
 
 test("reservation idempotency and provider event identifiers reject card-like numbers", () => {
   assert.throws(
     () => createReservationRequest({ ...reservationInput, idempotencyKey: "4111111111111111" }),
-    /must not contain e-mail/,
+    /must not contain personal/,
   );
   const request = createReservationRequest(reservationInput);
   const pending = applyReservationEvent(request, { type: "REQUEST_QUOTE", expectedVersion: 0 });
@@ -82,7 +82,7 @@ test("reservation idempotency and provider event identifiers reject card-like nu
       { type: "QUOTE_RECEIVED", expectedVersion: 1, providerEventId: "4111111111111111", providerReference: "quote-ref" },
       { providerEventVerified: true },
     ),
-    /must not contain e-mail/,
+    /must not contain personal/,
   );
 });
 
@@ -161,18 +161,18 @@ test("payment intent rejects all cardholder data and provider tokens", () => {
 test("payment references and descriptions reject common personal and payment data", () => {
   assert.throws(
     () => createPaymentIntent({ ...paymentInput, reservationId: "cliente@example.com" }),
-    /must not contain e-mail/,
+    /must not contain personal/,
   );
   assert.throws(
     () => createPaymentIntent({ ...paymentInput, description: "Cartão 4111111111111111" }),
-    /must not contain e-mail/,
+    /must not contain personal/,
   );
 });
 
 test("payment idempotency and provider event identifiers reject card-like numbers", () => {
   assert.throws(
     () => createPaymentIntent({ ...paymentInput, idempotencyKey: "4111111111111111" }),
-    /must not contain e-mail/,
+    /must not contain personal/,
   );
   const intent = createPaymentIntent(paymentInput);
   assert.throws(
@@ -181,7 +181,7 @@ test("payment idempotency and provider event identifiers reject card-like number
       { type: "SESSION_CREATED", expectedVersion: 0, providerEventId: "4111111111111111", providerReference: "session-ref" },
       { providerEventVerified: true },
     ),
-    /must not contain e-mail/,
+    /must not contain personal/,
   );
 });
 
@@ -259,4 +259,27 @@ test("payment refunds are cumulative and cannot exceed the captured amount", () 
 test("payment transitions expose only valid transitions", () => {
   assert.deepEqual(getPaymentTransitions("draft"), ["SESSION_CREATED"]);
   assert.deepEqual(getPaymentTransitions("refunded"), []);
+});
+
+
+test("reservation and payment contracts reject common provider credentials in free-text fields", () => {
+  const jwt = ["eyJhbGciOiJIUzI1NiJ9", "eyJzdWIiOiJ1c2VyIn0", "signaturePayload123"].join(".");
+  const googleKey = ["AIza", "0123456789abcdefghijklmnopqrstuv"].join("");
+  const slackToken = ["xoxb", "1234567890", "abcdefghijklmnop"].join("-");
+  const stripeKey = ["sk", "live", "1234567890abcdefghijklmnop"].join("_");
+  const privateKey = "-----BEGIN PRIVATE KEY-----\nredacted-test-material\n-----END PRIVATE KEY-----";
+  assert.throws(
+    () => createReservationRequest({ ...reservationInput, productRef: "lookup-" + jwt }),
+    /must not contain personal/,
+  );
+  assert.throws(
+    () => createReservationRequest({ ...reservationInput, providerCode: googleKey }),
+    /must not contain personal/,
+  );
+  for (const secret of [slackToken, stripeKey, privateKey]) {
+    assert.throws(
+      () => createPaymentIntent({ ...paymentInput, description: "Provider " + secret }),
+      /must not contain personal/,
+    );
+  }
 });
