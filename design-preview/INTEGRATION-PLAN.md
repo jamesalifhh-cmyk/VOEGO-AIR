@@ -28,7 +28,7 @@ Este documento define como incorporar a prévia aprovada ao site principal sem p
 3. Remover `noindex,nofollow` da página oficial e definir metadados canônicos/OG corretos para a URL pública do GitHub Pages.
 4. Preservar o registro do service worker e incrementar o identificador do cache para que dispositivos não permaneçam com a homepage antiga.
 5. Conferir contraste, navegação por teclado, foco, menu mobile, formulário e links em telas pequenas.
-6. Confirmar que as pesquisas externas abrem o Google Travel e que a página não promete preço, estoque, disponibilidade ou reserva em tempo real.
+6. Validar a pesquisa por categoria: voos (origem/destino/ida/retorno), hospedagem e veículos (intervalo de datas), experiências, pacotes e seguro. Os links são montados com a API URL e abertos com `noopener,noreferrer`; a página deve informar que preço e disponibilidade não são verificados e que nenhuma reserva é criada.
 7. Manter o aviso de parceiros/afiliados até que programas e URLs oficiais estejam efetivamente configurados.
 8. Executar `python scripts/validate_design_preview.py` e `python scripts/validate_site.py`; revisar também manualmente o PWA, páginas legais, rotas e modo offline.
 
