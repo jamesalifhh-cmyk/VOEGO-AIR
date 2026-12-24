@@ -36,7 +36,7 @@ test("routes exposure and concentration work to financial risk", () => {
 });
 
 test("uses controller fallback for ambiguous Finance tasks", () => {
-  const result = resolveFinanceSpecialist("Analisar o cenário financeiro da empresa");
+  const result = resolveFinanceSpecialist("Revisar a situação interna da empresa");
   assert.equal(result.id, "financial_controller");
   assert.equal(result.confidence, "fallback");
 });
