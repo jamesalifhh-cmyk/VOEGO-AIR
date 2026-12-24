@@ -97,12 +97,58 @@ function amountToNumber(value) {
   return Number.isFinite(amount) && amount >= 0 ? amount : null;
 }
 
-function dateTime(value) {
+function localAirportDateTime(value) {
   if (!value || typeof value !== "object") return null;
   const { year, month, day, hour = 0, minute = 0, second = 0 } = value;
   if (![year, month, day, hour, minute, second].every(Number.isInteger)) return null;
   const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
-  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() + 1 !== month || date.getUTCDate() !== day ||
+      date.getUTCHours() !== hour || date.getUTCMinutes() !== minute || date.getUTCSeconds() !== second) return null;
+  return String(year).padStart(4, "0") + "-" + String(month).padStart(2, "0") + "-" +
+    String(day).padStart(2, "0") + "T" + String(hour).padStart(2, "0") + ":" +
+    String(minute).padStart(2, "0") + ":" + String(second).padStart(2, "0");
+}
+
+function buildFlightDetails(itinerary, content) {
+  const legs = (itinerary?.legIds || []).map((id) => content?.legs?.[id]).filter(Boolean);
+  if (legs.length === 0) return null;
+  const places = content?.places || {};
+  const carriers = content?.carriers || {};
+  const placeLabel = (id) => {
+    const place = places[id];
+    return typeof place?.iata === "string" && place.iata ? place.iata
+      : typeof place?.name === "string" && place.name ? place.name : null;
+  };
+  const carrierName = (id) => typeof carriers[id]?.name === "string" && carriers[id].name
+    ? carriers[id].name : null;
+  return {
+    legs: legs.slice(0, 4).map((leg) => {
+      const segments = (Array.isArray(leg.segmentIds) ? leg.segmentIds : [])
+        .map((id) => content?.segments?.[id])
+        .filter(Boolean)
+        .slice(0, 10);
+      const carrierNames = [...new Set((Array.isArray(leg.marketingCarrierIds) ? leg.marketingCarrierIds : [])
+        .map(carrierName).filter(Boolean))].slice(0, 8);
+      return {
+        origin: placeLabel(leg.originPlaceId),
+        destination: placeLabel(leg.destinationPlaceId),
+        departureLocal: localAirportDateTime(leg.departureDateTime),
+        arrivalLocal: localAirportDateTime(leg.arrivalDateTime),
+        durationMinutes: Number.isInteger(leg.durationInMinutes) && leg.durationInMinutes >= 0 ? leg.durationInMinutes : null,
+        stopCount: Number.isInteger(leg.stopCount) && leg.stopCount >= 0 ? leg.stopCount : null,
+        carriers: carrierNames,
+        segments: segments.map((segment) => ({
+          flightNumber: typeof segment.marketingFlightNumber === "string" ? segment.marketingFlightNumber.slice(0, 24) : null,
+          carrier: carrierName(segment.marketingCarrierId),
+          origin: placeLabel(segment.originPlaceId),
+          destination: placeLabel(segment.destinationPlaceId),
+          departureLocal: localAirportDateTime(segment.departureDateTime),
+          arrivalLocal: localAirportDateTime(segment.arrivalDateTime),
+          durationMinutes: Number.isInteger(segment.durationInMinutes) && segment.durationInMinutes >= 0 ? segment.durationInMinutes : null,
+        })),
+      };
+    }),
+  };
 }
 
 function titleFor(itinerary, content, query) {
@@ -138,12 +184,14 @@ function normalizeResults(payload, query, sessionToken, now, searchRef = null) {
         .sort((a, b) => (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY));
       const best = options[0];
       if (!best) continue;
+      const flightDetails = buildFlightDetails(itinerary, content);
       items.push({
         id: "skyscanner-" + id,
         title: titleFor(itinerary, content, query),
         price: { amount: best.price, currency: query.currency },
         availability: best.price === null ? "unknown" : "available",
         deepLink: best.deepLink,
+        ...(flightDetails ? { flightDetails } : {}),
       });
       if (items.length >= 30) break;
     }

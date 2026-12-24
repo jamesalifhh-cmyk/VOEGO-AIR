@@ -33,10 +33,14 @@ const payload = (status = "RESULT_STATUS_COMPLETE") => ({
       },
     },
     legs: {
-      out: { originPlaceId: "p1", destinationPlaceId: "p2", marketingCarrierIds: ["c1"] },
-      in: { originPlaceId: "p2", destinationPlaceId: "p1", marketingCarrierIds: ["c1"] },
+      out: { originPlaceId: "p1", destinationPlaceId: "p2", departureDateTime: { year: 2027, month: 3, day: 10, hour: 22, minute: 15, second: 0 }, arrivalDateTime: { year: 2027, month: 3, day: 11, hour: 10, minute: 5, second: 0 }, durationInMinutes: 710, stopCount: 0, segmentIds: ["s1"], marketingCarrierIds: ["c1"] },
+      in: { originPlaceId: "p2", destinationPlaceId: "p1", departureDateTime: { year: 2027, month: 3, day: 20, hour: 12, minute: 0, second: 0 }, arrivalDateTime: { year: 2027, month: 3, day: 20, hour: 22, minute: 0, second: 0 }, durationInMinutes: 600, stopCount: 0, segmentIds: ["s2"], marketingCarrierIds: ["c1"] },
     },
     places: { p1: { iata: "GRU" }, p2: { iata: "LIS" } },
+    segments: {
+      s1: { originPlaceId: "p1", destinationPlaceId: "p2", departureDateTime: { year: 2027, month: 3, day: 10, hour: 22, minute: 15, second: 0 }, arrivalDateTime: { year: 2027, month: 3, day: 11, hour: 10, minute: 5, second: 0 }, durationInMinutes: 710, marketingFlightNumber: "TP84", marketingCarrierId: "c1" },
+      s2: { originPlaceId: "p2", destinationPlaceId: "p1", departureDateTime: { year: 2027, month: 3, day: 20, hour: 12, minute: 0, second: 0 }, arrivalDateTime: { year: 2027, month: 3, day: 20, hour: 22, minute: 0, second: 0 }, durationInMinutes: 600, marketingFlightNumber: "TP85", marketingCarrierId: "c1" },
+    },
     carriers: { c1: { name: "TAP Air Portugal" } },
   } },
 });
@@ -65,6 +69,9 @@ test("creates a live search with the documented v3 request and API key header", 
   assert.equal(result.snapshot.items[0].price.amount, 1500.5);
   assert.equal(result.snapshot.items[0].availability, "available");
   assert.equal(result.snapshot.items[0].title, "GRU → LIS · TAP Air Portugal · ida e volta");
+  assert.equal(result.snapshot.items[0].flightDetails.legs[0].departureLocal, "2027-03-10T22:15:00");
+  assert.equal(result.snapshot.items[0].flightDetails.legs[0].segments[0].flightNumber, "TP84");
+  assert.equal(result.snapshot.items[0].flightDetails.legs[1].origin, "LIS");
   assert.equal(result.snapshot.liveAvailabilityVerified, false);
   assert.equal(result.snapshot.pricesVerified, false);
 });
