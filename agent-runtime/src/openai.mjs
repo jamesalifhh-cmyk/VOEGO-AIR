@@ -21,6 +21,14 @@ function toResponsesInput(messages) {
   const output = [];
   for (const message of messages) {
     if (!message || !["user", "assistant"].includes(message.role)) throw new TypeError("Messages must contain only user/assistant roles.");
+    if (message.role === "assistant" && message.providerState !== undefined) {
+      if (!Array.isArray(message.providerState) || message.providerState.length === 0 || message.providerState.length > 100 ||
+          message.providerState.some((item) => !item || typeof item !== "object" || Array.isArray(item))) {
+        throw new TypeError("Provider response state must be a non-empty array of response items.");
+      }
+      output.push(...message.providerState);
+      continue;
+    }
     if (typeof message.content === "string") {
       output.push({ role: message.role, content: message.content });
       continue;
@@ -83,6 +91,7 @@ function normalizeOutput(payload, model) {
   return {
     text: content.filter((block) => block.type === "text").map((block) => block.text).join("\n") || payload.output_text || "",
     content,
+    ...(content.some((block) => block.type === "tool_use") ? { providerState: payload.output } : {}),
     model: payload.model || model,
     usage,
     stopReason: content.some((block) => block.type === "tool_use")
