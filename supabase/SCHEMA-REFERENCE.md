@@ -20,6 +20,102 @@
 
 As contagens são um retrato da consulta de 24/12/2026 e podem mudar. Não foram alteradas linhas durante a auditoria.
 
+## Catálogo de colunas observado
+
+Os tipos e defaults abaixo foram retornados pelo inventário do schema remoto. Quando a saída não indicou default, ele foi omitido; não inferir nulabilidade apenas deste resumo.
+
+### `public.destinations`
+
+| Coluna | Tipo | Default / regra |
+|---|---|---|
+| `id` | uuid | `gen_random_uuid()`; chave primária |
+| `title` | text | título não vazio |
+| `slug` | text | único; minúsculas e kebab-case |
+| `country` | text | `''` |
+| `region` | text | `''` |
+| `summary` | text | `''` |
+| `description` | text | `''` |
+| `cover_image` | text | `''`; vazio ou HTTPS |
+| `budget_label` | text | `''` |
+| `featured` | boolean | `false` |
+| `status` | text | `'draft'`; somente `draft`/`published` |
+| `created_at` | timestamptz | `now()` |
+| `updated_at` | timestamptz | `now()`; trigger de atualização |
+
+### `public.articles`
+
+| Coluna | Tipo | Default / regra |
+|---|---|---|
+| `id` | uuid | `gen_random_uuid()`; chave primária |
+| `title` | text | título não vazio |
+| `slug` | text | único; minúsculas e kebab-case |
+| `category` | text | `'Dicas'` |
+| `excerpt` | text | `''` |
+| `body` | text | `''` |
+| `cover_image` | text | `''`; vazio ou HTTPS |
+| `reading_minutes` | integer | `4`; intervalo 1–60 |
+| `featured` | boolean | `false` |
+| `status` | text | `'draft'`; somente `draft`/`published` |
+| `published_at` | timestamptz | sem default; inventário marcou como nullable |
+| `created_at` | timestamptz | `now()` |
+| `updated_at` | timestamptz | `now()`; trigger de atualização |
+
+### `public.offers`
+
+| Coluna | Tipo | Default / regra |
+|---|---|---|
+| `id` | uuid | `gen_random_uuid()`; chave primária |
+| `title` | text | título não vazio |
+| `slug` | text | único; minúsculas e kebab-case |
+| `category` | text | valores: `flight`, `stay`, `tour`, `car`, `digital`, `other` |
+| `partner_name` | text | `''` |
+| `summary` | text | `''` |
+| `image_url` | text | `''`; vazio ou HTTPS |
+| `outbound_url` | text | `''`; vazio ou HTTPS |
+| `price_label` | text | `''` |
+| `is_affiliate` | boolean | `false` |
+| `featured` | boolean | `false` |
+| `status` | text | `'draft'`; somente `draft`/`published` |
+| `starts_at` | timestamptz | nullable |
+| `ends_at` | timestamptz | nullable |
+| `created_at` | timestamptz | `now()` |
+| `updated_at` | timestamptz | `now()`; trigger de atualização |
+
+### `public.site_settings`
+
+| Coluna | Tipo | Default / regra |
+|---|---|---|
+| `key` | text | chave primária |
+| `value` | jsonb | `'{}'::jsonb` |
+| `updated_at` | timestamptz | `now()`; trigger de atualização |
+
+### `public.newsletter_subscribers`
+
+| Coluna | Tipo | Default / regra |
+|---|---|---|
+| `id` | uuid | `gen_random_uuid()`; chave primária |
+| `email` | text | normalizado, formato de e-mail, 6–254 caracteres, índice único normalizado |
+| `consent` | boolean | `false`; constraint exige `true` |
+| `created_at` | timestamptz | `now()` |
+
+### Índices observados
+
+- `articles_pkey`, `articles_slug_key`, `articles_slug_normalized_uidx`.
+- `destinations_pkey`, `destinations_slug_key`, `destinations_slug_normalized_uidx`.
+- `offers_pkey`, `offers_slug_key`, `offers_slug_normalized_uidx`.
+- `newsletter_subscribers_pkey`, `newsletter_subscribers_email_unique`, `newsletter_subscribers_email_normalized_uidx`.
+- `site_settings_pkey`.
+
+### Policies RLS observadas
+
+- `articles`: `admins delete articles`, `admins insert articles`, `admins update articles`, `published articles and admins can read`.
+- `destinations`: `admins delete destinations`, `admins insert destinations`, `admins update destinations`, `published destinations and admins can read`.
+- `offers`: `admins delete offers`, `admins insert offers`, `admins update offers`, `published offers and admins can read`.
+- `site_settings`: `admins delete site settings`, `admins insert site settings`, `admins update site settings`, `public and admins can read site settings`.
+- `newsletter_subscribers`: `Public can subscribe to newsletter`.
+
+A definição completa de cada expressão `USING` e `WITH CHECK`, e a lista de grants por role, está registrada na resposta de auditoria read-only; revisar novamente no Supabase antes de alterações futuras.
+
 ## Regras de integridade observadas
 
 - Conteúdo exige título não vazio.
