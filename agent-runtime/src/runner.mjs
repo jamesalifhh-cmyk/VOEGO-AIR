@@ -12,6 +12,7 @@ import { runDepartmentWorkflow } from "./workflow-orchestrator.mjs";
 import { createDepartmentPlan } from "./workflow-planner.mjs";
 import { createAuditRecord, inspectExecutionHistory, writeGitHubAuditSummary, writeExecutionJournal } from "./audit.mjs";
 import { calculateMarketingMetrics, createCreativeBriefBatch, createMarketingCampaignBlueprint, resolveMarketingSpecialist, getMarketingSpecialistInstruction } from "./marketing-specialists.mjs";
+import { resolveFinanceSpecialist, getFinanceSpecialistInstruction } from "./finance-specialists.mjs";
 import { createMetaAdsHandlersFromEnvironment } from "./meta-ads-adapter.mjs";
 import { createMetaAdLibraryHandlersFromEnvironment } from "./meta-ad-library-adapter.mjs";
 import { createGoogleAdsHandlersFromEnvironment } from "./google-ads-adapter.mjs";
@@ -27,7 +28,7 @@ const SYSTEM_PROMPT = [
 ].join("\n");
 
 export async function runTask({
-  task, requestedDepartment, marketingSpecialist, allowPaidCall = false, client, toolRegistry,
+  task, requestedDepartment, marketingSpecialist, financeSpecialist, allowPaidCall = false, client, toolRegistry,
   connectorHandlers, supabaseTables, environment = process.env, connectorOptions, signal,
 } = {}) {
   if (typeof task !== "string" || task.trim() === "") throw new TypeError("A non-empty task is required.");
@@ -126,7 +127,8 @@ export async function runTask({
   const automaticRegistry = registries.length === 0 ? undefined : registries.length === 1 ? registries[0] : createCompositeToolRegistry({ registries });
   const activeToolRegistry = toolRegistry || automaticRegistry;
   const specialist = routing.department === "marketing" ? resolveMarketingSpecialist(task, marketingSpecialist) : undefined;
-  const system = [SYSTEM_PROMPT, getDepartmentInstruction(routing.department), ...(specialist ? [getMarketingSpecialistInstruction(specialist.id)] : [])].join("\n\n");
+  const finance = routing.department === "finance" ? resolveFinanceSpecialist(task, financeSpecialist) : undefined;
+  const system = [SYSTEM_PROMPT, getDepartmentInstruction(routing.department), ...(specialist ? [getMarketingSpecialistInstruction(specialist.id)] : []), ...(finance ? [getFinanceSpecialistInstruction(finance.id)] : [])].join("\n\n");
   let response;
   try {
     response = activeToolRegistry
@@ -141,6 +143,7 @@ export async function runTask({
     status: response.status || "completed", department: routing.department,
     routingConfidence: routing.confidence,
     ...(specialist ? { marketingSpecialist: specialist.id, marketingSpecialistName: specialist.name } : {}),
+    ...(finance ? { financeSpecialist: finance.id, financeSpecialistName: finance.name } : {}),
     model: response.model, usage: response.usage,
     ...(response.steps === undefined ? {} : { steps: response.steps, toolCalls: response.toolCalls }),
     result: response.text,
@@ -243,7 +246,7 @@ export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACT
   if (!githubActions || typeof result !== "object" || result === null) return JSON.stringify(result, null, 2);
 
   const safeMetadata = {};
-  for (const key of ["status", "department", "model", "marketingSpecialist"]) {
+  for (const key of ["status", "department", "model", "marketingSpecialist", "financeSpecialist"]) {
     const value = result[key];
     if (typeof value === "string" && /^[A-Za-z0-9._-]{1,80}$/.test(value)) safeMetadata[key] = value;
   }
@@ -334,6 +337,7 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
   const task = readArgument("--task", args);
   const requestedDepartment = readArgument("--department", args);
   const marketingSpecialist = readArgument("--marketing-specialist", args);
+  const financeSpecialist = readArgument("--finance-specialist", args);
   const cliApproval = args.includes("--allow-paid-call");
   const envApproval = environment.VOEGO_AGENT_ALLOW_PAID_CALLS === "true";
   if (!task) throw new Error('Informe a tarefa com --task "descrição".');
@@ -344,6 +348,7 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
     return runAutonomousWorkflow({
       task,
       marketingSpecialist,
+      financeSpecialist,
       allowPaidCall,
       environment,
       client,
@@ -352,7 +357,7 @@ export async function runCli(args = process.argv.slice(2), { environment = proce
       ...(maxModelCallsValue === undefined ? {} : { maxModelCalls: Number(maxModelCallsValue) }),
     });
   }
-  return runTask({ task, requestedDepartment, marketingSpecialist, allowPaidCall, environment, client, signal });
+  return runTask({ task, requestedDepartment, marketingSpecialist, financeSpecialist, allowPaidCall, environment, client, signal });
 }
 
 export async function main(args = process.argv.slice(2), options = {}) {
