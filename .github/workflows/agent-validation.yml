@@ -90,13 +90,18 @@ jobs:
             providers = inputs.fetch("provider").fetch("options")
             abort "Provider selection must support Anthropic and OpenAI only" unless providers == ["anthropic", "openai"]
             execute = workflow.fetch("jobs").fetch("execute")
-            env = execute.fetch("steps").find { |step| step["name"] == "Execute task" }.fetch("env")
+            steps = execute.fetch("steps")
+            env = steps.find { |step| step["name"] == "Execute task" }.fetch("env")
+            verify = steps.find { |step| step["name"] == "Verify paid-call prerequisites" }
+            verify_env = verify.fetch("env")
             abort "Provider selection must be passed to the runtime" unless execute.fetch("env").fetch("VOEGO_AGENT_PROVIDER").include?("inputs.provider")
+            abort "Credential verification must require paid-call approval" unless verify.fetch("if").include?("inputs.approve_paid_call")
             { "ANTHROPIC_API_KEY" => "anthropic", "OPENAI_API_KEY" => "openai" }.each do |secret, provider|
-              mapping = env.fetch(secret)
-              abort "#{secret} must require paid-call approval" unless mapping.include?("inputs.approve_paid_call")
-              abort "#{secret} must be scoped to its provider" unless mapping.include?("inputs.provider") && mapping.include?(provider)
-              abort "#{secret} must remain a repository secret" unless mapping.include?("secrets.#{secret}")
+              [env.fetch(secret), verify_env.fetch(secret)].each do |mapping|
+                abort "#{secret} must be scoped to its provider" unless mapping.include?("inputs.provider") && mapping.include?(provider)
+                abort "#{secret} must remain a repository secret" unless mapping.include?("secrets.#{secret}")
+              end
+              abort "#{secret} must require paid-call approval" unless env.fetch(secret).include?("inputs.approve_paid_call")
             end
             abort "Provider API keys must not be exposed at job scope" if execute.fetch("env", {}).key?("ANTHROPIC_API_KEY") || execute.fetch("env", {}).key?("OPENAI_API_KEY")
           '
