@@ -1,0 +1,98 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  createSupportReplyDraft,
+  evaluateSupportOperation,
+  createMarketingDraft,
+  evaluateMarketingOperation,
+  createOperationsChangePlan,
+  evaluateOperationsAction,
+} from "./customer-ops-contracts.mjs";
+
+test("support replies are drafts and reject common sensitive identifiers", () => {
+  const draft = createSupportReplyDraft({
+    caseReference: "case-2026-0001",
+    category: "reservation",
+    priority: "normal",
+    language: "pt-BR",
+    subject: "Atualização sobre sua solicitação",
+    body: "Olá! Estamos revisando sua solicitação e retornaremos com informações verificadas.",
+    nextStep: "Aguardar a confirmação da equipe responsável.",
+  });
+  assert.equal(draft.status, "draft");
+  assert.equal(draft.deliveryEnabled, false);
+  assert.equal(evaluateSupportOperation(draft, "send_reply").allowed, false);
+  assert.throws(() => createSupportReplyDraft({
+    caseReference: "case-2026-0002",
+    category: "billing",
+    priority: "high",
+    language: "pt-BR",
+    subject: "Retorno",
+    body: "Envie para cliente@example.com",
+  }), /must not contain/);
+});
+
+test("support draft rejects personal fields outside its allowlist", () => {
+  assert.throws(() => createSupportReplyDraft({
+    caseReference: "case-2026-0003",
+    category: "general",
+    priority: "low",
+    language: "pt-BR",
+    subject: "Resposta",
+    body: "Resposta genérica.",
+    customerEmail: "private@example.com",
+  }), /unsupported field/);
+});
+
+test("marketing draft requires affiliate disclosure and never publishes", () => {
+  const input = {
+    campaignName: "Inspiração para viajar",
+    channel: "website",
+    objective: "Apresentar destinos publicados e conteúdo verificado.",
+    content: "Descubra destinos e planeje sua próxima viagem com informações claras.",
+    isAffiliate: true,
+    affiliateDisclosure: "Alguns links podem gerar comissão para a VOEGO AIR.",
+    destinationUrl: "https://voego-air.github.io/",
+  };
+  const draft = createMarketingDraft(input);
+  assert.equal(draft.publicationEnabled, false);
+  assert.equal(evaluateMarketingOperation(draft, "publish").allowed, false);
+  assert.throws(() => createMarketingDraft({ ...input, affiliateDisclosure: "" }), /explicit disclosure/);
+  assert.throws(() => createMarketingDraft({ ...input, destinationUrl: "javascript:alert(1)" }), /HTTPS/);
+});
+
+test("operations plans require prerequisites, implementation and rollback steps", () => {
+  const plan = createOperationsChangePlan({
+    title: "Atualizar configuração de serviço",
+    objective: "Planejar alteração reversível em ambiente controlado.",
+    riskLevel: "medium",
+    ownerRole: "operations",
+    preconditions: ["Backup verificado", "Janela aprovada"],
+    steps: ["Aplicar configuração em homologação", "Observar métricas"],
+    rollbackSteps: ["Restaurar configuração anterior", "Confirmar recuperação"],
+  });
+  assert.equal(plan.executionEnabled, false);
+  assert.equal(evaluateOperationsAction(plan, "execute").allowed, false);
+});
+
+test("operations plans reject empty rollback procedures and unsafe fields", () => {
+  assert.throws(() => createOperationsChangePlan({
+    title: "Alteração",
+    objective: "Objetivo",
+    riskLevel: "high",
+    ownerRole: "database",
+    preconditions: ["Backup"],
+    steps: ["Alterar schema"],
+    rollbackSteps: [],
+  }), /rollbackSteps/);
+  assert.throws(() => createOperationsChangePlan({
+    title: "Alteração",
+    objective: "Objetivo",
+    riskLevel: "high",
+    ownerRole: "database",
+    preconditions: ["Backup"],
+    steps: ["Alterar schema"],
+    rollbackSteps: ["Restaurar"],
+    sql: "DROP TABLE users",
+  }), /unsupported field/);
+});
