@@ -16,6 +16,7 @@ const VERIFIED_EVENTS = new Set([
   "CANCELLED",
   "CANCELLATION_FAILED",
 ]);
+const EVENT_TYPES = new Set(Object.values(TRANSITIONS).flatMap((transitions) => Object.keys(transitions)));
 const MAX_TRACKED_PROVIDER_EVENTS = 64;
 
 const TRANSITIONS = Object.freeze({
@@ -176,14 +177,13 @@ export function applyReservationEvent(reservation, event, context = {}) {
   if (!Number.isSafeInteger(event.expectedVersion) || event.expectedVersion < 0) {
     throw new TypeError("expectedVersion must be a non-negative integer.");
   }
-  if (event.expectedVersion !== reservation.version) {
-    const error = new Error("Reservation version conflict; reload the current state before retrying.");
-    error.name = "ReservationVersionConflictError";
-    throw error;
+  if (!Array.isArray(reservation.processedProviderEventIds) ||
+      reservation.processedProviderEventIds.some((id) => typeof id !== "string")) {
+    throw new TypeError("Reservation provider event history is invalid.");
   }
-
-  const nextState = TRANSITIONS[reservation.state][event.type];
-  if (!nextState) throw new Error("Reservation event is not valid for the current state.");
+  if (typeof event.type !== "string" || !EVENT_TYPES.has(event.type)) {
+    throw new RangeError("Unsupported reservation event.");
+  }
 
   const providerEventVerified = context.providerEventVerified === true;
   if (VERIFIED_EVENTS.has(event.type) && !providerEventVerified) {
@@ -198,16 +198,31 @@ export function applyReservationEvent(reservation, event, context = {}) {
   let providerEventId;
   if (VERIFIED_EVENTS.has(event.type)) {
     providerEventId = normalizeEventId(event.providerEventId);
-    if (reservation.processedProviderEventIds?.includes(providerEventId)) {
+    if (reservation.processedProviderEventIds.includes(providerEventId)) {
       return Object.freeze({ ...reservation, duplicateProviderEvent: true });
     }
   }
 
+  if (event.expectedVersion !== reservation.version) {
+    const error = new Error("Reservation version conflict; reload the current state before retrying.");
+    error.name = "ReservationVersionConflictError";
+    throw error;
+  }
+
+  const nextState = TRANSITIONS[reservation.state][event.type];
+  if (!nextState) throw new Error("Reservation event is not valid for the current state.");
   const providerReference = optionalString(event.providerReference, "providerReference", 200);
-  if (["QUOTE_RECEIVED", "CONFIRMED", "CHANGE_CONFIRMED"].includes(event.type) && !providerReference) {
+  const referenceRequired = ["QUOTE_RECEIVED", "CONFIRMED", "CHANGE_CONFIRMED"].includes(event.type);
+  if (referenceRequired && !providerReference) {
     throw new TypeError("A verified provider reference is required for this event.");
   }
+  if (!referenceRequired && providerReference) {
+    throw new TypeError("This reservation event must not contain a provider reference.");
+  }
   const reasonCode = optionalString(event.reasonCode, "reasonCode", 80);
+  const reasonRequired = ["PROVIDER_FAILED", "CHANGE_FAILED", "CANCELLATION_FAILED"].includes(event.type);
+  if (reasonRequired && !reasonCode) throw new TypeError("A reasonCode is required for a provider failure event.");
+  if (!reasonRequired && reasonCode) throw new TypeError("reasonCode is only valid for provider failure events.");
   if (reasonCode && !/^[A-Za-z0-9._-]+$/.test(reasonCode)) {
     throw new RangeError("reasonCode has an invalid format.");
   }
