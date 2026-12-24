@@ -50,3 +50,26 @@ A partir de `confirmed`, o contrato também permite `change_pending` e `cancella
 ## Limite de execução
 
 A biblioteca não está conectada ao `runner.mjs`, ao catálogo de ferramentas, ao Supabase ou a qualquer fornecedor. Essa integração fica deliberadamente para a fase 11, fora do escopo solicitado nesta etapa. Os testes de unidade foram adicionados como especificação executável, mas a suíte final e os testes de integração não foram executados aqui.
+
+
+## Proposta de persistência durável (24/12/2026)
+
+O arquivo `supabase/COMMERCE-LEDGER-PROPOSAL.sql` é um DDL aditivo proposto e **não aplicado**. Ele define três tabelas isoladas:
+
+- `commerce_reservations`: estado de reservas, versão otimista, chave idempotente única e hash SHA-256 dos parâmetros originais.
+- `commerce_payment_intents`: intenção vinculada à reserva, valores em unidade mínima inteira, moeda, totais capturados/reembolsados, estado e chave idempotente única.
+- `commerce_provider_events`: ledger append-only com unicidade por fornecedor/ID de evento, referência à reserva ou intenção, versão esperada e hash do payload; não armazena payload bruto.
+
+As três tabelas ativam RLS e não possuem policies públicas. Grants são removidos de `PUBLIC`, `anon` e `authenticated`; apenas o backend com `service_role` recebe acesso, e a tabela de eventos não recebe UPDATE/DELETE. A proposta também inclui constraints para versões, transições de estado permitidas, valores monetários, hash, chaves, IDs de evento e padrões comuns de dados sensíveis.
+
+### Algoritmo transacional requerido ao futuro adaptador
+
+1. Calcular hash canônico SHA-256 do pedido já normalizado.
+2. Iniciar uma transação; inserir a reserva/intenção com a chave idempotente e o hash.
+3. Em conflito de chave, carregar o registro existente. Se o hash for diferente, retornar conflito de idempotência; nunca tratar como repetição válida.
+4. Para evento de fornecedor, validar assinatura fora do banco; inserir o ID e hash no ledger com `ON CONFLICT DO NOTHING`.
+5. Se o evento já existir, responder como duplicado sem reaplicar a transição.
+6. Bloquear a linha da entidade com `SELECT ... FOR UPDATE`, comparar a versão esperada, validar a transição e atualizar estado/versão na mesma transação que grava o evento.
+7. Se qualquer etapa falhar, reverter a transação inteira.
+
+A camada SQL não substitui a assinatura de webhook, o adaptador server-side ou a política de dupla aprovação. A implementação do cliente transacional, a restauração em ambiente descartável e a comparação do catálogo permanecem para a integração/homologação posterior. O DDL não foi executado em nenhum projeto Supabase.
