@@ -102,3 +102,28 @@ test("environment factory remains disabled unless all explicit settings exist", 
   }, { fetchImpl: async () => response([]), minRequestIntervalMs: 0 });
   assert.equal(typeof handlers.osm_geocode, "function");
 });
+
+test("rejects unsafe direct routing profiles and invalid direct coordinates", async () => {
+  const handlers = createOpenStreetMapHandlers({
+    ...config,
+    fetchImpl: async () => {
+      throw new Error("fetch must not run for invalid input");
+    },
+  });
+  await assert.rejects(handlers.osm_route({
+    start: { lat: 0, lon: 0 },
+    end: { lat: 1, lon: 1 },
+    profile: "car/../../admin",
+  }), /profile must be car, bike or foot/);
+  await assert.rejects(handlers.osm_route({
+    start: { lat: 91, lon: 0 },
+    end: { lat: 1, lon: 1 },
+    profile: "car",
+  }), /start must contain valid latitude and longitude/);
+  await assert.rejects(handlers.osm_route({
+    start: { lat: 0, lon: 0 },
+    end: { lat: 1, lon: 181 },
+    profile: "car",
+  }), /end must contain valid latitude and longitude/);
+  await assert.rejects(handlers.osm_geocode({ query: " " }), /query must contain between 2 and 200 characters/);
+});
