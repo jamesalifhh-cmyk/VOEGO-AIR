@@ -230,7 +230,7 @@ test("does not activate injected external connectors without independent connect
     environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true", VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "false" },
     client: { createMessage: async (payload) => { request = payload; return { text: "Sem conectores.", model: "mock", usage: null }; } },
   });
-  assert.equal(request.tools, undefined);
+  assert.deepEqual(request.tools.map((tool) => tool.name), ["travel_prepare_search"]);
   assert.equal(handlerCalls, 0);
 });
 
