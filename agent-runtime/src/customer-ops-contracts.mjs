@@ -52,6 +52,13 @@ function containsCommonSensitiveData(value) {
   return patterns.some((pattern) => pattern.test(value));
 }
 
+function assertNoCommonSensitiveData(value, label) {
+  if (typeof value !== "string") return;
+  if (containsCommonSensitiveData(value)) {
+    throw new RangeError(label + " must not contain common e-mail, CPF/CNPJ or payment-card patterns.");
+  }
+}
+
 function safeHttpsUrl(value) {
   const normalized = requiredString(value, "destinationUrl", 2_048);
   let parsed;
@@ -131,6 +138,10 @@ export function createMarketingDraft(input) {
   const destinationUrl = input.destinationUrl === undefined
     ? undefined
     : safeHttpsUrl(input.destinationUrl);
+  assertNoCommonSensitiveData(campaignName, "campaignName");
+  assertNoCommonSensitiveData(objective, "objective");
+  assertNoCommonSensitiveData(content, "content");
+  assertNoCommonSensitiveData(destinationUrl, "destinationUrl");
   if (typeof input.isAffiliate !== "boolean") throw new TypeError("isAffiliate must be a boolean.");
   const affiliateDisclosure = optionalString(input.affiliateDisclosure, "affiliateDisclosure", 500);
   if (input.isAffiliate && !affiliateDisclosure) {
@@ -139,6 +150,7 @@ export function createMarketingDraft(input) {
   if (!input.isAffiliate && affiliateDisclosure) {
     throw new TypeError("Affiliate disclosure is only valid when isAffiliate is true.");
   }
+  assertNoCommonSensitiveData(affiliateDisclosure, "affiliateDisclosure");
 
   return Object.freeze({
     kind: "marketing_draft",
@@ -185,6 +197,15 @@ export function createOperationsChangePlan(input) {
   const preconditions = stringList(input.preconditions, "preconditions", 12, 500);
   const steps = stringList(input.steps, "steps", 12, 1_000);
   const rollbackSteps = stringList(input.rollbackSteps, "rollbackSteps", 12, 1_000);
+  for (const [label, value] of [
+    ["title", title],
+    ["objective", objective],
+    ...preconditions.map((item) => ["preconditions", item]),
+    ...steps.map((item) => ["steps", item]),
+    ...rollbackSteps.map((item) => ["rollbackSteps", item]),
+  ]) {
+    assertNoCommonSensitiveData(value, label);
+  }
 
   return Object.freeze({
     kind: "operations_change_plan",
