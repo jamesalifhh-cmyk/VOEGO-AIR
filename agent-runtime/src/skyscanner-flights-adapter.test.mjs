@@ -122,3 +122,63 @@ test("rejects missing credentials and oversized responses", async () => {
   }) });
   await assert.rejects(client.createSearch(query), /oversized response/);
 });
+
+test("uses Skyscanner entity IDs for city-level searches", async () => {
+  let request;
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    fetchImpl: async (url, options) => { request = { url, options }; return response(payload()); },
+  });
+  await client.createSearch({
+    originEntityId: "27544008",
+    destinationEntityId: "95565050",
+    outboundDate: "2027-03-10",
+    inboundDate: "2027-03-20",
+  });
+  const body = JSON.parse(request.options.body);
+  assert.deepEqual(body.query.queryLegs, [
+    { originPlaceId: { entityId: "27544008" }, destinationPlaceId: { entityId: "95565050" }, date: { year: 2027, month: 3, day: 10 } },
+    { originPlaceId: { entityId: "95565050" }, destinationPlaceId: { entityId: "27544008" }, date: { year: 2027, month: 3, day: 20 } },
+  ]);
+});
+
+test("rejects missing, ambiguous and malformed Skyscanner place identifiers", async () => {
+  const client = createSkyscannerFlightsClient({ apiKey: "test-key", fetchImpl: async () => response(payload()) });
+  await assert.rejects(client.createSearch({ outboundDate: "2027-03-10", destinationIata: "LIS" }), /exactly one IATA code or Skyscanner entity ID/);
+  await assert.rejects(client.createSearch({ originIata: "GRU", originEntityId: "27544008", destinationIata: "LIS", outboundDate: "2027-03-10" }), /exactly one IATA code or Skyscanner entity ID/);
+  await assert.rejects(client.createSearch({ originEntityId: "city-identifier", destinationIata: "LIS", outboundDate: "2027-03-10" }), /only digits/);
+});
+
+test("autosuggest returns bounded city and airport IDs using the official endpoint", async () => {
+  let request;
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    now: () => Date.parse("2027-01-01T10:00:00.000Z"),
+    fetchImpl: async (url, options) => {
+      request = { url, options };
+      return response({ places: [
+        { entityId: "27544008", iataCode: "LON", name: "London", cityName: "London", countryName: "United Kingdom", hierarchy: "London|England|United Kingdom", type: "PLACE_TYPE_CITY" },
+        { entityId: "95673331", iataCode: "LHR", name: "Heathrow", cityName: "London", countryName: "United Kingdom", hierarchy: "Heathrow|London|England", type: "PLACE_TYPE_AIRPORT" },
+        { entityId: "29475437", iataCode: "GB", name: "United Kingdom", type: "PLACE_TYPE_COUNTRY" },
+        { entityId: "unsafe/id", name: "Invalid", type: "PLACE_TYPE_AIRPORT" },
+      ] });
+    },
+  });
+  const result = await client.suggestPlaces({ searchTerm: "London", market: "BR", locale: "pt-BR", limit: 5 });
+  assert.equal(request.url, "https://partners.api.skyscanner.net/apiservices/v3/autosuggest/flights");
+  assert.equal(request.options.headers["x-api-key"], "test-key");
+  const body = JSON.parse(request.options.body);
+  assert.deepEqual(body.query.includedEntityTypes, ["PLACE_TYPE_CITY", "PLACE_TYPE_AIRPORT"]);
+  assert.equal(body.isDestination, true);
+  assert.equal(result.suggestions.length, 2);
+  assert.equal(result.suggestions[0].entityId, "27544008");
+  assert.equal(result.suggestions[0].iataCode, "LON");
+  assert.equal(result.suggestions[1].type, "PLACE_TYPE_AIRPORT");
+});
+
+test("autosuggest validates search terms and bounded result limits", async () => {
+  const client = createSkyscannerFlightsClient({ apiKey: "test-key", fetchImpl: async () => response({ places: [] }) });
+  await assert.rejects(client.suggestPlaces({ searchTerm: "x" }), /at least two characters/);
+  await assert.rejects(client.suggestPlaces({ searchTerm: "London", limit: 50 }), /between 1 and 20/);
+  await assert.rejects(client.suggestPlaces({ searchTerm: "London", unexpected: true }), /unsupported fields/);
+});

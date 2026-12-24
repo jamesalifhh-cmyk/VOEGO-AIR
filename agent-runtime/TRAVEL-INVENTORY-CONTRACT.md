@@ -16,7 +16,7 @@ Este módulo define o formato interno para normalizar resultados de fornecedores
 
 - `POST /search/create` inicia a pesquisa e `POST /search/poll/{sessionToken}` coleta resultados progressivos.
 - Autenticação por `x-api-key`, exclusivamente no servidor, via variável `SKYSCANNER_API_KEY`.
-- Origem/destino IATA, datas, passageiros, crianças, classe, mercado, idioma e moeda são validados antes da chamada.
+- A ferramenta de autosuggest resolve nomes de cidades/aeroportos para entity IDs oficiais; a pesquisa aceita um IATA ou entity ID por ponta da rota. Datas, passageiros, crianças, classe, mercado, idioma e moeda são validados antes da chamada.
 - Até oito consultas de polling, com intervalo configurável e suporte a AbortSignal.
 - Respostas são convertidas ao contrato de inventário; links de reserva precisam ser HTTPS.
 - O adaptador não reserva, não cobra e não confirma disponibilidade final. Os indicadores `liveAvailabilityVerified` e `pricesVerified` continuam `false`.
