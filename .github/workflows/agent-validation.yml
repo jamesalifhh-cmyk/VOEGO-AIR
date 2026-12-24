@@ -65,6 +65,43 @@ jobs:
 
       - name: Check JavaScript syntax
         run: npm run check
+      - name: Validate immutable Actions and per-step checkout isolation
+        run: |
+          ruby -e '
+            require "yaml"
+            paths = Dir.glob("../.github/workflows/*.{yml,yaml}")
+            abort "No GitHub workflow files found" if paths.empty?
+            paths.each do |path|
+              lines = File.read(path).splitlines
+              step_starts = lines.each_index.select { |index| lines[index].match?(/^\s+-\s+name:\s*/) }
+              lines.each_with_index do |line, index|
+                match = line.match(/^\s*uses:\s*([^\s#]+)/)
+                next unless match
+                reference = match[1]
+                next if reference.start_with?("./", "docker://")
+                abort "#{path}:#{index + 1}: external Action must use a full 40-character commit SHA" unless reference.match?(/\A[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}\z/)
+                next unless reference.start_with?("actions/checkout@")
+                starts = step_starts.select { |step_start| step_start <= index }
+                abort "#{path}:#{index + 1}: checkout must be inside a named step" if starts.empty?
+                step_start = starts.last
+                next_steps = step_starts.select { |step| step > step_start }
+                step_end = next_steps.empty? ? lines.length : next_steps.first
+                block = lines[step_start...step_end]
+                checkout_count = block.count { |entry| entry.match?(/^\s+uses:\s*actions\/checkout@/) }
+                persist_count = block.count { |entry| entry.match?(/^\s+persist-credentials:\s*false\s*$/) }
+                abort "#{path}:#{index + 1}: checkout step must have exactly one persist-credentials: false" unless checkout_count == 1 && persist_count == 1
+              end
+              workflow = YAML.load_file(path) || {}
+              workflow.fetch("jobs", {}).each do |job_name, job|
+                (job["steps"] || []).each do |step|
+                  reference = step["uses"]
+                  next unless reference && reference.start_with?("actions/checkout@")
+                  abort "#{path}:#{step["name"]}: checkout must disable persisted credentials" unless step.fetch("with", {})["persist-credentials"] == false
+                end
+              end
+            end
+          '
+
       - name: Validate Skyscanner HTTP timeout and supplier-link safeguards
         run: |
           ruby -e '
