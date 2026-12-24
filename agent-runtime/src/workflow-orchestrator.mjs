@@ -114,6 +114,9 @@ export async function runDepartmentWorkflow({ tasks, executeTask, signal } = {})
     const step = safeStep({
       department: task.department,
       status: typeof result.status === "string" ? result.status : "completed",
+      ...(typeof result.specialistId === "string" && /^[a-z][a-z0-9_]{1,63}$/.test(result.specialistId)
+        ? { specialistId: result.specialistId }
+        : {}),
       ...(typeof result.result === "string" ? { result: result.result } : {}),
       ...(result.usage && typeof result.usage === "object" && !Array.isArray(result.usage)
         ? { usage: Object.fromEntries(Object.entries(result.usage).filter(([key, value]) => USAGE_FIELDS.has(key) && typeof value === "number" && Number.isFinite(value) && value >= 0)) }

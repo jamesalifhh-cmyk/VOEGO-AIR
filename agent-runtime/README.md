@@ -113,7 +113,7 @@ The manual workflow separates two approvals: `approve_paid_call` authorizes the 
 
 ## Execution audit records
 
-Every CLI execution now produces a privacy-minimized audit record with an execution identifier, status, participating department names, model identifier when available, bounded token-usage fields, start/end timestamps and duration. It never stores the original task, model response, tool payloads, credentials or raw error details. In GitHub Actions, the runtime appends the same safe record to `GITHUB_STEP_SUMMARY`; the JSON output also includes the audit metadata. The Markdown formatter independently allowlists identifiers, departments, timestamps and numeric counters, so even a malformed record cannot inject headings, links or table rows into the summary. If the summary file is unavailable, the run still returns its safe JSON audit metadata and emits only a generic warning. GitHub's own workflow retention settings govern how long the summary remains available.
+Every CLI execution now produces a privacy-minimized audit record with an execution identifier, status, participating department names and specialist IDs, model identifier when available, bounded token-usage fields, start/end timestamps and duration. It never stores the original task, model response, tool payloads, credentials or raw error details. In GitHub Actions, the runtime appends the same safe record to `GITHUB_STEP_SUMMARY`; the JSON output also includes the audit metadata. The Markdown formatter independently allowlists identifiers, departments, timestamps and numeric counters, so even a malformed record cannot inject headings, links or table rows into the summary. If the summary file is unavailable, the run still returns its safe JSON audit metadata and emits only a generic warning. GitHub's own workflow retention settings govern how long the summary remains available.
 
 
 ## Estimativa de custos do modelo
@@ -173,7 +173,7 @@ Meta Ad Library search is also implemented as a separate read-only adapter. It u
 
 ## Execution journal and cost ledger
 
-The CLI can write a privacy-minimized JSONL journal when the operator explicitly sets \`VOEGO_AGENT_JOURNAL_ENABLED=true\`. Each execution appends a \`started\` event before work and a \`finished\` event at completion or handled failure. The journal contains only the execution ID, status, participating departments, model identifier, allowlisted token counters, configured cost estimate, timestamps and duration. It never stores task text, model responses, tool inputs/results, credentials or raw errors. The local journal directory defaults to \`.agent-history/\` and can be redirected with \`VOEGO_AGENT_JOURNAL_DIR\`.
+The CLI can write a privacy-minimized JSONL journal when the operator explicitly sets \`VOEGO_AGENT_JOURNAL_ENABLED=true\`. Each execution appends a \`started\` event before work and a \`finished\` event at completion or handled failure. The journal contains only the execution ID, status, participating departments, model identifier, allowlisted token counters, specialist IDs, configured cost estimate, timestamps and duration. It never stores task text, model responses, tool inputs/results, credentials or raw errors. The local journal directory defaults to \`.agent-history/\` and can be redirected with \`VOEGO_AGENT_JOURNAL_DIR\`.
 
 The manual GitHub Actions workflow enables this journal for that approved run and uploads it as a separate artifact with a 90-day retention request (subject to repository/org retention policy). The start event makes an interrupted run distinguishable from a finished run when its artifact is available. This is an audit/recovery aid, not automatic task resumption: an operator must inspect the GitHub run and explicitly dispatch a new attempt. The runtime does not persist task payloads and does not replay paid calls automatically.
 
@@ -185,7 +185,7 @@ A read-only Google Ads campaign reporting adapter is implemented and disabled un
 
 ### Inspecting interrupted runs
 
-Each approved manual Agent run writes privacy-minimized \`started\` and \`finished\` events to a per-execution JSONL file. The GitHub Actions workflow archives those files as an artifact with 90-day retention. The journal excludes task text, model output, tool arguments, raw errors and credentials.
+Each approved manual Agent run writes privacy-minimized \`started\` and \`finished\` events to a per-execution JSONL file. The GitHub Actions workflow archives those files as an artifact with 90-day retention. The journal excludes task text, model output, tool arguments, raw errors and credentials; specialist IDs are retained only as bounded routing metadata.
 
 After downloading and extracting an execution-history artifact into \`agent-runtime/.agent-history/\`, inspect one file locally with:
 
@@ -280,3 +280,20 @@ O runtime agora oferece seis perfis especializados em cada um dos oito departame
 | Pesquisa | Pesquisador de Mercado; Analista de Concorrência; Analista de Dados; Verificador de Fontes; Analista de Tendências; Sintetizador de Pesquisa |
 
 Todos os perfis aceitam seleção explícita por CLI, além do roteamento por palavras-chave e fallback seguro. Os oito departamentos possuem teste de integração que confirma a injeção do perfil correto no contexto do modelo.
+
+
+### Registro central de especialistas
+
+O arquivo `src/specialist-registry.mjs` centraliza o catálogo dos 48 especialistas e conecta as oito áreas aos respectivos resolvedores e instruções existentes. A API exporta `listAllSpecialists()`, `listDepartmentSpecialists(department)`, `getDepartmentSpecialist(department, specialistId)`, `getDepartmentSpecialistInstruction(department, specialistId)` e `resolveDepartmentSpecialist(department, task, requestedSpecialist)`.
+
+O runtime usa esse registro central para selecionar o especialista de cada tarefa. A seleção explícita é validada dentro do departamento solicitado; IDs desconhecidos ou pertencentes a outra área são rejeitados antes da chamada ao provedor. Os metadados retornados são cópias imutáveis, e a especialização não amplia permissões de ferramentas, conectores ou ações. Os testes verificam os oito departamentos, seis perfis por departamento, 48 IDs únicos, instruções disponíveis, resolução automática e bloqueio de seleção cruzada.
+
+
+O catálogo também pode ser consultado localmente sem tarefa, credenciais ou chamada ao modelo:
+
+```bash
+node src/runner.mjs --list-specialists
+node src/runner.mjs --list-specialists --department engineering
+```
+
+A primeira forma lista os 48 perfis; a segunda limita a listagem ao departamento informado.

@@ -7,6 +7,8 @@ test("creates a bounded audit record without task or response payloads", () => {
     result: {
       status: "completed",
       department: "engineering",
+      specialistId: "systems_architect",
+      steps: [{ department: "research", specialistId: "source_verifier", task: "PRIVATE TASK" }],
       result: "PRIVATE TASK RESULT",
       plan: [{ department: "research", task: "PRIVATE TASK" }],
       usage: { input_tokens: 12, output_tokens: 8, secret: "never", invalid: NaN },
@@ -20,6 +22,10 @@ test("creates a bounded audit record without task or response payloads", () => {
   assert.equal(record.executionId, "12345.2");
   assert.equal(record.durationMs, 750);
   assert.deepEqual(record.departments, ["engineering", "research"]);
+  assert.deepEqual(record.specialists, [
+    { department: "engineering", specialistId: "systems_architect" },
+    { department: "research", specialistId: "source_verifier" },
+  ]);
   assert.deepEqual(record.usage, { input_tokens: 12, output_tokens: 8 });
   assert.equal("result" in record, false);
   assert.equal("plan" in record, false);
@@ -160,6 +166,7 @@ test("writes start and finish journal events without task, output, or credential
       result: {
         status: "completed",
         department: "marketing",
+        specialistId: "copywriter",
         model: "mock-model",
         usage: { input_tokens: 12, output_tokens: 7, api_key: "must-not-persist" },
         task: "PRIVATE TASK",
@@ -177,6 +184,7 @@ test("writes start and finish journal events without task, output, or credential
     const serialized = JSON.stringify(lines);
     assert.doesNotMatch(serialized, /PRIVATE TASK|PRIVATE RESPONSE|must-not-persist|api_key/);
     assert.deepEqual(lines[1].record.usage, { input_tokens: 12, output_tokens: 7 });
+    assert.deepEqual(lines[1].record.specialists, [{ department: "marketing", specialistId: "copywriter" }]);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -345,4 +353,24 @@ test("history inspection accepts a safe filename and rejects path traversal", as
   assert.match(result.markdown, /inspect-run\.1/);
   await assert.rejects(inspectExecutionHistory("../outside.jsonl"), /JSONL filename/);
   await assert.rejects(inspectExecutionHistory("nested/history.jsonl"), /JSONL filename/);
+});
+
+
+test("audit summary validates specialist identifiers and never renders untrusted metadata", () => {
+  const summary = formatAuditSummary({
+    executionId: "run-3",
+    status: "completed",
+    departments: ["engineering"],
+    specialists: [
+      { department: "engineering", specialistId: "frontend_engineer" },
+      { department: "legal", specialistId: "bad|injected" },
+      { department: "unknown", specialistId: "source_verifier" },
+      { department: "engineering", specialistId: "frontend_engineer" },
+    ],
+    startedAt: "2026-12-23T10:00:00.000Z",
+    finishedAt: "2026-12-23T10:00:01.000Z",
+    durationMs: 1000,
+  });
+  assert.match(summary, /\\| Especialistas \\| engineering:frontend_engineer \\|/);
+  assert.doesNotMatch(summary, /bad\|injected|unknown:source_verifier/);
 });

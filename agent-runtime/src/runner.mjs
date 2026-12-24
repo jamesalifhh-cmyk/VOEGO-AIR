@@ -11,14 +11,8 @@ import { createOpenSEOHandlersFromEnvironment } from "./openseo-adapter.mjs";
 import { runDepartmentWorkflow } from "./workflow-orchestrator.mjs";
 import { createDepartmentPlan } from "./workflow-planner.mjs";
 import { createAuditRecord, inspectExecutionHistory, writeGitHubAuditSummary, writeExecutionJournal } from "./audit.mjs";
-import { calculateMarketingMetrics, createCreativeBriefBatch, createMarketingCampaignBlueprint, resolveMarketingSpecialist, getMarketingSpecialistInstruction } from "./marketing-specialists.mjs";
-import { resolveFinanceSpecialist, getFinanceSpecialistInstruction } from "./finance-specialists.mjs";
-import { resolveOperationsSpecialist, getOperationsSpecialistInstruction } from "./operations-specialists.mjs";
-import { resolveCustomerSupportSpecialist, getCustomerSupportSpecialistInstruction } from "./customer-support-specialists.mjs";
-import { resolveTravelSpecialist, getTravelSpecialistInstruction } from "./travel-specialists.mjs";
-import { resolveLegalSpecialist, getLegalSpecialistInstruction } from "./legal-specialists.mjs";
-import { resolveResearchSpecialist, getResearchSpecialistInstruction } from "./research-specialists.mjs";
-import { resolveEngineeringSpecialist, getEngineeringSpecialistInstruction } from "./engineering-specialists.mjs";
+import { calculateMarketingMetrics, createCreativeBriefBatch, createMarketingCampaignBlueprint } from "./marketing-specialists.mjs";
+import { listAllSpecialists, listDepartmentSpecialists, resolveDepartmentSpecialist } from "./specialist-registry.mjs";
 import { createMetaAdsHandlersFromEnvironment } from "./meta-ads-adapter.mjs";
 import { createMetaAdLibraryHandlersFromEnvironment } from "./meta-ad-library-adapter.mjs";
 import { createGoogleAdsHandlersFromEnvironment } from "./google-ads-adapter.mjs";
@@ -132,15 +126,28 @@ export async function runTask({
 
   const automaticRegistry = registries.length === 0 ? undefined : registries.length === 1 ? registries[0] : createCompositeToolRegistry({ registries });
   const activeToolRegistry = toolRegistry || automaticRegistry;
-  const specialist = routing.department === "marketing" ? resolveMarketingSpecialist(task, marketingSpecialist) : undefined;
-  const finance = routing.department === "finance" ? resolveFinanceSpecialist(task, financeSpecialist) : undefined;
-  const operations = routing.department === "operations" ? resolveOperationsSpecialist(task, operationsSpecialist) : undefined;
-  const support = routing.department === "customer_support" ? resolveCustomerSupportSpecialist(task, supportSpecialist) : undefined;
-  const travel = routing.department === "travel" ? resolveTravelSpecialist(task, travelSpecialist) : undefined;
-  const legal = routing.department === "legal" ? resolveLegalSpecialist(task, legalSpecialist) : undefined;
-  const research = routing.department === "research" ? resolveResearchSpecialist(task, researchSpecialist) : undefined;
-  const engineering = routing.department === "engineering" ? resolveEngineeringSpecialist(task, engineeringSpecialist) : undefined;
-  const system = [SYSTEM_PROMPT, getDepartmentInstruction(routing.department), ...(specialist ? [getMarketingSpecialistInstruction(specialist.id)] : []), ...(finance ? [getFinanceSpecialistInstruction(finance.id)] : []), ...(operations ? [getOperationsSpecialistInstruction(operations.id)] : []), ...(support ? [getCustomerSupportSpecialistInstruction(support.id)] : []), ...(travel ? [getTravelSpecialistInstruction(travel.id)] : []), ...(legal ? [getLegalSpecialistInstruction(legal.id)] : []), ...(research ? [getResearchSpecialistInstruction(research.id)] : []), ...(engineering ? [getEngineeringSpecialistInstruction(engineering.id)] : [])].join("\n\n");
+  const requestedSpecialists = {
+    engineering: engineeringSpecialist,
+    finance: financeSpecialist,
+    marketing: marketingSpecialist,
+    customer_support: supportSpecialist,
+    travel: travelSpecialist,
+    legal: legalSpecialist,
+    operations: operationsSpecialist,
+    research: researchSpecialist,
+  };
+  const specialist = resolveDepartmentSpecialist(routing.department, task, requestedSpecialists[routing.department]);
+  const specialistResultKey = {
+    engineering: "engineeringSpecialist",
+    finance: "financeSpecialist",
+    marketing: "marketingSpecialist",
+    customer_support: "supportSpecialist",
+    travel: "travelSpecialist",
+    legal: "legalSpecialist",
+    operations: "operationsSpecialist",
+    research: "researchSpecialist",
+  }[routing.department];
+  const system = [SYSTEM_PROMPT, getDepartmentInstruction(routing.department), specialist.instruction].join("\n\n");
   let response;
   try {
     response = activeToolRegistry
@@ -154,14 +161,9 @@ export async function runTask({
   return {
     status: response.status || "completed", department: routing.department,
     routingConfidence: routing.confidence,
-    ...(specialist ? { marketingSpecialist: specialist.id, marketingSpecialistName: specialist.name } : {}),
-    ...(finance ? { financeSpecialist: finance.id, financeSpecialistName: finance.name } : {}),
-    ...(operations ? { operationsSpecialist: operations.id, operationsSpecialistName: operations.name } : {}),
-    ...(support ? { supportSpecialist: support.id, supportSpecialistName: support.name } : {}),
-    ...(travel ? { travelSpecialist: travel.id, travelSpecialistName: travel.name } : {}),
-    ...(legal ? { legalSpecialist: legal.id, legalSpecialistName: legal.name } : {}),
-    ...(research ? { researchSpecialist: research.id, researchSpecialistName: research.name } : {}),
-    ...(engineering ? { engineeringSpecialist: engineering.id, engineeringSpecialistName: engineering.name } : {}),
+    specialistId: specialist.id,
+    [specialistResultKey]: specialist.id,
+    [`${specialistResultKey}Name`]: specialist.name,
     model: response.model, usage: response.usage,
     ...(response.steps === undefined ? {} : { steps: response.steps, toolCalls: response.toolCalls }),
     result: response.text,
@@ -352,8 +354,14 @@ export function formatCliOutput(result, { githubActions = process.env.GITHUB_ACT
 }
 
 export async function runCli(args = process.argv.slice(2), { environment = process.env, client, signal } = {}) {
-  const task = readArgument("--task", args);
   const requestedDepartment = readArgument("--department", args);
+  if (args.includes("--list-specialists")) {
+    const specialists = requestedDepartment === undefined
+      ? listAllSpecialists()
+      : listDepartmentSpecialists(requestedDepartment);
+    return { status: "specialists_listed", count: specialists.length, specialists };
+  }
+  const task = readArgument("--task", args);
   const marketingSpecialist = readArgument("--marketing-specialist", args);
   const financeSpecialist = readArgument("--finance-specialist", args);
   const operationsSpecialist = readArgument("--operations-specialist", args);

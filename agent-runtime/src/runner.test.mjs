@@ -1139,6 +1139,7 @@ test("CLI applies explicit specialist selection across all eight departments", a
     });
     assert.equal(result.status, "completed", department);
     assert.equal(result[resultKey], specialistId, department);
+    assert.equal(result.specialistId, specialistId, department);
     assert.match(request.system, new RegExp(systemText), department);
   }
 });
@@ -1318,4 +1319,33 @@ test("Finance receives the local cross-platform campaign report without external
   assert.ok(request.tools.some((tool) => tool.name === "marketing_reconcile_revenue"));
   assert.equal(request.tools.some((tool) => tool.name === "google_ads_campaign_insights"), false);
   assert.equal(request.tools.some((tool) => tool.name === "meta_ads_campaign_insights"), false);
+});
+
+
+test("central specialist registry rejects cross-department selections before provider invocation", async () => {
+  let called = false;
+  await assert.rejects(
+    runTask({
+      task: "Build an accessible website",
+      requestedDepartment: "engineering",
+      engineeringSpecialist: "copywriter",
+      allowPaidCall: true,
+      environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+      client: { createMessage: async () => { called = true; return { text: "unexpected" }; } },
+    }),
+    /does not belong|Unknown Engineering specialist/,
+  );
+  assert.equal(called, false);
+});
+
+
+test("CLI lists the central specialist catalog without a task or paid provider call", async () => {
+  const all = await runCli(["--list-specialists"]);
+  assert.equal(all.status, "specialists_listed");
+  assert.equal(all.count, 48);
+  assert.equal(all.specialists.length, 48);
+
+  const engineering = await runCli(["--list-specialists", "--department", "engineering"]);
+  assert.equal(engineering.count, 6);
+  assert.ok(engineering.specialists.every((specialist) => specialist.department === "engineering"));
 });
