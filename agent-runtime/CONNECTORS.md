@@ -229,3 +229,8 @@ To report on a paginated account, collect all campaign pages first, combine the 
 The input contract validates origin/destination text, real calendar dates, date order, passenger counts and room counts. It rejects unknown fields and control characters. The result explicitly reports `liveAvailabilityVerified: false`, `pricesVerified: false`, `bookingCreated: false` and `paymentTaken: false`. The traveler must confirm current fares, availability, baggage, cancellation rules and supplier terms directly with the provider.
 
 This is a search handoff, not an inventory integration. It does not scrape supplier websites, claim real-time bookability, create reservations, store traveler identity documents, collect card details or process payments. Direct supplier APIs, affiliate tracking and booking/payment workflows remain separate future integrations that require provider contracts, server-side credentials, privacy review, idempotency, reconciliation and explicit human approval. The tool is exposed only to the Travel department.
+
+
+## Limites de rede e validação de deep links
+
+Cada chamada HTTP do adaptador recebe timeout próprio de 30 segundos por padrão, configurável entre 1 e 120 segundos. O timeout é combinado ao AbortSignal do chamador. Deep links retornados pelo fornecedor são analisados com a API URL; apenas HTTPS válido, sem usuário/senha embutidos e sem hostname local, domínio interno ou endereço IP literal, é aceito. Itinerários sem deep link seguro não entram no snapshot. Essa validação não substitui a revalidação de preço e disponibilidade no fornecedor.
