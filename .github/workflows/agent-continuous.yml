@@ -1,0 +1,104 @@
+name: VOEGO AIR Agent — continuous review
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Tarefa para o Agent"
+        required: true
+        default: "Analise o estado do repositório VOEGO AIR, os Pull Requests abertos, os resultados recentes de CI e a documentação de status. Identifique a tarefa de engenharia segura mais prioritária e entregue um plano verificável. Não altere arquivos, não abra PRs, não faça merge, não publique e não execute chamadas externas."
+        type: string
+      approve_paid_call:
+        description: "AUTORIZO chamadas pagas ao provedor de IA nesta execução"
+        required: true
+        default: false
+        type: boolean
+      max_departments:
+        description: "Máximo de departamentos no fluxo"
+        required: true
+        default: "4"
+        type: choice
+        options: ["1", "2", "3", "4", "5", "6", "7", "8"]
+      max_model_calls:
+        description: "Orçamento global de chamadas de modelo"
+        required: true
+        default: "12"
+        type: choice
+        options: ["2", "4", "8", "12", "16", "24", "33"]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: voego-agent-continuous-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || vars.VOEGO_AGENT_SCHEDULE_ENABLED == 'true')
+    name: Run bounded autonomous review
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: agent-runtime
+    env:
+      AGENT_APPROVE_PAID_CALL: ${{ github.event_name == 'schedule' && vars.VOEGO_AGENT_SCHEDULE_ENABLED == 'true' || inputs.approve_paid_call == true }}
+      AGENT_MAX_DEPARTMENTS: ${{ inputs.max_departments || '4' }}
+      AGENT_MAX_MODEL_CALLS: ${{ inputs.max_model_calls || '12' }}
+    steps:
+      - name: Checkout trusted default branch
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Validate runtime before execution
+        run: |
+          npm test
+          npm run check
+
+      - name: Verify paid-call prerequisites
+        if: env.AGENT_APPROVE_PAID_CALL == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [[ -z "${ANTHROPIC_API_KEY}" ]]; then
+            echo "::error::A execução foi autorizada, mas o secret ANTHROPIC_API_KEY não está configurado."
+            exit 1
+          fi
+
+      - name: Execute bounded autonomous review
+        env:
+          VOEGO_AGENT_ALLOW_PAID_CALLS: ${{ env.AGENT_APPROVE_PAID_CALL }}
+          ANTHROPIC_API_KEY: ${{ env.AGENT_APPROVE_PAID_CALL == 'true' && secrets.ANTHROPIC_API_KEY || '' }}
+          GITHUB_TOKEN: ${{ env.AGENT_APPROVE_PAID_CALL == 'true' && secrets.GITHUB_TOKEN || '' }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          VOEGO_AGENT_MODEL_PRICING_JSON: ${{ vars.VOEGO_AGENT_MODEL_PRICING_JSON || '' }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "schedule" ]]; then
+            AGENT_TASK="Analise o estado atual do repositório VOEGO AIR, os Pull Requests abertos, os resultados recentes de CI e a documentação de status. Identifique a tarefa de engenharia segura mais prioritária, explique dependências e riscos e produza um plano verificável. Não altere arquivos, não abra PRs, não faça merge, não publique e não execute chamadas externas."
+          else
+            AGENT_TASK="$(node -e 'const fs = require("node:fs"); const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")); process.stdout.write(String(event.inputs?.task ?? ""));')"
+          fi
+          if [[ -z "${AGENT_TASK}" ]]; then
+            echo "::error::A tarefa obrigatória não foi encontrada."
+            exit 1
+          fi
+          if [[ "${AGENT_APPROVE_PAID_CALL}" != "true" ]]; then
+            echo "::error::A chamada paga não foi autorizada. Nenhum dado será enviado ao provedor."
+            exit 1
+          fi
+          node src/runner.mjs --task "${AGENT_TASK}" --autonomous-workflow --allow-paid-call --max-departments "${AGENT_MAX_DEPARTMENTS}" --max-model-calls "${AGENT_MAX_MODEL_CALLS}"
