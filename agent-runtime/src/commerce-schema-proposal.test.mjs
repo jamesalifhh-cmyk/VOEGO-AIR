@@ -50,3 +50,24 @@ test("schema constraints block common sensitive data in identifiers and descript
   assert.match(sql, /commerce_provider_events_id_no_common_sensitive_data/);
   assert.ok((sql.match(/!~\*/g) || []).length >= 8);
 });
+
+
+test("shared SQL sensitive-data function rejects common credentials and is service-role-only", () => {
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.commerce_contains_common_sensitive_data/);
+  for (const pattern of [
+    /PRIVATE KEY/,
+    /Bearer/,
+    /eyJ/,
+    /AIza/,
+    /xox/,
+    /\(sk\|rk\)/,
+    /github_pat_/,
+    /\(AKIA\|ASIA\)/,
+    /A-Z0-9._%\\+-/,
+  ]) {
+    assert.match(sql, pattern);
+  }
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.commerce_contains_common_sensitive_data\(text\) FROM PUBLIC, anon, authenticated, service_role;/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.commerce_contains_common_sensitive_data\(text\) TO service_role;/);
+  assert.equal((sql.match(/NOT public\.commerce_contains_common_sensitive_data/g) || []).length, 12);
+});
