@@ -120,7 +120,7 @@ jobs:
               end
             end
             external = references.reject { |reference| reference.start_with?("./", "docker://") }
-            unpinned = external.reject { |reference| reference.match?(/\A[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+@[0-9a-f]{40}\z/) }
+            unpinned = external.reject { |reference| reference.match?(/\A[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}\z/) }
             abort "All external GitHub Actions must use immutable 40-character commit SHAs: #{unpinned.join(', ')}" unless unpinned.empty?
           '
       - name: Validate GitHub write adapter safety boundaries
