@@ -200,3 +200,96 @@ export function buildMarketingPerformanceReport(snapshots) {
     ]),
   });
 }
+
+
+export function evaluateCampaignOptimization(snapshot, policy = {}) {
+  if (!policy || typeof policy !== "object" || Array.isArray(policy)) {
+    throw new TypeError("An explicit optimization policy is required.");
+  }
+  const allowed = new Set([
+    "minimumConversions", "minimumPeriodDays", "targetCpa", "targetRoas", "maxSpendWithoutConversions",
+  ]);
+  if (Object.keys(policy).some((key) => !allowed.has(key))) throw new TypeError("Optimization policy contains unsupported fields.");
+  if (!Number.isInteger(policy.minimumConversions) || policy.minimumConversions < 1 || policy.minimumConversions > 10_000) {
+    throw new RangeError("minimumConversions must be an integer between 1 and 10000.");
+  }
+  if (!Number.isInteger(policy.minimumPeriodDays) || policy.minimumPeriodDays < 1 || policy.minimumPeriodDays > 90) {
+    throw new RangeError("minimumPeriodDays must be an integer between 1 and 90.");
+  }
+  for (const key of ["targetCpa", "targetRoas", "maxSpendWithoutConversions"]) {
+    const value = policy[key];
+    if (value !== undefined && (typeof value !== "number" || !Number.isFinite(value) || value < 0)) {
+      throw new TypeError(key + " must be a finite non-negative number.");
+    }
+  }
+  if (policy.targetCpa === undefined && policy.targetRoas === undefined && policy.maxSpendWithoutConversions === undefined) {
+    throw new TypeError("At least one explicit optimization threshold is required.");
+  }
+  const performance = calculateSnapshotPerformance(snapshot);
+  const startMs = Date.parse(performance.periodStart);
+  const endMs = Date.parse(performance.periodEnd);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs > endMs) {
+    throw new TypeError("A valid campaign reporting period is required.");
+  }
+  const periodDays = Math.floor((endMs - startMs) / 86_400_000) + 1;
+  const observed = Object.freeze({
+    spend: performance.metrics.spend,
+    conversions: performance.metrics.conversions,
+    cpa: performance.calculated.cpa,
+    roas: performance.calculated.roas,
+    currency: performance.currency,
+    periodDays,
+  });
+  const base = {
+    observed,
+    policy: Object.freeze({ ...policy }),
+    actionsExecuted: false,
+    budgetChangeAuthorized: false,
+    campaignMutationAuthorized: false,
+  };
+  if (performance.dataQuality !== "complete" || periodDays < policy.minimumPeriodDays ||
+      performance.metrics.spend === null || performance.metrics.conversions === null) {
+    return Object.freeze({
+      ...base,
+      status: "insufficient_data",
+      recommendation: "Aguardar dados completos, paginação finalizada e janela mínima antes de decidir.",
+    });
+  }
+  if (performance.metrics.conversions < policy.minimumConversions &&
+      policy.maxSpendWithoutConversions !== undefined &&
+      performance.metrics.spend >= policy.maxSpendWithoutConversions) {
+    return Object.freeze({
+      ...base,
+      status: "pause_review",
+      recommendation: "Levar a campanha para revisão humana; nenhuma pausa foi executada.",
+    });
+  }
+  if (performance.metrics.conversions < policy.minimumConversions) {
+    return Object.freeze({
+      ...base,
+      status: "insufficient_data",
+      recommendation: "A amostra ainda não atingiu o mínimo de conversões configurado.",
+    });
+  }
+  if (policy.targetCpa === undefined || policy.targetRoas === undefined) {
+    return Object.freeze({
+      ...base,
+      status: "review_required",
+      recommendation: "Configurar CPA e ROAS-alvo em conjunto antes de avaliar escala.",
+    });
+  }
+  if (performance.calculated.cpa !== null && performance.calculated.roas !== null &&
+      performance.calculated.cpa <= policy.targetCpa &&
+      performance.calculated.roas >= policy.targetRoas) {
+    return Object.freeze({
+      ...base,
+      status: "scale_candidate",
+      recommendation: "Candidata a teste gradual de escala vertical ou horizontal, sujeito à aprovação humana.",
+    });
+  }
+  return Object.freeze({
+    ...base,
+    status: "hold",
+    recommendation: "Manter sem alteração e revisar a hipótese, o criativo e o funil; nenhum orçamento foi alterado.",
+  });
+}
