@@ -170,6 +170,13 @@ for page in pages:
             if current > previous + 1:
                 ERRORS.append(f"{page.name}: heading hierarchy skips from h{previous} to h{current}")
     for reference in parser.links:
+        parsed_reference = urlsplit(reference)
+        if reference.startswith("#") and parsed_reference.fragment:
+            fragment = unquote(parsed_reference.fragment)
+            if fragment not in parser.ids:
+                ERRORS.append(f"{page.name}: broken in-page anchor '#{fragment}'")
+        if parsed_reference.scheme.lower() == "mailto" and not parsed_reference.path.strip():
+            ERRORS.append(f"{page.name}: mailto link has no recipient ('{reference}')")
         target = resolve_local(reference)
         if target is not None and not target.exists():
             ERRORS.append(f"{page.name}: broken local reference '{reference}'")
