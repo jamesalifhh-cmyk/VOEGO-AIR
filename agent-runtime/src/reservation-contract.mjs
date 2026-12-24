@@ -122,7 +122,7 @@ export function createReservationRequest(input) {
     providerConfigured: false,
     executionEnabled: false,
     humanApprovalRequired: true,
-    processedProviderEventIds: [],
+    processedProviderEventIds: Object.freeze([]),
   };
 
   for (const [key, value] of Object.entries({
@@ -237,7 +237,7 @@ export function applyReservationEvent(reservation, event, context = {}) {
     ...reservation,
     state: nextState,
     version: reservation.version + 1,
-    processedProviderEventIds: ids.slice(-MAX_TRACKED_PROVIDER_EVENTS),
+    processedProviderEventIds: Object.freeze(ids.slice(-MAX_TRACKED_PROVIDER_EVENTS)),
     lastEvent: Object.freeze({
       type: event.type,
       ...(providerEventId ? { providerEventId } : {}),
