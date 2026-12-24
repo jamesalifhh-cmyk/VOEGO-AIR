@@ -547,3 +547,37 @@ Essas PRs continuam em draft e não foram integradas. Os resultados de CI anteri
 - PR #48 (head `cd9cb1d166a2e166ba50f9d660f7a99c61634428`): contratos de reserva/pagamento, helper SQL de credenciais e especificação estática no pacote. `npm run check` inclui a sintaxe de `commerce-schema-proposal.test.mjs`; nenhum teste ou SQL foi executado.
 - PR #49 (head `0c8904bd6f7dfe00c6c52b126210347a4af39902`): contratos de suporte, marketing e operações cobrem credenciais conhecidas e atribuições genéricas; README e OPERATIONS-CONTRACTS atualizados. Testes não executados.
 - As três PRs continuam draft; PR #24 e #49 seguem dependentes de suas bases empilhadas e não foram rebaseadas. Nenhuma integração, chamada paga, conexão de fornecedor ou alteração Supabase ocorreu.
+
+
+## Retomada autônoma — inventário verificado em 24/12/2026 17:23 (-03:00)
+
+Esta seção prevalece sobre inventários anteriores deste arquivo quando houver divergência de SHA ou estado.
+
+### Pull requests de engenharia e operação
+
+| PR | Branch | Head verificado | Estado | Observação |
+|---|---|---|---|---|
+| #39 | `agent/continuous-code-workflow-final` | `a50dfc4a38edf7ed365ee145f0ebc20cddfc622c` | draft/open, não mergeável | Executor de engenharia e workflows manuais; correção do mapeamento para `VOEGO_AGENT_ALLOW_PAID_CALLS` já consta no corpo da PR. |
+| #40 | `fix/admin-recovery-redirect` | `61acc53c4cb10ca633f7789133aae8590c8125aa` | draft/open, mergeável | Documenta redirect de recuperação no domínio GitHub Pages; allowlist real do Supabase ainda precisa de confirmação operacional. |
+| #41 | `docs/project-readme` | `2d87e1f8f93da448cf7c9e2359c593fe6d0b05ba` | draft/open, mergeável | README e limites arquiteturais. |
+| #42 | `docs/project-status-checklist` | `93a931ad8cf655cb3d4b901f5cd7c7f610174716` | draft/open, mergeável | Este checklist mestre. |
+| #48 | `feat/reservation-payment-contracts` | `cd9cb1d166a2e166ba50f9d660f7a99c61634428` | draft/open, mergeável | Contratos e proposta de ledger SQL; DDL não aplicado e testes não executados. |
+| #49 | `feat/customer-ops-draft-contracts` | `0c8904bd6f7dfe00c6c52b126210347a4af39902` | draft/open, não mergeável | Contratos de suporte/marketing/operações; base #48 avançou, rebase permanece para integração. |
+
+### Restrições desta retomada
+
+- Nenhuma PR foi integrada, nenhum deploy/publicação adicional foi feito e nenhuma configuração de produção foi alterada.
+- A ordem do projeto é concluir implementação, documentação, revisão estática e preparação operacional; os testes finais e a integração permanecem expressamente reservados para a etapa posterior.
+- As especificações de testes podem ser preparadas e revisadas estaticamente, mas não executar a suíte final nem declarar aprovação de CI para heads que não tenham evidência correspondente.
+- A proposta `supabase/COMMERCE-LEDGER-PROPOSAL.sql` continua não aplicada; não executar SQL de escrita.
+- O smoke test Skyscanner continua desativado até credenciais comerciais e dupla aprovação explícita.
+- A proteção Leaked Password Protection continua dependente de decisão de plano/custo; não alterar assinatura.
+- O domínio de recuperação está documentado como `https://voego-air.github.io/admin.html`, mas a allowlist efetiva do Supabase Auth não foi confirmada nem modificada.
+
+### Próximas tarefas seguras, antes da integração
+
+1. Continuar revisão estática de workflows, contratos, adaptadores e documentação nas branches draft, sem executar os testes finais.
+2. Fechar inconsistências documentais entre os heads atuais e o histórico de validações, mantendo cada evidência vinculada ao SHA exato.
+3. Completar documentação operacional e critérios de configuração dos conectores sem inventar credenciais, fornecedores ou aprovações.
+4. Deixar rebase, integração, execução final das suítes e homologação para a fase expressamente reservada.
+
