@@ -293,3 +293,62 @@ export function evaluateCampaignOptimization(snapshot, policy = {}) {
     recommendation: "Manter sem alteração e revisar a hipótese, o criativo e o funil; nenhum orçamento foi alterado.",
   });
 }
+
+
+export function buildMarketingPerformanceReportFromReports(reports) {
+  if (!Array.isArray(reports) || reports.length < 1 || reports.length > 8) {
+    throw new RangeError("Provide between 1 and 8 complete campaign report scopes.");
+  }
+  const snapshots = [];
+  for (const report of reports) {
+    if (!report || typeof report !== "object" || Array.isArray(report)) {
+      throw new TypeError("Each campaign report must be an object.");
+    }
+    const allowedReportKeys = new Set([
+      "provider", "accountId", "currency", "accountTimezone", "periodStart",
+      "periodEnd", "retrievedAt", "attributionWindow", "sourceApiVersion",
+      "paginationComplete", "campaigns",
+    ]);
+    if (Object.keys(report).some((key) => !allowedReportKeys.has(key))) {
+      throw new TypeError("Campaign report contains unsupported fields.");
+    }
+    for (const field of [
+      "provider", "accountId", "currency", "accountTimezone", "periodStart",
+      "periodEnd", "retrievedAt", "paginationComplete", "campaigns",
+    ]) {
+      if (!Object.hasOwn(report, field)) throw new TypeError("Campaign report is missing " + field + ".");
+    }
+    if (!Array.isArray(report.campaigns) || report.campaigns.length < 1 || report.campaigns.length > 40) {
+      throw new RangeError("Each campaign report must contain between 1 and 40 campaigns.");
+    }
+    for (const campaign of report.campaigns) {
+      if (!campaign || typeof campaign !== "object" || Array.isArray(campaign)) {
+        throw new TypeError("Each campaign row must be an object.");
+      }
+      const allowedCampaignKeys = new Set(["campaignId", "campaignName", "metrics"]);
+      if (Object.keys(campaign).some((key) => !allowedCampaignKeys.has(key))) {
+        throw new TypeError("Campaign row contains unsupported fields.");
+      }
+      for (const field of ["campaignId", "campaignName", "metrics"]) {
+        if (!Object.hasOwn(campaign, field)) throw new TypeError("Campaign row is missing " + field + ".");
+      }
+      snapshots.push(normalizeCampaignSnapshot({
+        provider: report.provider,
+        accountId: report.accountId,
+        currency: report.currency,
+        accountTimezone: report.accountTimezone,
+        periodStart: report.periodStart,
+        periodEnd: report.periodEnd,
+        retrievedAt: report.retrievedAt,
+        paginationComplete: report.paginationComplete,
+        campaignId: campaign.campaignId,
+        campaignName: campaign.campaignName,
+        metrics: campaign.metrics,
+        ...(typeof report.attributionWindow === "string" ? { attributionWindow: report.attributionWindow } : {}),
+        ...(typeof report.sourceApiVersion === "string" ? { sourceApiVersion: report.sourceApiVersion } : {}),
+      }));
+      if (snapshots.length > 80) throw new RangeError("A performance report is limited to 80 campaign rows.");
+    }
+  }
+  return buildMarketingPerformanceReport(snapshots);
+}
