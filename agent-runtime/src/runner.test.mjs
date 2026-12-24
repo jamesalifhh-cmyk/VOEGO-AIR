@@ -1092,6 +1092,57 @@ test("routes Research tasks to a specialist and injects evidence guardrails", as
   assert.match(request.system, /correlação como causalidade/);
 });
 
+test("routes Engineering tasks to a specialist and injects delivery guardrails", async () => {
+  let request;
+  const result = await runTask({
+    task: "Melhorar interface responsiva e acessibilidade do frontend",
+    requestedDepartment: "engineering",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Plano técnico preparado para revisão.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.engineeringSpecialist, "frontend_engineer");
+  assert.equal(result.engineeringSpecialistName, "Engenheiro Frontend e UI");
+  assert.match(request.system, /Especialista de Engenharia: Engenheiro Frontend e UI/);
+  assert.match(request.system, /implementações completas/);
+  assert.match(request.system, /Não faça merge, deploy, publicação/);
+});
+
+test("CLI applies explicit specialist selection across all eight departments", async () => {
+  const cases = [
+    ["marketing", "--marketing-specialist", "copywriter", "marketingSpecialist", "Especialista de Marketing: Copywriter"],
+    ["finance", "--finance-specialist", "financial_planning", "financeSpecialist", "Especialista de Finanças: Planejamento Financeiro"],
+    ["operations", "--operations-specialist", "process_analyst", "operationsSpecialist", "Especialista de Operações: Analista de Processos"],
+    ["customer_support", "--support-specialist", "booking_support", "supportSpecialist", "Especialista de Atendimento: Especialista em Reservas"],
+    ["travel", "--travel-specialist", "itinerary_planner", "travelSpecialist", "Especialista de Viagens: Planejador de Roteiros"],
+    ["legal", "--legal-specialist", "privacy_analyst", "legalSpecialist", "Especialista Jurídico: Analista de Privacidade e Dados"],
+    ["research", "--research-specialist", "source_verifier", "researchSpecialist", "Especialista de Pesquisa: Verificador de Fontes"],
+    ["engineering", "--engineering-specialist", "frontend_engineer", "engineeringSpecialist", "Especialista de Engenharia: Engenheiro Frontend e UI"],
+  ];
+  for (const [department, flag, specialistId, resultKey, systemText] of cases) {
+    let request;
+    const result = await runCli([
+      "--task", "Executar uma análise especializada",
+      "--department", department,
+      "--allow-paid-call",
+      flag, specialistId,
+    ], {
+      environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+      client: { createMessage: async (payload) => {
+        request = payload;
+        return { text: "Tarefa concluída.", model: "mock", usage: null };
+      } },
+    });
+    assert.equal(result.status, "completed", department);
+    assert.equal(result[resultKey], specialistId, department);
+    assert.match(request.system, new RegExp(systemText), department);
+  }
+});
+
 test("exposes Meta Ads Insights only after the independent external-connector approval", async () => {
   const environment = {
     VOEGO_AGENT_ALLOW_PAID_CALLS: "true",

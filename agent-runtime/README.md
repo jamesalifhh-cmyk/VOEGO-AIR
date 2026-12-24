@@ -257,3 +257,26 @@ The Legal department now has six focused profiles: contract analyst, privacy and
 ### Research specialist profiles
 
 The Research department now has six focused profiles: market researcher, competitor analyst, data analyst, source verifier, trend analyst and research synthesizer. The runtime selects a profile from task wording, accepts an explicit identifier through `--research-specialist`, and falls back to synthesis for ambiguous tasks. Instructions require a defined research question, scope, period and method; traceable sources; evaluation of freshness, authorship, methodology, sample and bias; and explicit separation of observation, estimate, inference and hypothesis. Research profiles do not invent citations or treat correlation as causation.
+
+
+### Engineering specialist profiles
+
+The Engineering department now has six focused profiles: systems architect, frontend/UI engineer, backend/API engineer, QA engineer, DevOps/CI engineer and security/reliability engineer. The runtime selects a profile from task wording, accepts an explicit identifier through `--engineering-specialist`, and falls back to systems architecture for ambiguous tasks. Instructions require complete implementations, tests, input validation, accessibility and responsive behavior where applicable, plus repository compatibility and evidence-backed validation. Specialist selection does not authorize merge, deployment, publication, destructive migration or production changes.
+
+
+## Mapa consolidado das oito áreas do Super Agent
+
+O runtime agora oferece seis perfis especializados em cada um dos oito departamentos oficiais, totalizando 48 perfis. A especialização altera instruções e roteamento interno, mas não concede permissões adicionais de ferramentas ou ações.
+
+| Departamento | Seis perfis |
+|---|---|
+| Engenharia | Arquiteto de Sistemas; Engenheiro Frontend e UI; Engenheiro Backend e APIs; Engenheiro de QA e Testes; Engenheiro DevOps e CI/CD; Engenheiro de Segurança e Confiabilidade |
+| Finanças | Controller Financeiro; Analista de Receita; Analista de Custos; Planejamento Financeiro (FP&A); Planejador de Fluxo de Caixa; Analista de Risco Financeiro |
+| Marketing | Gestor de Tráfego; Espião de Mercado; Copywriter; Produtor de Criativos; Analista de Performance; Otimizador |
+| Atendimento | Analista de Triagem; Especialista em Reservas; Especialista em Alterações e Cancelamentos; Especialista em Reembolsos e Cobrança; Especialista em Interrupções de Viagem; Especialista em Experiência do Cliente |
+| Viagens | Pesquisador de Destinos; Planejador de Roteiros; Analista de Transporte e Rotas; Analista de Hospedagem e Experiências; Analista de Documentação e Requisitos; Analista de Riscos e Contingência de Viagem |
+| Jurídico | Analista de Contratos; Analista de Privacidade e Dados; Analista de Compliance; Analista de Relações de Consumo; Analista de Governança Corporativa; Pesquisador Regulatório |
+| Operações | Gestor de Operações; Analista de Processos; Arquiteto de Automação; Analista de Qualidade Operacional; Coordenador de Incidentes e Continuidade; Coordenador de Projetos |
+| Pesquisa | Pesquisador de Mercado; Analista de Concorrência; Analista de Dados; Verificador de Fontes; Analista de Tendências; Sintetizador de Pesquisa |
+
+Todos os perfis aceitam seleção explícita por CLI, além do roteamento por palavras-chave e fallback seguro. Os oito departamentos possuem teste de integração que confirma a injeção do perfil correto no contexto do modelo.
