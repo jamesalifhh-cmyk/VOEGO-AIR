@@ -1349,3 +1349,92 @@ test("CLI lists the central specialist catalog without a task or paid provider c
   assert.equal(engineering.count, 6);
   assert.ok(engineering.specialists.every((specialist) => specialist.department === "engineering"));
 });
+
+test("exposes Skyscanner flight search only after external approval and a server key", async () => {
+  let request;
+  let fetchCalls = 0;
+  const flightPayload = {
+    sessionToken: "test-session-token",
+    status: "RESULT_STATUS_COMPLETE",
+    content: { results: {
+      itineraries: {
+        flight1: {
+          legIds: ["leg1"],
+          pricingOptions: [{
+            price: { amount: "1250.00" },
+            items: [{ deepLink: "https://www.skyscanner.net/transport/flights/gru/lis/" }],
+          }],
+        },
+      },
+      legs: { leg1: { originPlaceId: "origin", destinationPlaceId: "destination", marketingCarrierIds: ["carrier"] } },
+      places: { origin: { iata: "GRU" }, destination: { iata: "LIS" } },
+      carriers: { carrier: { name: "Test Air" } },
+    } },
+  };
+  const result = await runTask({
+    task: "Pesquisar voos de GRU para LIS",
+    requestedDepartment: "travel",
+    allowPaidCall: true,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "true",
+      SKYSCANNER_API_KEY: "server-only-test-key",
+    },
+    connectorOptions: {
+      skyscanner: {
+        fetchImpl: async (url, options) => {
+          fetchCalls += 1;
+          assert.equal(options.headers["x-api-key"], "server-only-test-key");
+          return {
+            ok: true,
+            status: 200,
+            headers: { get: () => null },
+            text: async () => JSON.stringify(flightPayload),
+          };
+        },
+      },
+    },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      if (payload.messages.length === 1) {
+        return {
+          text: "",
+          content: [{
+            type: "tool_use",
+            id: "flight-search-1",
+            name: "skyscanner_flights_search",
+            input: { originIata: "GRU", destinationIata: "LIS", outboundDate: "2027-05-10" },
+          }],
+          model: "mock",
+          usage: { input_tokens: 5, output_tokens: 2 },
+        };
+      }
+      return { text: "Encontrei opções do fornecedor para revisar.", content: [{ type: "text", text: "Encontrei opções do fornecedor para revisar." }], model: "mock", usage: { input_tokens: 6, output_tokens: 3 } };
+    } },
+  });
+  assert.equal(fetchCalls, 1);
+  assert.ok(request.tools.some((tool) => tool.name === "skyscanner_flights_search"));
+  assert.equal(JSON.stringify(request).includes("server-only-test-key"), false);
+  assert.equal(result.status, "completed");
+  assert.equal(result.toolCalls, 1);
+  assert.equal(result.usage.input_tokens, 11);
+});
+
+test("does not expose Skyscanner flight search without explicit connector approval and key", async () => {
+  let request;
+  await runTask({
+    task: "Pesquisar voos de GRU para LIS",
+    requestedDepartment: "travel",
+    allowPaidCall: true,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: "false",
+      SKYSCANNER_API_KEY: "must-not-activate",
+    },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Busca externa desativada.", model: "mock", usage: null };
+    } },
+  });
+  assert.deepEqual(request.tools.map((tool) => tool.name), ["travel_prepare_search"]);
+});
