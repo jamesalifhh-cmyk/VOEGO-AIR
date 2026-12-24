@@ -6,6 +6,7 @@ on:
       - agent/github-actions-runtime
       - agent/finance-specialists-foundation
       - agent/operations-specialists-foundation
+      - agent/customer-support-specialists-foundation
   pull_request:
     branches:
       - main
