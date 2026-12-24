@@ -124,6 +124,12 @@ jobs:
           VOEGO_SUPABASE_TABLES_JSON: ${{ inputs.approve_external_connectors && secrets.VOEGO_SUPABASE_TABLES_JSON || '' }}
           VOEGO_OPENSEO_BRIDGE_URL: ${{ inputs.approve_external_connectors && secrets.VOEGO_OPENSEO_BRIDGE_URL || '' }}
           VOEGO_OPENSEO_BRIDGE_TOKEN: ${{ inputs.approve_external_connectors && secrets.VOEGO_OPENSEO_BRIDGE_TOKEN || '' }}
+          VOEGO_GOOGLE_ADS_CLIENT_ID: ${{ inputs.approve_external_connectors && secrets.VOEGO_GOOGLE_ADS_CLIENT_ID || '' }}
+          VOEGO_GOOGLE_ADS_CLIENT_SECRET: ${{ inputs.approve_external_connectors && secrets.VOEGO_GOOGLE_ADS_CLIENT_SECRET || '' }}
+          VOEGO_GOOGLE_ADS_REFRESH_TOKEN: ${{ inputs.approve_external_connectors && secrets.VOEGO_GOOGLE_ADS_REFRESH_TOKEN || '' }}
+          VOEGO_GOOGLE_ADS_API_VERSION: ${{ inputs.approve_external_connectors && secrets.VOEGO_GOOGLE_ADS_API_VERSION || '' }}
+          VOEGO_GOOGLE_ADS_CUSTOMER_IDS_JSON: ${{ inputs.approve_external_connectors && secrets.VOEGO_GOOGLE_ADS_CUSTOMER_IDS_JSON || '' }}
+          VOEGO_GOOGLE_ADS_LOGIN_CUSTOMER_ID: ${{ inputs.approve_external_connectors && secrets.VOEGO_GOOGLE_ADS_LOGIN_CUSTOMER_ID || '' }}
         run: |
           set -euo pipefail
           AGENT_TASK="$(node -e 'const fs = require("node:fs"); const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")); process.stdout.write(String(event.inputs?.task ?? ""));')"
