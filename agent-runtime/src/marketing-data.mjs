@@ -68,8 +68,8 @@ export function normalizeCampaignSnapshot(input) {
     accountTimezone: validateTimezone(input.accountTimezone),
     currency,
     retrievedAt: validDate(input.retrievedAt, "retrievedAt"),
-    attributionWindow: input.attributionWindow === undefined ? null : requiredText(input.attributionWindow, "attributionWindow", 80),
-    sourceApiVersion: input.sourceApiVersion === undefined ? null : requiredText(input.sourceApiVersion, "sourceApiVersion", 80),
+    attributionWindow: input.attributionWindow === undefined || input.attributionWindow === null ? null : requiredText(input.attributionWindow, "attributionWindow", 80),
+    sourceApiVersion: input.sourceApiVersion === undefined || input.sourceApiVersion === null ? null : requiredText(input.sourceApiVersion, "sourceApiVersion", 80),
     paginationComplete: input.paginationComplete,
     metrics: normalizeMetrics(input.metrics),
   });
