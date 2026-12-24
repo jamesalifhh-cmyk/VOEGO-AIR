@@ -88,6 +88,7 @@ export async function runTask({
     externalHandlers.marketing_local = {
       marketing_calculate_metrics: (input) => calculateMarketingMetrics(input),
       marketing_build_performance_report: (input) => buildMarketingPerformanceReportFromReports(input.reports),
+      marketing_evaluate_campaign_optimization: (input) => evaluateCampaignOptimization(input.snapshot, input.policy),
     };
   }
   let configuredSupabaseTables = supabaseTables;
