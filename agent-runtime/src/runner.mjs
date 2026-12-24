@@ -1,4 +1,4 @@
-import { createAnthropicClient } from "./anthropic.mjs";
+import { createModelClient } from "./model-provider.mjs";
 import { getDepartmentGitHubTools, getDepartmentInstruction, routeDepartment } from "./departments.mjs";
 import { runAgentLoop } from "./agent-loop.mjs";
 import { createGitHubReadClient } from "./github.mjs";
@@ -41,7 +41,7 @@ export async function runTask({
   }
 
   if (signal?.aborted) return { status: "cancelled", department: routing.department, routingConfidence: routing.confidence, message: "Execução cancelada antes da chamada ao modelo." };
-  const modelClient = client || createAnthropicClient({ allowPaidCalls: true });
+  const modelClient = client || createModelClient({ environment, allowPaidCalls: true });
   const departmentTools = getDepartmentGitHubTools(routing.department);
   const registries = [];
   if (departmentTools.length > 0 && environment.GITHUB_TOKEN && environment.GITHUB_REPOSITORY) {
@@ -201,7 +201,7 @@ export async function runAutonomousWorkflow({ task, maxDepartments = 4, maxModel
     };
   }
 
-  const providerClient = options.client || createAnthropicClient({ allowPaidCalls: true });
+  const providerClient = options.client || createModelClient({ environment, allowPaidCalls: true });
   let modelCalls = 0;
   const budgetedClient = {
     createMessage: async (request) => {
