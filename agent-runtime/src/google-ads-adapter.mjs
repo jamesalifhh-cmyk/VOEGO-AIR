@@ -152,7 +152,7 @@ export function createGoogleAdsHandlers({
         throw new RangeError("limit must be between 1 and 8.");
       }
       const afterCampaignId = input.afterCampaignId;
-      if (afterCampaignId !== undefined && (typeof afterCampaignId !== "string" || !/^\\d{1,20}$/.test(afterCampaignId))) {
+      if (afterCampaignId !== undefined && (typeof afterCampaignId !== "string" || !/^\d{1,20}$/.test(afterCampaignId))) {
         throw new TypeError("afterCampaignId must be a numeric Google Ads campaign ID cursor.");
       }
 
