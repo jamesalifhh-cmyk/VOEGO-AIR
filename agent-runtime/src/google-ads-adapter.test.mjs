@@ -122,7 +122,7 @@ test("rejects invalid account metadata and provider errors without exposing deta
 });
 
 test("rejects malformed rows, missing OAuth configuration and invalid constructor settings", async () => {
-  const { fetchImpl } = makeFetch({ rows: [{ campaign: { id: "x", name: "Campaign" }, metrics: {} }] });
+  const { fetchImpl } = makeFetch({ rows: [{ campaign: { id: "", name: "Campaign" }, metrics: {} }] });
   const handlers = createGoogleAdsHandlers({ ...config, fetchImpl });
   await assert.rejects(handlers.google_ads_campaign_insights({
     customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-02", limit: 10,
