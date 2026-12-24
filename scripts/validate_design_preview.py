@@ -72,7 +72,9 @@ else:
         (len(audit.categories) == 6 and all(audit.categories), "all six category cards must provide a search category"),
         ("Escape" in html, "mobile menu must close with Escape"),
         (".dest[data-destination]" in html and ".category[data-kind]" in html, "destination and category cards must populate the search form"),
-        ("https://www.google.com/travel/search?q=" in html and "encodeURIComponent(query)" in html, "travel search must encode queries and use the intended Google Travel endpoint"),
+        ("https://www.google.com/travel/flights" in html and "https://www.google.com/travel/hotels" in html and "search.searchParams.set(\"q\",query)" in html, "flight and hotel searches must use encoded Google Travel URLs"),
+        ('id="origin"' in html and 'id="dateStart"' in html and 'id="dateEnd"' in html and "updateSearchFields" in html, "flight origin and date fields must be conditionally validated"),
+        ("Preços e disponibilidade devem ser confirmados" in html, "external search must disclose that prices and availability are unverified"),
         ('window.open(destination,"_blank","noopener,noreferrer")' in html, "external search must open with noopener and noreferrer"),
         ("required" in html and 'id="where"' in html, "destination must be required before search"),
     ]
