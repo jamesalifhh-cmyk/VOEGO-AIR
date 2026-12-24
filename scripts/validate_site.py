@@ -8,7 +8,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE_URL = "https://jamesalifhh-cmyk.github.io/VOEGO-AIR"
+BASE_URL = "https://voego-air.github.io"
 PUBLIC_PAGES = {
     "index.html", "destinos.html", "viagens.html", "ofertas.html",
     "digital.html", "guias.html", "sobre.html", "privacidade.html", "termos.html",
@@ -239,7 +239,7 @@ try:
     for node in tree.findall(".//sm:loc", namespace):
         raw_url = (node.text or "").strip()
         url = urlsplit(raw_url)
-        if url.scheme != "https" or url.hostname != "jamesalifhh-cmyk.github.io":
+        if url.scheme != "https" or url.hostname != "voego-air.github.io":
             ERRORS.append(f"sitemap.xml: unexpected URL '{raw_url}'")
             continue
         target = resolve_local(url.path)
