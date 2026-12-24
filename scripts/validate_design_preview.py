@@ -9,6 +9,22 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "design-preview" / "index.html"
 ERRORS = []
 
+SUPABASE_TYPES = ROOT / "supabase" / "database.types.ts"
+SUPABASE_README = ROOT / "supabase" / "README.md"
+if not SUPABASE_TYPES.is_file():
+    ERRORS.append("Missing generated Supabase database types")
+else:
+    schema_types = SUPABASE_TYPES.read_text(encoding="utf-8")
+    for table in ("articles", "destinations", "newsletter_subscribers", "offers", "site_settings"):
+        if f"      {table}: {{" not in schema_types:
+            ERRORS.append(f"Supabase generated types are missing table '{table}'")
+if not SUPABASE_README.is_file():
+    ERRORS.append("Missing Supabase schema and migration provenance documentation")
+else:
+    supabase_readme = SUPABASE_README.read_text(encoding="utf-8")
+    if "not reconstructed SQL migration files" not in supabase_readme:
+        ERRORS.append("Supabase migration provenance must distinguish remote history from unavailable SQL files")
+
 class Audit(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
