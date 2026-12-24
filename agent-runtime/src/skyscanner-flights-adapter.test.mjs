@@ -95,7 +95,7 @@ test("polls only up to the configured bounded attempt count", async () => {
 
 test("rejects invalid routes, dates, passenger counts and session tokens", async () => {
   const client = createSkyscannerFlightsClient({ apiKey: "test-key", fetchImpl: async () => response(payload()) });
-  await assert.rejects(client.createSearch({ ...query, originIata: "GRUU" }), /IATA/);
+  await assert.rejects(client.createSearch({ ...query, originIata: "GRUU" }), /originIata/);
   await assert.rejects(client.createSearch({ ...query, outboundDate: "2027-02-30" }), /real calendar date/);
   await assert.rejects(client.createSearch({ ...query, adults: 0 }), /adults/);
   await assert.rejects(client.pollSearch("../bad", query), /sessionToken/);
