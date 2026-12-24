@@ -283,3 +283,16 @@ test("reservation and payment contracts reject common provider credentials in fr
     );
   }
 });
+
+
+test("reservation and payment contracts reject long generic secret assignments", () => {
+  const secretValue = ["db", "secret", "value1234567890"].join("_");
+  assert.throws(
+    () => createReservationRequest({ ...reservationInput, productRef: "service_role_key=" + secretValue }),
+    /must not contain personal/,
+  );
+  assert.throws(
+    () => createPaymentIntent({ ...paymentInput, description: "database_password=" + secretValue }),
+    /must not contain personal/,
+  );
+});
