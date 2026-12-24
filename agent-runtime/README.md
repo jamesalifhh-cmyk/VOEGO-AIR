@@ -252,3 +252,8 @@ The Travel department now has six focused profiles: destination researcher, itin
 ### Legal specialist profiles
 
 The Legal department now has six focused profiles: contract analyst, privacy and data analyst, compliance analyst, consumer-policy analyst, corporate-governance analyst and regulatory researcher. The runtime selects a profile from task wording, accepts an explicit identifier through `--legal-specialist`, and falls back to regulatory research for ambiguous requests. Instructions require jurisdiction, date, validity and official sources; distinguish legal text from interpretation and assumptions; preserve confidential and personal information; and route material legal conclusions to qualified professional review. Specialist selection does not authorize signing, accepting, negotiating or filing documents, or making commitments for VOEGO AIR.
+
+
+### Research specialist profiles
+
+The Research department now has six focused profiles: market researcher, competitor analyst, data analyst, source verifier, trend analyst and research synthesizer. The runtime selects a profile from task wording, accepts an explicit identifier through `--research-specialist`, and falls back to synthesis for ambiguous tasks. Instructions require a defined research question, scope, period and method; traceable sources; evaluation of freshness, authorship, methodology, sample and bias; and explicit separation of observation, estimate, inference and hypothesis. Research profiles do not invent citations or treat correlation as causation.
