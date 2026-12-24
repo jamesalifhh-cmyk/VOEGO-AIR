@@ -1327,7 +1327,7 @@ test("central specialist registry rejects cross-department selections before pro
     runTask({
       task: "Build an accessible website",
       requestedDepartment: "engineering",
-      marketingSpecialist: "copywriter",
+      engineeringSpecialist: "copywriter",
       allowPaidCall: true,
       environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
       client: { createMessage: async () => { called = true; return { text: "unexpected" }; } },
