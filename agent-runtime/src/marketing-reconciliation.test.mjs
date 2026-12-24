@@ -88,7 +88,7 @@ test("rejects impossible calendar dates and flags refunds above period gross sal
   const result = buildRevenueReconciliation({
     periodStart: "2026-12-01",
     periodEnd: "2026-12-07",
-    orders: [{ ...orders[0], grossRevenue: 100, refunds: 150 }],
+    orders: [{ ...orders[0], grossRevenue: 100, upsellRevenue: 0, downsellRevenue: 0, refunds: 150 }],
     platformScopes: [platforms[0]],
   });
   const brl = result.currencies.find((item) => item.currency === "BRL");
