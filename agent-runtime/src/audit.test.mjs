@@ -363,6 +363,7 @@ test("audit summary validates specialist identifiers and never renders untrusted
     departments: ["engineering"],
     specialists: [
       { department: "engineering", specialistId: "frontend_engineer" },
+      { department: "engineering", specialistId: "copywriter" },
       { department: "legal", specialistId: "bad|injected" },
       { department: "unknown", specialistId: "source_verifier" },
       { department: "engineering", specialistId: "frontend_engineer" },
