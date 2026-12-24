@@ -159,7 +159,7 @@ jobs:
           VOEGO_AGENT_REVIEW_PROVIDER: ${{ inputs.reviewer_provider }}
           ANTHROPIC_REVIEW_API_KEY: ${{ inputs.approve_paid_call && inputs.enable_model_review && inputs.reviewer_provider == 'anthropic' && secrets.ANTHROPIC_API_KEY || '' }}
           OPENAI_REVIEW_API_KEY: ${{ inputs.approve_paid_call && inputs.enable_model_review && inputs.reviewer_provider == 'openai' && secrets.OPENAI_API_KEY || '' }}
-          GITHUB_TOKEN: ${{ inputs.approve_paid_call && secrets.GITHUB_TOKEN || '' }}
+          GITHUB_TOKEN: ${{ inputs.approve_paid_call && inputs.approve_external_connectors && secrets.GITHUB_TOKEN || '' }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           VOEGO_AGENT_MODEL_PRICING_JSON: ${{ vars.VOEGO_AGENT_MODEL_PRICING_JSON || '' }}
           VOEGO_AGENT_JOURNAL_ENABLED: "true"
