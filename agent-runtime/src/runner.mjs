@@ -20,6 +20,7 @@ import { buildMarketingPerformanceReportFromReports, evaluateCampaignOptimizatio
 import { buildRevenueReconciliation } from "./marketing-reconciliation.mjs";
 import { createServiceCasePlan } from "./service-case-routing.mjs";
 import { createTravelSearchRequest } from "./travel-search.mjs";
+import { createSkyscannerFlightsClient } from "./skyscanner-flights-adapter.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -109,6 +110,9 @@ export async function runTask({
     const metaAdsHandlers = createMetaAdsHandlersFromEnvironment(environment, connectorOptions?.metaAds);
     const metaAdLibraryHandlers = createMetaAdLibraryHandlersFromEnvironment(environment, connectorOptions?.metaAdLibrary);
     const googleAdsHandlers = createGoogleAdsHandlersFromEnvironment(environment, connectorOptions?.googleAds);
+    const skyscannerClient = routing.department === "travel" && typeof environment.SKYSCANNER_API_KEY === "string" && environment.SKYSCANNER_API_KEY.trim()
+      ? createSkyscannerFlightsClient({ apiKey: environment.SKYSCANNER_API_KEY, ...connectorOptions?.skyscanner })
+      : undefined;
     configuredSupabaseTables ??= environment.VOEGO_SUPABASE_TABLES_JSON
       ? JSON.parse(environment.VOEGO_SUPABASE_TABLES_JSON)
       : undefined;
@@ -121,6 +125,13 @@ export async function runTask({
     if (metaAdsHandlers) externalHandlers.meta_ads = { ...connectorHandlers?.meta_ads, ...metaAdsHandlers };
     if (metaAdLibraryHandlers) externalHandlers.meta_ad_library = { ...connectorHandlers?.meta_ad_library, ...metaAdLibraryHandlers };
     if (googleAdsHandlers) externalHandlers.google_ads = { ...connectorHandlers?.google_ads, ...googleAdsHandlers };
+    if (routing.department === "travel") {
+      externalHandlers.travel_local = {
+        ...externalHandlers.travel_local,
+        ...connectorHandlers?.travel_local,
+        ...(skyscannerClient ? { skyscanner_flights_search: (input, context) => skyscannerClient.searchUntilComplete(input, { signal: context.signal }) } : {}),
+      };
+    }
   }
   if (Object.keys(externalHandlers).length > 0) {
     const connectorRegistry = createConnectorRegistry({ handlers: externalHandlers, supabaseTables: configuredSupabaseTables });
