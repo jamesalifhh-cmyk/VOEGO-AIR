@@ -226,3 +226,41 @@ test("Google Ads reporting is restricted to Marketing and Finance and rejects wr
     customerId: "1234567890", dateStart: "2026-12-01", dateEnd: "2026-12-07", limit: 8, budget: 500,
   }, "marketing"), /unsupported fields/);
 });
+
+
+test("local Marketing tools create safe plans, paginate creative briefs and calculate metrics", async () => {
+  const registry = createConnectorRegistry({
+    handlers: {
+      marketing_local: {
+        marketing_create_campaign_blueprint: async (input) => ({ status: "blueprint_only", objective: input.objective, spendAuthorized: false }),
+        marketing_create_creative_brief_batch: async (input) => ({
+          status: "brief_batch_ready_for_review",
+          targetCount: 36,
+          briefs: Array.from({ length: input.pageSize }, (_, index) => ({ id: "VOEGO-CRE-" + String(input.offset + index + 1).padStart(2, "0") })),
+        }),
+        marketing_calculate_metrics: async () => ({ ctrPercent: 2, cpc: 0.5 }),
+      },
+    },
+  });
+  const marketingTools = registry.listTools("marketing").map((tool) => tool.name);
+  assert.ok(marketingTools.includes("marketing_create_campaign_blueprint"));
+  assert.ok(marketingTools.includes("marketing_create_creative_brief_batch"));
+  assert.ok(marketingTools.includes("marketing_calculate_metrics"));
+  assert.equal(registry.listTools("finance").some((tool) => tool.name === "marketing_create_creative_brief_batch"), false);
+  const page = await registry.execute("marketing_create_creative_brief_batch", {
+    objective: "Reservas qualificadas", offer: "Planejamento de viagens", targetAudience: "Viajantes",
+    targetCount: 36, offset: 4, pageSize: 4,
+  }, "marketing");
+  assert.equal(page.briefs.length, 4);
+  await assert.rejects(registry.execute("marketing_create_creative_brief_batch", {
+    objective: "Teste", offer: "Oferta", targetAudience: "Público", targetCount: 29, offset: 0, pageSize: 4,
+  }, "marketing"), /between 30 and 40/);
+  await assert.rejects(registry.execute("marketing_create_campaign_blueprint", {
+    objective: "Teste", offer: "Oferta", targetAudience: "Público", budgetCap: 100,
+  }, "marketing"), /currency/);
+  await assert.rejects(registry.execute("marketing_create_campaign_blueprint", {
+    objective: "Teste", offer: "Oferta", targetAudience: "Público",
+  }, "finance"), /not available/);
+  const metrics = await registry.execute("marketing_calculate_metrics", { spend: 100, clicks: 20 }, "finance");
+  assert.equal(metrics.cpc, 5);
+});
