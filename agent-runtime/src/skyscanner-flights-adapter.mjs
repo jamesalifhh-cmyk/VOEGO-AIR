@@ -2,6 +2,7 @@ import { normalizeTravelInventorySnapshot } from "./travel-inventory-contract.mj
 
 const API_BASE = "https://partners.api.skyscanner.net/apiservices/v3/flights/live/search";
 const CREATE_URL = API_BASE + "/create";
+const AUTOSUGGEST_URL = "https://partners.api.skyscanner.net/apiservices/v3/autosuggest/flights";
 const MAX_POLL_ATTEMPTS = 8;
 const MAX_RESPONSE_BYTES = 2_000_000;
 const CABIN_CLASSES = new Set([
@@ -36,11 +37,24 @@ function calendarDate(value, name) {
 
 function validateSearch(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Search input must be an object.");
-  const allowed = ["originIata", "destinationIata", "outboundDate", "inboundDate", "adults", "childrenAges", "cabinClass", "market", "locale", "currency", "nearbyAirports"];
+  const allowed = ["originIata", "destinationIata", "originEntityId", "destinationEntityId", "outboundDate", "inboundDate", "adults", "childrenAges", "cabinClass", "market", "locale", "currency", "nearbyAirports"];
   if (Object.keys(input).some((key) => !allowed.includes(key))) throw new TypeError("Search input contains unsupported fields.");
-  const origin = safeText(input.originIata, "originIata", 3).toUpperCase();
-  const destination = safeText(input.destinationIata, "destinationIata", 3).toUpperCase();
-  if (!/^[A-Z]{3}$/.test(origin) || !/^[A-Z]{3}$/.test(destination) || origin === destination) throw new RangeError("Origin and destination must be different three-letter IATA codes.");
+  const originIata = input.originIata === undefined ? null : safeText(input.originIata, "originIata", 3).toUpperCase();
+  const destinationIata = input.destinationIata === undefined ? null : safeText(input.destinationIata, "destinationIata", 3).toUpperCase();
+  const originEntityId = input.originEntityId === undefined ? null : safeText(input.originEntityId, "originEntityId", 32);
+  const destinationEntityId = input.destinationEntityId === undefined ? null : safeText(input.destinationEntityId, "destinationEntityId", 32);
+  if (Boolean(originIata) === Boolean(originEntityId) || Boolean(destinationIata) === Boolean(destinationEntityId)) {
+    throw new TypeError("Provide exactly one IATA code or Skyscanner entity ID for each location.");
+  }
+  if ((originIata && !/^[A-Z]{3}$/.test(originIata)) || (destinationIata && !/^[A-Z]{3}$/.test(destinationIata))) {
+    throw new RangeError("IATA codes must contain exactly three letters.");
+  }
+  if ((originEntityId && !/^\\d{1,32}$/.test(originEntityId)) || (destinationEntityId && !/^\\d{1,32}$/.test(destinationEntityId))) {
+    throw new RangeError("Skyscanner entity IDs must contain only digits.");
+  }
+  const origin = originIata || originEntityId;
+  const destination = destinationIata || destinationEntityId;
+  if (origin === destination) throw new RangeError("Origin and destination must be different locations.");
   const outbound = calendarDate(input.outboundDate, "outboundDate");
   const inbound = input.inboundDate === undefined ? null : calendarDate(input.inboundDate, "inboundDate");
   if (inbound && Date.UTC(inbound.year, inbound.month - 1, inbound.day) < Date.UTC(outbound.year, outbound.month - 1, outbound.day)) {
@@ -62,20 +76,14 @@ function validateSearch(input) {
   if (!/^[A-Z]{3}$/.test(currency)) throw new RangeError("currency must be a three-letter ISO code.");
   if (input.nearbyAirports !== undefined && typeof input.nearbyAirports !== "boolean") throw new TypeError("nearbyAirports must be boolean.");
 
-  const queryLegs = [{
-    originPlaceId: { iata: origin },
-    destinationPlaceId: { iata: destination },
-    date: outbound,
-  }];
-  if (inbound) queryLegs.push({
-    originPlaceId: { iata: destination },
-    destinationPlaceId: { iata: origin },
-    date: inbound,
-  });
+  const originPlaceId = originEntityId ? { entityId: originEntityId } : { iata: originIata };
+  const destinationPlaceId = destinationEntityId ? { entityId: destinationEntityId } : { iata: destinationIata };
+  const queryLegs = [{ originPlaceId, destinationPlaceId, date: outbound }];
+  if (inbound) queryLegs.push({ originPlaceId: destinationPlaceId, destinationPlaceId: originPlaceId, date: inbound });
   return {
     market, locale, currency, queryLegs, adults, childrenAges: [...childrenAges],
     cabinClass, nearbyAirports: input.nearbyAirports ?? false,
-    origin, destination, outboundDate: input.outboundDate, inboundDate: input.inboundDate ?? null,
+    origin, destination, originIata, destinationIata, originEntityId, destinationEntityId, outboundDate: input.outboundDate, inboundDate: input.inboundDate ?? null,
   };
 }
 
@@ -185,9 +193,45 @@ export function createSkyscannerFlightsClient({
   }
 
   return Object.freeze({
+    async suggestPlaces(input = {}, { signal } = {}) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Autosuggest input must be an object.");
+      const allowed = ["searchTerm", "market", "locale", "isDestination", "limit"];
+      if (Object.keys(input).some((key) => !allowed.includes(key))) throw new TypeError("Autosuggest input contains unsupported fields.");
+      const searchTerm = safeText(input.searchTerm, "searchTerm", 100);
+      if (searchTerm.length < 2) throw new RangeError("searchTerm must contain at least two characters.");
+      const market = safeText(input.market ?? "BR", "market", 2).toUpperCase();
+      const locale = safeText(input.locale ?? "pt-BR", "locale", 5);
+      if (!/^[A-Z]{2}$/.test(market)) throw new RangeError("market must be a two-letter market code.");
+      if (!/^[a-z]{2}-[A-Z]{2}$/.test(locale)) throw new RangeError("locale must use language-REGION format.");
+      const isDestination = input.isDestination ?? true;
+      const limit = input.limit ?? 10;
+      if (typeof isDestination !== "boolean") throw new TypeError("isDestination must be boolean.");
+      if (!Number.isInteger(limit) || limit < 1 || limit > 20) throw new RangeError("limit must be between 1 and 20.");
+      const payload = await request(AUTOSUGGEST_URL, {
+        query: { market, locale, searchTerm, includedEntityTypes: ["PLACE_TYPE_CITY", "PLACE_TYPE_AIRPORT"] },
+        limit,
+        isDestination,
+      }, signal);
+      const suggestions = (Array.isArray(payload?.places) ? payload.places : [])
+        .filter((place) => place && ["PLACE_TYPE_CITY", "PLACE_TYPE_AIRPORT"].includes(place.type) &&
+          typeof place.entityId === "string" && /^\\d{1,32}$/.test(place.entityId) &&
+          typeof place.name === "string" && place.name.trim())
+        .slice(0, limit)
+        .map((place) => ({
+          entityId: place.entityId,
+          iataCode: typeof place.iataCode === "string" && /^[A-Za-z]{3}$/.test(place.iataCode) ? place.iataCode.toUpperCase() : null,
+          name: place.name.slice(0, 160),
+          cityName: typeof place.cityName === "string" ? place.cityName.slice(0, 120) : null,
+          countryName: typeof place.countryName === "string" ? place.countryName.slice(0, 120) : null,
+          hierarchy: typeof place.hierarchy === "string" ? place.hierarchy.slice(0, 240) : null,
+          type: place.type,
+        }));
+      return { status: "suggestions_ready", provider: "Skyscanner", retrievedAt: new Date(now()).toISOString(), suggestions };
+    },
+
     async createSearch(input, { signal } = {}) {
       const query = validateSearch(input);
-      const { origin, destination, outboundDate, inboundDate, ...apiQuery } = query;
+      const { origin, destination, originIata, destinationIata, originEntityId, destinationEntityId, outboundDate, inboundDate, ...apiQuery } = query;
       const payload = await request(CREATE_URL, { query: apiQuery }, signal);
       if (typeof payload?.sessionToken !== "string" || !payload.sessionToken.trim()) {
         throw new SkyscannerApiError("Skyscanner did not return a search session token.", 502);
@@ -220,6 +264,7 @@ export const skyscannerFlightsConfig = Object.freeze({
   providerId: "skyscanner",
   apiBase: API_BASE,
   createEndpoint: CREATE_URL,
+  autosuggestEndpoint: AUTOSUGGEST_URL,
   maxPollAttempts: MAX_POLL_ATTEMPTS,
   maxResponseBytes: MAX_RESPONSE_BYTES,
 });
