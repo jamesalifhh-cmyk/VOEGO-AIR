@@ -61,7 +61,9 @@ function assertNoSensitiveIdentifier(value, label) {
 }
 
 function providerEventId(value) {
-  return requiredString(value, "providerEventId", 180, /^[A-Za-z0-9._:-]+$/);
+  const eventId = requiredString(value, "providerEventId", 180, /^[A-Za-z0-9._:-]+$/);
+  assertNoSensitiveIdentifier(eventId, "providerEventId");
+  return eventId;
 }
 
 export function createPaymentIntent(input) {
@@ -76,6 +78,7 @@ export function createPaymentIntent(input) {
     128,
     /^[A-Za-z0-9._:-]{16,128}$/,
   );
+  assertNoSensitiveIdentifier(idempotencyKey, "idempotencyKey");
   const reservationId = requiredString(input.reservationId, "reservationId", 180);
   assertNoSensitiveIdentifier(reservationId, "reservationId");
   if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor < 1) {
@@ -220,6 +223,7 @@ export function applyPaymentEvent(intent, event, context = {}) {
   }
 
   const reasonCode = optionalString(event.reasonCode, "reasonCode", 80);
+  assertNoSensitiveIdentifier(reasonCode, "reasonCode");
   if (reasonCode && !/^[A-Za-z0-9._-]+$/.test(reasonCode)) {
     throw new RangeError("reasonCode has an invalid format.");
   }
