@@ -38,6 +38,7 @@ test("reservation request accepts bounded non-sensitive travel criteria", () => 
   assert.equal(request.executionEnabled, false);
   assert.equal(request.providerConfigured, false);
   assert.equal(request.partySize, 2);
+  assert.throws(() => request.processedProviderEventIds.push("evt-mutated"), TypeError);
 });
 
 test("reservation request rejects unknown personal or payment fields", () => {
@@ -105,6 +106,7 @@ test("payment intent accepts amounts only as integer minor units", () => {
   assert.equal(intent.amountMinor, 123450);
   assert.equal(intent.state, "draft");
   assert.equal(intent.executionEnabled, false);
+  assert.throws(() => intent.processedProviderEventIds.push("evt-mutated"), TypeError);
   assert.throws(() => createPaymentIntent({ ...paymentInput, amountMinor: 12.34 }), /positive safe integer/);
 });
 
@@ -136,9 +138,17 @@ test("payment provider events are verified, versioned and idempotent", () => {
     }),
     /signature verification/,
   );
+  assert.throws(
+    () => applyPaymentEvent(
+      intent,
+      { type: "SESSION_CREATED", expectedVersion: 0, providerEventId: "evt-missing-reference" },
+      { providerEventVerified: true },
+    ),
+    /provider reference is required/,
+  );
   intent = applyPaymentEvent(
     intent,
-    { type: "SESSION_CREATED", expectedVersion: 0, providerEventId: "evt-session-1" },
+    { type: "SESSION_CREATED", expectedVersion: 0, providerEventId: "evt-session-1", providerReference: "session-1" },
     { providerEventVerified: true },
   );
   intent = applyPaymentEvent(
