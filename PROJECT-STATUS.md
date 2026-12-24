@@ -121,7 +121,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 
 | PR | Fase | Implementação preparada | Estado real |
 |---|---:|---|---|
-| [#48 — contratos de comércio](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/48) | 8 e 9 | Máquinas de estado, allowlists, hardening de privacidade e proposta SQL para reservas, payment intents e ledger append-only com hashes/idempotência. | Draft aberto; head `e989cf2fadae9d1be0fe90ac80b5c13d41632e77`; base PR #39. SQL não aplicado; adapter transacional, fornecedor/PSP e testes continuam pendentes. |
+| [#48 — contratos de comércio](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/48) | 8 e 9 | Máquinas de estado, allowlists, hardening de privacidade e proposta SQL para reservas, payment intents e ledger append-only com hashes/idempotência. | Draft aberto; head `635ebf83595e5d93bb1ff7118acf3a3268d28946`; base PR #39. SQL não aplicado; adapter transacional, fornecedor/PSP e testes continuam pendentes. |
 | [#49 — contratos de suporte e operações](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/49) | 10 | Rascunhos de atendimento, marketing afiliado e planos operacionais com rollback; runbook de incidentes, conciliação, privacidade e escalonamento. | Draft aberto; head `84d65903d8abe928ae08f08806031ab911c4dd4b`; `mergeable=false` após avanço da base #48. Rebase reservado à integração; plataformas externas não conectadas. |
 
 Os arquivos de teste foram adicionados como especificações executáveis, mas permanecem sem execução conforme o escopo desta etapa. A existência de contratos não muda o estado de homologação de produção.
@@ -309,7 +309,7 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 ## Retomada de execução — auditoria e preparação de schema — 24/12/2026
 
 - Reconsulta ao GitHub confirmou o estado atual do repositório legado: PR #40 (head `61acc53c4cb10ca633f7789133aae8590c8125aa`), #41 (head `2d87e1f8f93da448cf7c9e2359c593fe6d0b05ba`) e #42 (branch do checklist) continuam abertas, draft e sem merge.
-- PR #48 continua aberta/draft/mergeable, head `e989cf2fadae9d1be0fe90ac80b5c13d41632e77`; PR #49 continua aberta/draft, head `84d65903d8abe928ae08f08806031ab911c4dd4b`, com `mergeable=false` por avanço da base. A atualização/rebase da branch pertence à integração e não foi executada.
+- PR #48 continua aberta/draft/mergeable, head `635ebf83595e5d93bb1ff7118acf3a3268d28946`; PR #49 continua aberta/draft, head `84d65903d8abe928ae08f08806031ab911c4dd4b`, com `mergeable=false` por avanço da base. A atualização/rebase da branch pertence à integração e não foi executada.
 - Consulta read-only atual confirmou cinco tabelas, 17 policies, 26 constraints de negócio/PK/UNIQUE (sem contar os NOT NULL internos), 13 índices, quatro triggers, a função `public.set_updated_at()`, grants por role e nove migrations remotas.
 - Novo artefato `supabase/SCHEMA-SNAPSHOT.sql`: DDL do schema público observado, com tabelas, constraints, índices normalizados, função, triggers, RLS, policies e grants. O artefato é um snapshot de catálogo, não migração histórica nem backup de dados; sua aplicação foi deliberadamente evitada.
 - `supabase/SCHEMA-REFERENCE.md` agora contém expressões RLS detalhadas, matriz de grants e limitações do snapshot.
@@ -409,7 +409,7 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 
 ### Proposta de persistência de reservas e pagamentos
 
-- PR #48 head atual: `e989cf2fadae9d1be0fe90ac80b5c13d41632e77`; continua draft/open.
+- PR #48 head atual: `635ebf83595e5d93bb1ff7118acf3a3268d28946`; continua draft/open.
 - Adicionado `supabase/COMMERCE-LEDGER-PROPOSAL.sql` com DDL aditivo proposto para `commerce_reservations`, `commerce_payment_intents` e `commerce_provider_events`.
 - Chaves idempotentes têm unicidade e hash SHA-256 do pedido; eventos têm unicidade por fornecedor/ID e hash do payload, sem armazenamento de payload bruto. Constraints protegem estado, versão, valores monetários e padrões comuns de e-mail, CPF/CNPJ e cartão.
 - RLS habilitado, sem policies públicas. Privilégios padrão revogados inclusive de `service_role`, seguido de concessão mínima: SELECT/INSERT/UPDATE para reservas/intents e SELECT/INSERT para ledger append-only.
@@ -476,7 +476,7 @@ A varredura estrutural após as correções conferiu as branches atuais, sem dis
 - PR #24 — `345718de822638a12c3a01d7614fc59435e8f343`, draft/open, base #23; rebase reservado à integração.
 - PR #31 — `b218ac743c559ffe121ab495cf9cdc6fca62bcf5`, draft/open, base ranking de voos; atualização de base reservada.
 - PR #32 — `dee25f4ca572f2b90bff8d9cf23f57a2c1d666a4`, draft/open, base #31; atualização de base reservada.
-- PR #48 — `e989cf2fadae9d1be0fe90ac80b5c13d41632e77`, draft/open, base #39; contratos e proposta SQL não aplicada.
+- PR #48 — `635ebf83595e5d93bb1ff7118acf3a3268d28946`, draft/open, base #39; contratos e proposta SQL não aplicada.
 - PR #49 — `84d65903d8abe928ae08f08806031ab911c4dd4b`, draft/open, base #48; atualização de base reservada.
 - PR #42 (este checklist) — head `b677eda40709116351a376fa76050d266c3a3f0c`, draft/open/mergeable.
 
@@ -511,7 +511,15 @@ Essas PRs continuam em draft e não foram integradas. Os resultados de CI anteri
 
 ## Hardening de credenciais nos contratos comerciais e operacionais — 24/12/2026
 
-- PR #48 head atual e989cf2fadae9d1be0fe90ac80b5c13d41632e77. Os contratos de reservas/pagamentos e a proposta SQL passaram a detectar padrões de Bearer, JWT, Google, Slack, Stripe, GitHub, AWS AKIA/ASIA e PEM, além de dados pessoais/pagamento.
+- PR #48 head atual 635ebf83595e5d93bb1ff7118acf3a3268d28946. Os contratos de reservas/pagamentos e a proposta SQL passaram a detectar padrões de Bearer, JWT, Google, Slack, Stripe, GitHub, AWS AKIA/ASIA e PEM, além de dados pessoais/pagamento.
 - O DDL proposto define helper imutável public.commerce_contains_common_sensitive_data(text), com search_path vazio e EXECUTE concedido somente a service_role; doze constraints o usam nos campos sensíveis. O teste estático verifica a função, ACL e referências.
 - PR #49 head atual 84d65903d8abe928ae08f08806031ab911c4dd4b. Os contratos de suporte, marketing e operações agora verificam os mesmos formatos conhecidos em campos textuais.
 - As novas especificações não foram executadas; o SQL continua proposta não aplicada e as PRs permanecem draft. Nenhuma chamada real ou integração ocorreu.
+
+
+### Invariantes finais da proposta SQL comercial
+
+- PR #48 head atual `635ebf83595e5d93bb1ff7118acf3a3268d28946`.
+- A especificação estática do DDL agora rejeita qualquer criação de policy nas três tabelas privadas, confirma RLS habilitado, grants mínimos e ausência de permissões DELETE/TRUNCATE para o ledger append-only.
+- A função SQL de detecção de dados sensíveis cobre credenciais conhecidas e tem EXECUTE restrito a `service_role`.
+- A proposta não foi aplicada nem restaurada em homologação; teste final e integração permanecem reservados.
