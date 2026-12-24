@@ -111,7 +111,7 @@ export async function runTask({
     const metaAdLibraryHandlers = createMetaAdLibraryHandlersFromEnvironment(environment, connectorOptions?.metaAdLibrary);
     const googleAdsHandlers = createGoogleAdsHandlersFromEnvironment(environment, connectorOptions?.googleAds);
     const skyscannerClient = routing.department === "travel" && typeof environment.SKYSCANNER_API_KEY === "string" && environment.SKYSCANNER_API_KEY.trim()
-      ? createSkyscannerFlightsClient({ apiKey: environment.SKYSCANNER_API_KEY, ...connectorOptions?.skyscanner })
+      ? createSkyscannerFlightsClient({ ...connectorOptions?.skyscanner, apiKey: environment.SKYSCANNER_API_KEY })
       : undefined;
     configuredSupabaseTables ??= environment.VOEGO_SUPABASE_TABLES_JSON
       ? JSON.parse(environment.VOEGO_SUPABASE_TABLES_JSON)
