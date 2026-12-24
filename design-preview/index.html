@@ -78,12 +78,13 @@ footer{background:#0b1520;color:#d4d9de;padding:52px 0 24px}.footer-grid{display
 </div><p class="notice" id="afiliados">A VOEGO AIR poderá participar de programas de afiliados. Quando links de parceiros forem ativados, compras ou reservas elegíveis poderão gerar comissão. Preços, disponibilidade, regras e condições são definidos pelos fornecedores e devem ser confirmados diretamente com eles.</p>
 <div class="legal"><span>© <span id="year"></span> VOEGO AIR. Todos os direitos reservados.</span><span>Planeje · Reserve · Viaje</span></div></div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <script>
 const menuBtn=document.getElementById("siteMenu"),navLinks=document.getElementById("siteNav");
 menuBtn.addEventListener("click",()=>{const open=navLinks.classList.toggle("open");menuBtn.setAttribute("aria-expanded",String(open));menuBtn.setAttribute("aria-label",open?"Fechar menu":"Abrir menu");menuBtn.textContent=open?"×":"☰";});
 navLinks.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{navLinks.classList.remove("open");menuBtn.setAttribute("aria-expanded","false");menuBtn.setAttribute("aria-label","Abrir menu");menuBtn.textContent="☰";}));
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&navLinks.classList.contains("open")){navLinks.classList.remove("open");menuBtn.setAttribute("aria-expanded","false");menuBtn.setAttribute("aria-label","Abrir menu");menuBtn.textContent="☰";menuBtn.focus();}});
-document.querySelectorAll(".dest[data-destination]").forEach(card=>card.addEventListener("click",()=>{document.getElementById("where").value=card.dataset.destination;document.getElementById("where").focus();}));
+document.querySelector(".dest-grid")?.addEventListener("click",event=>{const card=event.target.closest(".dest[data-destination]");if(!card)return;document.getElementById("where").value=card.dataset.destination;document.getElementById("where").focus();});
 document.querySelectorAll(".category[data-kind]").forEach(card=>card.addEventListener("click",()=>{document.getElementById("kind").value=card.dataset.kind;document.getElementById("where").focus();}));
 const toast=document.getElementById("toast");let toastTimer;function showToast(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3200);}
 const searchForm=document.getElementById("searchForm"),kindSelect=document.getElementById("kind"),originField=document.getElementById("originField"),dateStartField=document.getElementById("dateStartField"),dateEndField=document.getElementById("dateEndField"),dateStart=document.getElementById("dateStart"),dateEnd=document.getElementById("dateEnd"),origin=document.getElementById("origin"),dateStartLabel=document.getElementById("dateStartLabel"),dateEndLabel=document.getElementById("dateEndLabel");
@@ -91,6 +92,56 @@ function localDateString(){const now=new Date();const year=now.getFullYear();con
 function updateSearchFields(){const kind=kindSelect.value;const flights=kind==="flights",dated=flights||kind==="stays"||kind==="cars";originField.hidden=!flights;dateStartField.hidden=!dated;dateEndField.hidden=!(flights||kind==="stays"||kind==="cars");origin.required=flights;dateStart.required=dated;dateEnd.required=kind==="stays"||kind==="cars";dateStart.min=localDateString();dateEnd.min=dateStart.value||dateStart.min;dateStartLabel.textContent=flights?"Data de ida":kind==="stays"?"Check-in":"Retirada";dateEndLabel.textContent=flights?"Data de retorno":kind==="stays"?"Check-out":"Devolução";}
 kindSelect.addEventListener("change",updateSearchFields);dateStart.addEventListener("change",()=>{dateEnd.min=dateStart.value||"";if(dateEnd.value&&dateEnd.value<dateStart.value)dateEnd.value="";});updateSearchFields();
 searchForm.addEventListener("submit",event=>{event.preventDefault();const place=document.getElementById("where").value.trim(),kind=kindSelect.value,adults=document.getElementById("adults").value;if(!place){document.getElementById("where").focus();showToast("Informe um destino para iniciar a pesquisa.");return;}if(kind==="flights"&&!origin.value.trim()){origin.focus();showToast("Informe a cidade ou aeroporto de partida.");return;}if((kind==="flights"||kind==="stays"||kind==="cars")&&!dateStart.value){dateStart.focus();showToast("Informe a data de início da viagem.");return;}if((kind==="stays"||kind==="cars")&&!dateEnd.value){dateEnd.focus();showToast("Informe a data final.");return;}if((kind==="flights"||kind==="stays"||kind==="cars")&&dateEnd.value&&dateEnd.value<dateStart.value){dateEnd.focus();showToast("A data final deve ser posterior à data inicial.");return;}let query="",base="https://www.google.com/search";if(kind==="flights"){base="https://www.google.com/travel/flights";query="Flights from "+origin.value.trim()+" to "+place+" on "+dateStart.value+(dateEnd.value?" returning "+dateEnd.value:"")+" for "+adults+" adults";}else if(kind==="stays"){base="https://www.google.com/travel/hotels";query="Hotels in "+place+" check-in "+dateStart.value+" check-out "+dateEnd.value+" for "+adults+" adults";}else if(kind==="cars"){query="Car rental in "+place+" pickup "+dateStart.value+" return "+dateEnd.value+" for "+adults+" drivers";}else if(kind==="experiences"){query="Things to do, tours and experiences in "+place;}else if(kind==="packages"){query="Travel packages to "+place;}else if(kind==="insurance"){query="Travel insurance for a trip to "+place;}else{base="https://www.google.com/travel/search";query="Travel options and experiences in "+place;}const search=new URL(base);search.searchParams.set("q",query);const destination=search.toString();window.open(destination,"_blank","noopener,noreferrer");showToast("Pesquisa externa aberta. Preços e disponibilidade devem ser confirmados com o fornecedor.");});
+
+const SUPABASE_URL="https://iktcdnqwpkurwnmodfqc.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_yEMc7WC5Hb6bdzMFjWqJqg_DLbudlu9";
+async function loadPublishedDestinations(){
+  const grid=document.querySelector(".dest-grid");
+  const createClient=window.supabase?.createClient;
+  if(!grid||typeof createClient!=="function")return;
+  const client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  try{
+    const {data,error}=await client.from("destinations")
+      .select("title,slug,country,region,summary,cover_image,featured")
+      .eq("status","published")
+      .order("featured",{ascending:false})
+      .order("title",{ascending:true})
+      .limit(5);
+    if(error||!Array.isArray(data)||data.length===0)return;
+    const cards=data.filter(item=>item&&typeof item.title==="string"&&typeof item.slug==="string"&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug))
+      .map(item=>{
+        const card=document.createElement("a");
+        card.className="dest";
+        card.href="#searchForm";
+        card.dataset.destination=[item.title,item.country].filter(value=>typeof value==="string"&&value.trim()).join(", ");
+        const image=document.createElement("img");
+        image.loading="lazy";
+        image.decoding="async";
+        image.width=1100;
+        image.height=740;
+        image.alt="Destino: "+item.title;
+        try{
+          const imageUrl=new URL(item.cover_image);
+          if(imageUrl.protocol!=="https:")return null;
+          image.src=imageUrl.href;
+        }catch{return null;}
+        const info=document.createElement("div");
+        info.className="dest-info";
+        const region=document.createElement("span");
+        region.textContent=[item.region,item.country].filter(value=>typeof value==="string"&&value.trim()).join(" · ");
+        const title=document.createElement("h3");
+        title.textContent=item.title;
+        info.append(region,title);
+        card.append(image,info);
+        return card;
+      }).filter(Boolean);
+    if(cards.length)grid.replaceChildren(...cards);
+  }catch(error){
+    console.warn("VOEGO AIR destination catalog unavailable; using preview fallback.",error);
+  }
+}
+void loadPublishedDestinations();
+
 document.getElementById("year").textContent=new Date().getFullYear();
 </script>
 </body></html>
