@@ -1,0 +1,226 @@
+import { normalizeTravelInventorySnapshot } from "./travel-inventory-contract.mjs";
+
+const API_BASE = "https://partners.api.skyscanner.net/apiservices/v3/flights/live/search";
+const CREATE_URL = API_BASE + "/create";
+const MAX_POLL_ATTEMPTS = 8;
+const MAX_RESPONSE_BYTES = 2_000_000;
+const CABIN_CLASSES = new Set([
+  "CABIN_CLASS_ECONOMY",
+  "CABIN_CLASS_PREMIUM_ECONOMY",
+  "CABIN_CLASS_BUSINESS",
+  "CABIN_CLASS_FIRST",
+]);
+
+export class SkyscannerApiError extends Error {
+  constructor(message, status, requestId) {
+    super(message);
+    this.name = "SkyscannerApiError";
+    this.status = status;
+    this.requestId = requestId;
+  }
+}
+
+function safeText(value, name, max = 100) {
+  if (typeof value !== "string" || !value.trim() || value.trim().length > max || /[\u0000-\u001f\u007f]/.test(value)) {
+    throw new TypeError(name + " must be a non-empty safe string.");
+  }
+  return value.trim();
+}
+
+function calendarDate(value, name) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new TypeError(name + " must use YYYY-MM-DD.");
+  const date = new Date(value + "T00:00:00.000Z");
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) throw new RangeError(name + " must be a real calendar date.");
+  return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
+}
+
+function validateSearch(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Search input must be an object.");
+  const allowed = ["originIata", "destinationIata", "outboundDate", "inboundDate", "adults", "childrenAges", "cabinClass", "market", "locale", "currency", "nearbyAirports"];
+  if (Object.keys(input).some((key) => !allowed.includes(key))) throw new TypeError("Search input contains unsupported fields.");
+  const origin = safeText(input.originIata, "originIata", 3).toUpperCase();
+  const destination = safeText(input.destinationIata, "destinationIata", 3).toUpperCase();
+  if (!/^[A-Z]{3}$/.test(origin) || !/^[A-Z]{3}$/.test(destination) || origin === destination) throw new RangeError("Origin and destination must be different three-letter IATA codes.");
+  const outbound = calendarDate(input.outboundDate, "outboundDate");
+  const inbound = input.inboundDate === undefined ? null : calendarDate(input.inboundDate, "inboundDate");
+  if (inbound && Date.UTC(inbound.year, inbound.month - 1, inbound.day) < Date.UTC(outbound.year, outbound.month - 1, outbound.day)) {
+    throw new RangeError("inboundDate cannot be before outboundDate.");
+  }
+  const adults = input.adults ?? 1;
+  if (!Number.isInteger(adults) || adults < 1 || adults > 9) throw new RangeError("adults must be between 1 and 9.");
+  const childrenAges = input.childrenAges ?? [];
+  if (!Array.isArray(childrenAges) || childrenAges.length > 8 || childrenAges.some((age) => !Number.isInteger(age) || age < 0 || age > 17)) {
+    throw new RangeError("childrenAges must contain up to eight integer ages from 0 to 17.");
+  }
+  const cabinClass = input.cabinClass ?? "CABIN_CLASS_ECONOMY";
+  if (!CABIN_CLASSES.has(cabinClass)) throw new RangeError("Unsupported cabinClass.");
+  const market = safeText(input.market ?? "BR", "market", 2).toUpperCase();
+  if (!/^[A-Z]{2}$/.test(market)) throw new RangeError("market must be a two-letter market code.");
+  const locale = safeText(input.locale ?? "pt-BR", "locale", 5);
+  if (!/^[a-z]{2}-[A-Z]{2}$/.test(locale)) throw new RangeError("locale must use language-REGION format.");
+  const currency = safeText(input.currency ?? "BRL", "currency", 3).toUpperCase();
+  if (!/^[A-Z]{3}$/.test(currency)) throw new RangeError("currency must be a three-letter ISO code.");
+  if (input.nearbyAirports !== undefined && typeof input.nearbyAirports !== "boolean") throw new TypeError("nearbyAirports must be boolean.");
+
+  const queryLegs = [{
+    originPlaceId: { iata: origin },
+    destinationPlaceId: { iata: destination },
+    date: outbound,
+  }];
+  if (inbound) queryLegs.push({
+    originPlaceId: { iata: destination },
+    destinationPlaceId: { iata: origin },
+    date: inbound,
+  });
+  return {
+    market, locale, currency, queryLegs, adults, childrenAges: [...childrenAges],
+    cabinClass, nearbyAirports: input.nearbyAirports ?? false,
+    origin, destination, outboundDate: input.outboundDate, inboundDate: input.inboundDate ?? null,
+  };
+}
+
+function amountToNumber(value) {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount >= 0 ? amount : null;
+}
+
+function dateTime(value) {
+  if (!value || typeof value !== "object") return null;
+  const { year, month, day, hour = 0, minute = 0, second = 0 } = value;
+  if (![year, month, day, hour, minute, second].every(Number.isInteger)) return null;
+  const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+}
+
+function titleFor(itinerary, content, query) {
+  const legs = (itinerary.legIds || []).map((id) => content.legs?.[id]).filter(Boolean);
+  const first = legs[0];
+  const last = legs[legs.length - 1];
+  const places = content.places || {};
+  const carriers = content.carriers || {};
+  const origin = places[first?.originPlaceId]?.iata || query.origin;
+  const destination = places[last?.destinationPlaceId]?.iata || query.destination;
+  const carrierIds = [...new Set(legs.flatMap((leg) => leg.marketingCarrierIds || []))];
+  const names = carrierIds.map((id) => carriers[id]?.name).filter(Boolean);
+  const route = origin + " → " + destination;
+  return route + (names.length ? " · " + names.slice(0, 2).join(" / ") : "") +
+    (query.inboundDate ? " · ida e volta" : " · só ida");
+}
+
+function normalizeResults(payload, query, sessionToken, now) {
+  const content = payload?.content?.results;
+  const itineraries = content?.itineraries;
+  const items = [];
+  if (itineraries && typeof itineraries === "object" && !Array.isArray(itineraries)) {
+    for (const [id, itinerary] of Object.entries(itineraries)) {
+      if (!id || !itinerary || !Array.isArray(itinerary.pricingOptions)) continue;
+      const options = itinerary.pricingOptions
+        .map((option) => {
+          const price = amountToNumber(option?.price?.amount);
+          const links = Array.isArray(option?.items) ? option.items : [];
+          const link = links.find((entry) => typeof entry?.deepLink === "string" && /^https:\/\//i.test(entry.deepLink));
+          return { price, deepLink: link?.deepLink || null };
+        })
+        .filter((option) => option.deepLink)
+        .sort((a, b) => (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY));
+      const best = options[0];
+      if (!best) continue;
+      items.push({
+        id: "skyscanner-" + id,
+        title: titleFor(itinerary, content, query),
+        price: { amount: best.price, currency: query.currency },
+        availability: best.price === null ? "unknown" : "available",
+        deepLink: best.deepLink,
+      });
+      if (items.length >= 30) break;
+    }
+  }
+  const status = payload?.status === "RESULT_STATUS_COMPLETE" ? "complete"
+    : payload?.status === "RESULT_STATUS_FAILED" ? "failed" : "running";
+  const snapshot = normalizeTravelInventorySnapshot({
+    searchType: "flights",
+    currency: query.currency,
+    source: {
+      kind: "supplier_api",
+      providerId: "skyscanner",
+      providerName: "Skyscanner",
+      retrievedAt: new Date(now()).toISOString(),
+      sourceUrl: "https://developers.skyscanner.net/api/flights-live-pricing",
+      requestId: sessionToken,
+    },
+    items,
+  }, { now: now() });
+  return { status, snapshot, sessionToken };
+}
+
+function responseHeader(response, name) {
+  return response.headers?.get?.(name) || undefined;
+}
+
+export function createSkyscannerFlightsClient({
+  apiKey = process.env.SKYSCANNER_API_KEY,
+  fetchImpl = globalThis.fetch,
+  now = Date.now,
+} = {}) {
+  if (typeof apiKey !== "string" || !apiKey.trim()) throw new TypeError("SKYSCANNER_API_KEY is required.");
+  if (typeof fetchImpl !== "function") throw new TypeError("A fetch implementation is required.");
+
+  async function request(url, body, signal) {
+    const response = await fetchImpl(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": apiKey },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      signal,
+    });
+    const text = await response.text();
+    if (text.length > MAX_RESPONSE_BYTES) throw new SkyscannerApiError("Skyscanner returned an oversized response.", response.status);
+    let payload = null;
+    try { payload = text ? JSON.parse(text) : null; } catch {
+      throw new SkyscannerApiError("Skyscanner returned an invalid JSON response.", response.status);
+    }
+    if (!response.ok) {
+      throw new SkyscannerApiError("Skyscanner API request failed with HTTP " + response.status + ".", response.status, responseHeader(response, "x-request-id"));
+    }
+    return payload;
+  }
+
+  return Object.freeze({
+    async createSearch(input, { signal } = {}) {
+      const query = validateSearch(input);
+      const { origin, destination, outboundDate, inboundDate, ...apiQuery } = query;
+      const payload = await request(CREATE_URL, { query: apiQuery }, signal);
+      if (typeof payload?.sessionToken !== "string" || !payload.sessionToken.trim()) {
+        throw new SkyscannerApiError("Skyscanner did not return a search session token.", 502);
+      }
+      return normalizeResults(payload, query, payload.sessionToken, now);
+    },
+
+    async pollSearch(sessionToken, input, { signal } = {}) {
+      const token = safeText(sessionToken, "sessionToken", 4096);
+      if (!/^[A-Za-z0-9_-]+(?:-[A-Za-z0-9_-]+)*$/.test(token)) throw new TypeError("sessionToken contains unsupported characters.");
+      const query = validateSearch(input);
+      const payload = await request(API_BASE + "/poll/" + encodeURIComponent(token), undefined, signal);
+      return normalizeResults(payload, query, token, now);
+    },
+
+    async searchUntilComplete(input, { signal, maxPolls = MAX_POLL_ATTEMPTS, pollIntervalMs = 500, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
+      if (!Number.isInteger(maxPolls) || maxPolls < 0 || maxPolls > MAX_POLL_ATTEMPTS) throw new RangeError("maxPolls must be between 0 and 8.");
+      if (!Number.isInteger(pollIntervalMs) || pollIntervalMs < 0 || pollIntervalMs > 5000) throw new RangeError("pollIntervalMs must be between 0 and 5000.");
+      let result = await this.createSearch(input, { signal });
+      for (let attempt = 0; result.status === "running" && attempt < maxPolls; attempt += 1) {
+        if (pollIntervalMs) await sleep(pollIntervalMs);
+        result = await this.pollSearch(result.sessionToken, input, { signal });
+      }
+      return { ...result, pollingComplete: result.status === "complete", pollLimitReached: result.status === "running" };
+    },
+  });
+}
+
+export const skyscannerFlightsConfig = Object.freeze({
+  providerId: "skyscanner",
+  apiBase: API_BASE,
+  createEndpoint: CREATE_URL,
+  maxPollAttempts: MAX_POLL_ATTEMPTS,
+  maxResponseBytes: MAX_RESPONSE_BYTES,
+});
