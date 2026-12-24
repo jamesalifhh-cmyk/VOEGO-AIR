@@ -112,3 +112,30 @@ test("escapes untrusted proposal summary before adding it to a pull request", as
   assert.equal(body.includes("[click]"), false);
   assert.equal(body.includes("|"), false);
 });
+
+
+
+test("does not open a draft PR when cancellation arrives during the final file write", async () => {
+  const calls = [];
+  const controller = new AbortController();
+  const client = createClient(calls);
+  client.writeAgentFile = async (input) => {
+    calls.push({ action: "write", input });
+    controller.abort();
+    return { path: input.path, commitSha: "final-partial-commit" };
+  };
+  const result = await executeEngineeringProposal({
+    proposal: {
+      ...proposal,
+      changes: [{ path: "agent-runtime/src/final-write.mjs", content: "export const finalWrite = true;\n" }],
+    },
+    githubWriteClient: client,
+    humanApproved: true,
+    runId: "cancel-final",
+    signal: controller.signal,
+  });
+  assert.equal(result.status, "cancelled");
+  assert.equal(result.writesPerformed, true);
+  assert.equal(result.pullRequestCreated, false);
+  assert.deepEqual(calls.map((call) => call.action), ["branch", "write"]);
+});

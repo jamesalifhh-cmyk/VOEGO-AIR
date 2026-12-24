@@ -1,0 +1,79 @@
+name: VOEGO AIR Agent — engineering task
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Tarefa de engenharia para o Agent"
+        required: true
+        type: string
+      approve_paid_call:
+        description: "AUTORIZO a chamada paga ao modelo de IA nesta execução"
+        required: true
+        default: false
+        type: boolean
+      approve_repository_writes:
+        description: "AUTORIZO criar uma branch, gravar arquivos permitidos e abrir uma PR draft"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voego-agent-engineering-task-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  execute:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      inputs.approve_paid_call == true &&
+      inputs.approve_repository_writes == true
+    name: Execute approved Engineering task
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: agent-runtime
+    steps:
+      - name: Checkout trusted main without persisted credentials
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a # v5.0.0
+        with:
+          persist-credentials: false
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+
+      - name: Run tests and syntax checks before enabling secrets
+        run: |
+          npm test
+          npm run check
+
+      - name: Execute approved Engineering task and open a draft PR
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          VOEGO_AGENT_ALLOW_PAID_CALLS: "true"
+          VOEGO_AGENT_ALLOW_REPOSITORY_WRITES: "true"
+        run: |
+          set -euo pipefail
+          if [[ -z "${ANTHROPIC_API_KEY}" ]]; then
+            echo "::error::A chave ANTHROPIC_API_KEY não está configurada."
+            exit 1
+          fi
+          AGENT_TASK="$(node -e 'const fs = require("node:fs"); const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")); process.stdout.write(String(event.inputs?.task ?? ""));')"
+          if [[ -z "${AGENT_TASK}" || "${#AGENT_TASK}" -gt 5000 ]]; then
+            echo "::error::A tarefa está vazia ou excede 5000 caracteres."
+            exit 1
+          fi
+          node src/runner.mjs --task "${AGENT_TASK}" --engineering-task --allow-paid-call --allow-repository-writes

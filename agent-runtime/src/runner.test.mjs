@@ -949,3 +949,150 @@ test("main omits cost estimates when pricing configuration is malformed or misma
     assert.equal(result.status, "completed");
   }
 });
+
+
+test("executes a validated Engineering proposal only when both repository-write approvals are present", async () => {
+  const calls = [];
+  const proposal = {
+    title: "Add engineering automation",
+    summary: "Add an isolated helper and its regression test.",
+    changes: [
+      { path: "agent-runtime/src/automation.mjs", content: "export const automation = true;\n" },
+      { path: "agent-runtime/src/automation.test.mjs", content: "import test from 'node:test';\ntest('automation', () => {});\n" },
+    ],
+  };
+  const githubWriteClient = {
+    createTaskBranch: async (input) => { calls.push(["branch", input]); return { branch: input.branch, baseSha: "main-sha" }; },
+    writeAgentFile: async (input) => { calls.push(["write", input]); return { path: input.path, commitSha: `commit-${calls.length}` }; },
+    openDraftPullRequest: async (input) => { calls.push(["pull", input]); return { number: 77, url: "https://github.com/owner/repo/pull/77", draft: true, base: "main", head: input.branch }; },
+  };
+  let modelCalls = 0;
+  const result = await runTask({
+    task: "Implementar uma melhoria no runtime do Agent",
+    requestedDepartment: "engineering",
+    allowPaidCall: true,
+    allowRepositoryWrites: true,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_REPOSITORY_WRITES: "true",
+      GITHUB_TOKEN: "test-token",
+      GITHUB_REPOSITORY: "owner/repo",
+    },
+    githubReadClient: {},
+    githubWriteClient,
+    client: {
+      createMessage: async () => {
+        modelCalls += 1;
+        if (modelCalls === 1) return {
+          content: [{ type: "tool_use", id: "proposal-1", name: "github_review_change_proposal", input: proposal }],
+          text: "",
+          model: "test-model",
+          usage: { input_tokens: 10, output_tokens: 5 },
+        };
+        return { content: [{ type: "text", text: "Proposta preparada para revisão." }], text: "Proposta preparada para revisão.", model: "test-model", usage: { input_tokens: 8, output_tokens: 4 } };
+      },
+    },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.engineeringExecution.status, "review_required");
+  assert.equal(result.engineeringExecution.pullRequest.number, 77);
+  assert.deepEqual(calls.map((call) => call[0]), ["branch", "write", "write", "pull"]);
+  assert.equal(calls[0][1].baseBranch, "main");
+});
+
+test("does not write a reviewed proposal unless repository-write approval is explicitly enabled", async () => {
+  const calls = [];
+  const proposal = {
+    title: "Review only proposal",
+    summary: "This proposal must remain read-only.",
+    changes: [{ path: "agent-runtime/src/review-only.mjs", content: "export const reviewed = true;" }],
+  };
+  const result = await runTask({
+    task: "Implementar uma melhoria no runtime do Agent",
+    requestedDepartment: "engineering",
+    allowPaidCall: true,
+    allowRepositoryWrites: false,
+    environment: {
+      VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+      VOEGO_AGENT_ALLOW_REPOSITORY_WRITES: "false",
+      GITHUB_TOKEN: "test-token",
+      GITHUB_REPOSITORY: "owner/repo",
+    },
+    githubReadClient: {},
+    githubWriteClient: {
+      createTaskBranch: async () => { calls.push("branch"); },
+      writeAgentFile: async () => { calls.push("write"); },
+      openDraftPullRequest: async () => { calls.push("pull"); },
+    },
+    client: {
+      createMessage: async ({ tools }) => {
+        if (calls.length === 0) {
+          assert.ok(tools.some((tool) => tool.name === "github_review_change_proposal"));
+          calls.push("proposal");
+          return { content: [{ type: "tool_use", id: "proposal-2", name: "github_review_change_proposal", input: proposal }], text: "", model: "test-model" };
+        }
+        return { content: [{ type: "text", text: "Revisão concluída." }], text: "Revisão concluída.", model: "test-model" };
+      },
+    },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal("engineeringExecution" in result, false);
+  assert.deepEqual(calls, ["proposal"]);
+});
+
+
+
+test("fails closed without repository writes when Engineering submits multiple proposals", async () => {
+  const writes = [];
+  const proposal = (name) => ({
+    title: name,
+    summary: "A bounded engineering proposal for a single task.",
+    changes: [{ path: "agent-runtime/src/single-proposal.mjs", content: "export const safe = true;\n" }],
+  });
+  let modelCalls = 0;
+  let outcome;
+  try {
+    outcome = await runTask({
+      task: "Implementar uma melhoria no runtime do Agent",
+      requestedDepartment: "engineering",
+      allowPaidCall: true,
+      allowRepositoryWrites: true,
+      environment: {
+        VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
+        VOEGO_AGENT_ALLOW_REPOSITORY_WRITES: "true",
+        GITHUB_TOKEN: "test-token",
+        GITHUB_REPOSITORY: "owner/repo",
+      },
+      githubReadClient: {},
+      githubWriteClient: {
+        createTaskBranch: async () => { writes.push("branch"); return { branch: "agent/task-test", baseSha: "main-sha" }; },
+        writeAgentFile: async () => { writes.push("write"); return { path: "agent-runtime/src/single-proposal.mjs", commitSha: "commit" }; },
+        openDraftPullRequest: async () => { writes.push("pull"); return { number: 78, url: "https://github.com/owner/repo/pull/78", draft: true, base: "main", head: "agent/task-test" }; },
+      },
+      client: {
+        createMessage: async () => {
+          modelCalls += 1;
+          if (modelCalls === 1 || modelCalls === 2) {
+            return {
+              content: [{ type: "tool_use", id: `proposal-${modelCalls}`, name: "github_review_change_proposal", input: proposal(`Proposal ${modelCalls}`) }],
+              text: "",
+              model: "test-model",
+              usage: { input_tokens: 10, output_tokens: 5 },
+            };
+          }
+          return {
+            content: [{ type: "text", text: "Final response after proposal review." }],
+            text: "Final response after proposal review.",
+            model: "test-model",
+            usage: { input_tokens: 8, output_tokens: 4 },
+          };
+        },
+      },
+    });
+  } catch (error) {
+    outcome = { status: "error", message: error.message };
+  }
+  assert.ok(["proposal_rejected", "error"].includes(outcome.status));
+  assert.deepEqual(writes, []);
+  assert.match(outcome.message, /more than one|Only one|Mais de uma/i);
+});

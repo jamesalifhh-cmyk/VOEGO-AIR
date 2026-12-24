@@ -141,3 +141,28 @@ test("denies proposal review when the department allowlist does not include it",
   const registry = createToolRegistry({ githubReadClient: createMockClient(), allowedTools: ["github_get_repository"] });
   await assert.rejects(registry.execute("github_review_change_proposal", {}), /Unknown tool/);
 });
+
+
+test("captures validated proposal content only through an explicit callback", async () => {
+  let captured;
+  const registry = createToolRegistry({
+    githubReadClient: createMockClient(),
+    allowedTools: ["github_review_change_proposal"],
+    onChangeProposal: (proposal, review) => {
+      captured = { proposal, review };
+    },
+  });
+  const input = {
+    title: "Capture safe proposal",
+    summary: "A valid proposal for the engineering executor.",
+    changes: [
+      { path: "agent-runtime/src/capture.mjs", content: "export const capture = true;" },
+      { path: "agent-runtime/src/capture.test.mjs", content: "test placeholder" },
+    ],
+  };
+  const result = await registry.execute("github_review_change_proposal", input);
+  assert.equal(captured.proposal.title, input.title);
+  assert.equal(captured.proposal.changes[0].content, input.changes[0].content);
+  assert.equal(captured.review.status, "review_required");
+  assert.equal(result.data.writesPerformed, false);
+});
