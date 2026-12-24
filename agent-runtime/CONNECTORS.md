@@ -177,3 +177,8 @@ The runner writes one JSONL file per execution ID, containing only safe lifecycl
 ### VOEGO AIR creative brief batch
 
 The deterministic Marketing module can generate 30–40 reviewable creative briefs across seven angles (value clarity, planning friction, discovery, decision support, process transparency, seasonal planning and objection handling) and six Meta/Google formats. The default batch is 36. Each item includes a test hypothesis and explicit proof requirement. This is a brief generator, not an image/video generator or campaign publisher. All assets and claims require human review.
+
+
+### Cross-platform campaign aggregation
+
+\`aggregateCampaignSnapshotsByScope\` groups normalized campaign records only when provider, account, date range, timezone, currency, attribution window and API version match. Meta and Google results remain separate groups even when they share the same currency. This prevents accidental cross-provider, cross-account or cross-currency summation. Missing metrics and incomplete pagination propagate to the group summary; duplicate campaign IDs within a group are rejected.
