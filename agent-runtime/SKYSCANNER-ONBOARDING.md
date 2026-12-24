@@ -32,3 +32,10 @@ O recurso `skyscanner_connector_status` é uma verificação local: informa se a
 - [Skyscanner Flights Live Prices — Usage Guidelines](https://developers.skyscanner.net/docs/getting-started/usage-guidelines)
 - [Skyscanner Flights Live Prices — Refresh Prices](https://developers.skyscanner.net/docs/flights-live-prices/refresh-prices)
 - [Skyscanner Flights API — FAQ sobre horários locais e precisão de preços](https://developers.skyscanner.net/docs/faqs)
+
+
+## Timeouts e cadeia de suprimentos
+
+Cada requisição HTTP do adaptador tem timeout configurável (padrão de 30 segundos, limitado entre 1 e 120 segundos) e combina o timeout com o sinal de cancelamento do chamador. O workflow live limita o job a dez minutos e só injeta o segredo no passo aprovado. As Actions externas ficam fixadas em SHA imutável e o checkout desativa persistência de credenciais. A validação estática do Agent verifica essas condições e a ausência de exposição da chave em escopo de job.
+
+Os novos casos de timeout foram adicionados às especificações de teste; a suíte não foi executada nesta atualização. Nenhuma chamada real à Skyscanner foi feita.
