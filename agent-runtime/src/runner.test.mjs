@@ -1415,6 +1415,7 @@ test("exposes Skyscanner flight search only after external approval and a server
   assert.equal(fetchCalls, 1);
   assert.ok(request.tools.some((tool) => tool.name === "skyscanner_flights_search"));
   assert.ok(request.tools.some((tool) => tool.name === "skyscanner_autosuggest_places"));
+  assert.ok(request.tools.some((tool) => tool.name === "skyscanner_refresh_flight_price"));
   assert.equal(JSON.stringify(request).includes("server-only-test-key"), false);
   assert.equal(result.status, "completed");
   assert.equal(result.toolCalls, 1);
