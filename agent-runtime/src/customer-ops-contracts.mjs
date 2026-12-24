@@ -67,7 +67,7 @@ function containsCommonSensitiveData(value) {
 function assertNoCommonSensitiveData(value, label) {
   if (typeof value !== "string") return;
   if (containsCommonSensitiveData(value)) {
-    throw new RangeError(label + " must not contain common e-mail, CPF/CNPJ or payment-card patterns.");
+    throw new RangeError(label + " must not contain personal, payment or credential data.");
   }
 }
 
