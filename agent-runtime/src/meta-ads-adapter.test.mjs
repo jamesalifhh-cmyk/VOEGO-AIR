@@ -66,6 +66,30 @@ test("rejects invalid account IDs, API versions, token and allowlists", () => {
   assert.throws(() => createMetaAdsHandlers({ ...config, accessToken: "short" }), /access token/);
 });
 
+test("rejects negative and malformed Meta Ads metrics instead of silently treating them as missing", async () => {
+  let calls = 0;
+  const handlers = createMetaAdsHandlers({
+    ...config,
+    fetchImpl: async () => {
+      calls += 1;
+      return calls === 1
+        ? response({ currency: "BRL", timezone_name: "UTC" })
+        : response({ data: [{
+          campaign_id: "123",
+          campaign_name: "VOEGO",
+          spend: "-10",
+          impressions: "1000",
+          clicks: "20",
+          date_start: "2026-12-01",
+          date_stop: "2026-12-07",
+        }], paging: {} });
+    },
+  });
+  await assert.rejects(handlers.meta_ads_campaign_insights({
+    accountId: "act_123456789", dateStart: "2026-12-01", dateEnd: "2026-12-07",
+  }), /invalid numeric metric/);
+});
+
 test("rejects invalid account metadata and provider errors without exposing details", async () => {
   const handlers = createMetaAdsHandlers({ ...config, fetchImpl: async () => response({ error: { message: "private details" } }) });
   await assert.rejects(() => handlers.meta_ads_campaign_insights({
