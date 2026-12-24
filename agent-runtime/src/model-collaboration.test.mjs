@@ -158,3 +158,21 @@ test("redacts JWT, Google, Slack, payment and PEM credentials before forwarding 
     assert.equal(reviewerPayload.includes(secret), false);
   }
 });
+
+
+test("redacts long generic secret assignments before forwarding review context", async () => {
+  let reviewerPayload = "";
+  const secretValue = ["db", "secret", "value1234567890"].join("_");
+  const assignment = "service_role_key=" + secretValue;
+  const client = createCollaborativeModelClient({
+    enabled: true,
+    primaryClient: { createMessage: async () => ({ ...primaryResponse, text: "Config " + assignment }) },
+    reviewerClient: { createMessage: async (request) => {
+      reviewerPayload = request.messages[0].content;
+      return { text: "Revisão concluída." };
+    } },
+  });
+  await client.createMessage({ messages: [{ role: "user", content: "Config " + assignment }] });
+  assert.match(reviewerPayload, /\[REDACTED_SECRET_ASSIGNMENT\]/);
+  assert.equal(reviewerPayload.includes(secretValue), false);
+});
