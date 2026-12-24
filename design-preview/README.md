@@ -6,13 +6,17 @@ This isolated directory contains the redesigned landing page supplied for review
 - Responsive travel discovery landing page.
 - Mobile navigation with Escape-key support and accessible state.
 - Destination and category cards populate the accessible search form.
-- Destination, category and optional-month search routed to Google Travel.
+- Category-aware search for flights, hotels, experiences, car rental, packages and travel insurance.
+- Flight origin, passenger count, departure/return dates and lodging/car date ranges with client-side validation.
+- Search URLs are encoded with the URL API and opened safely in a separate tab.
+- Clear notice that external search does not verify prices or availability.
 - Contact action through the VOEGO AIR contact mailbox.
 - Links to the repository's existing privacy and terms pages.
 - Skip link, semantic landmarks, image alternatives and responsive layout.
 
 ## Not connected
-- No live inventory, booking, price quotes, reservation or affiliate tracking.
+- External search handoff only: no live supplier inventory, verified price quotes, booking, reservation or affiliate tracking.
+- Flight and hotel searches use Google Travel; other categories use Google Search. The traveler confirms all terms with the supplier.
 - Partner links remain inactive until official accounts and URLs are configured.
 - No newsletter database or new personal-data collection is enabled.
 - Images and fonts load from external providers.
