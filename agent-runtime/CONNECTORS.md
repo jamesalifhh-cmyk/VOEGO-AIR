@@ -9,6 +9,9 @@ This module defines explicit, server-side adapters. It does not inherit ChatGPT 
 | OpenStreetMap | Geocoding and route calculation | Engineering, Operations, Travel, Research |
 | OpenSEO | Configured site overview and keyword research | Engineering, Marketing, Operations, Research (overview); Marketing, Operations, Research (keywords) |
 | Supabase | List operator-allowlisted tables and read operator-allowlisted columns | Engineering, Operations |
+| Meta Ads Insights | Read campaign-level reporting and account currency/timezone | Marketing, Finance |
+| Meta Ad Library | Search bounded public archive metadata | Marketing, Research |
+| Google Ads | Read campaign reporting through OAuth and fixed GAQL queries | Marketing, Finance |
 
 ## OpenStreetMap adapter
 
