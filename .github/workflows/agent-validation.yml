@@ -97,6 +97,10 @@ jobs:
             paths = Dir.glob("../.github/workflows/*.{yml,yaml}")
             abort "No workflow files found" if paths.empty?
             paths.each do |path|
+              raw_workflow = File.read(path)
+              checkout_count = raw_workflow.scan(/^\\s*uses:\\s*actions\\/checkout@/).length
+              persist_count = raw_workflow.scan(/^\\s+persist-credentials:\\s*false\\s*$/).length
+              abort "#{path} must contain exactly one persist-credentials: false for each checkout" unless checkout_count == persist_count
               workflow = YAML.load_file(path) || {}
               workflow.fetch("jobs", {}).each do |job_name, job|
                 (job["steps"] || []).each do |step|
