@@ -296,8 +296,8 @@ export function evaluateCampaignOptimization(snapshot, policy = {}) {
 
 
 export function buildMarketingPerformanceReportFromReports(reports) {
-  if (!Array.isArray(reports) || reports.length < 1 || reports.length > 8) {
-    throw new RangeError("Provide between 1 and 8 complete campaign report scopes.");
+  if (!Array.isArray(reports) || reports.length < 1 || reports.length > 4) {
+    throw new RangeError("Provide between 1 and 4 complete campaign report scopes.");
   }
   const snapshots = [];
   for (const report of reports) {
