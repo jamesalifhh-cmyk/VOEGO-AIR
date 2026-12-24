@@ -217,3 +217,6 @@ The report builder \`buildMarketingPerformanceReport\` creates one performance s
 
 
 Marketing and Finance can use the local \`marketing_build_performance_report\` tool to consolidate collected Meta Ads, Google Ads and manual-import campaign rows. It keeps incompatible source/account/currency/attribution scopes separate, preserves missing metrics and marks incomplete pagination as partial. It does not require external connector approval and never changes campaigns.
+
+
+Marketing and Finance also have a local campaign-optimization review tool. It evaluates complete campaign snapshots against explicit conversion, period, CPA and ROAS thresholds and returns a review recommendation only. Scale candidates, holds and pause reviews never execute changes; campaign and budget mutation authorization remains false.
