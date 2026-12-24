@@ -14,8 +14,10 @@ on:
       - agent/specialist-registry
       - agent/operational-readiness
       - feat/skyscanner-flights-adapter
+      - feat/skyscanner-refresh-prices
       - feat/skyscanner-autosuggest
       - feat/skyscanner-refresh-prices
+      - feat/skyscanner-flight-details
   pull_request:
     branches:
       - main
