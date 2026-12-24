@@ -1126,5 +1126,5 @@ test("CLI inspects a downloaded execution journal without starting an Agent task
   assert.equal(requestedPath, ".agent-history/cli-history.1.jsonl");
   assert.equal(result.status, "history_inspected");
   assert.equal(result.recovery.interruptedExecutions, 1);
-  assert.match(output, /interrupted/);
+  assert.match(output, /Interrupted executions: 1/);
 });
