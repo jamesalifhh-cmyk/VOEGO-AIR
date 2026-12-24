@@ -172,3 +172,8 @@ The read-only connector is not a campaign manager. Creating, pausing, editing, e
 ### Execution journal and recovery inspection
 
 The runner writes one JSONL file per execution ID, containing only safe lifecycle events and metadata. \`readExecutionJournal\` validates each line and enforces 10 MB/10,000-event bounds. \`classifyExecutionRecovery\` marks executions whose latest event is \`started\` as \`interrupted_needs_review\`; it does not replay them. \`node src/runner.mjs --inspect-history <filename.jsonl>\` inspects a file from the configured journal directory (default \`.agent-history\`) and prints a privacy-safe recovery report. Artifact storage is provided by GitHub Actions with 90-day retention; this is not a durable database and does not automatically resume an interrupted task.
+
+
+### VOEGO AIR creative brief batch
+
+The deterministic Marketing module can generate 30–40 reviewable creative briefs across six angles (value clarity, planning friction, discovery, decision support, process transparency and seasonal planning) and six Meta/Google formats. The default batch is 36. Each item includes a test hypothesis and explicit proof requirement. This is a brief generator, not an image/video generator or campaign publisher. All assets and claims require human review.
