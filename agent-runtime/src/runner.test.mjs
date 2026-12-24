@@ -1092,6 +1092,26 @@ test("routes Research tasks to a specialist and injects evidence guardrails", as
   assert.match(request.system, /correlação como causalidade/);
 });
 
+test("routes Engineering tasks to a specialist and injects delivery guardrails", async () => {
+  let request;
+  const result = await runTask({
+    task: "Melhorar interface responsiva e acessibilidade do frontend",
+    requestedDepartment: "engineering",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Plano técnico preparado para revisão.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.engineeringSpecialist, "frontend_engineer");
+  assert.equal(result.engineeringSpecialistName, "Engenheiro Frontend e UI");
+  assert.match(request.system, /Especialista de Engenharia: Engenheiro Frontend e UI/);
+  assert.match(request.system, /implementações completas/);
+  assert.match(request.system, /Não faça merge, deploy, publicação/);
+});
+
 test("exposes Meta Ads Insights only after the independent external-connector approval", async () => {
   const environment = {
     VOEGO_AGENT_ALLOW_PAID_CALLS: "true",
