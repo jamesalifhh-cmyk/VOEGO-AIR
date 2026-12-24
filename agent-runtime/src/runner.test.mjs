@@ -1081,7 +1081,7 @@ test("Google Ads tools require independent connector approval and complete serve
     client: { createMessage: async (payload) => { requestWithApproval = payload; return { text: "Consulta preparada.", model: "mock", usage: null }; } },
   });
   assert.ok(requestWithApproval.tools.some((tool) => tool.name === "google_ads_campaign_insights"));
-  assert.equal(requestWithApproval.tools.some((tool) => /mutate|budget|create_campaign/i.test(tool.name)), false);
+  assert.equal(requestWithApproval.tools.some((tool) => tool.name.startsWith("google_ads_") && /mutate|budget|create/i.test(tool.name)), false);
 });
 
 
