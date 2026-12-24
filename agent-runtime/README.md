@@ -111,6 +111,8 @@ Workflow callers may provide an `AbortSignal`. It is forwarded to the planner, A
 The manual workflow separates two approvals: `approve_paid_call` authorizes the Anthropic call; `approve_external_connectors` independently authorizes use of configured OpenStreetMap, Supabase and OpenSEO connector credentials. Both default to `false`. The runtime ignores injected handlers and connector credentials unless `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS=true` is explicitly set by the trusted execution environment. Approving the model call does not implicitly authorize external connector requests.
 
 
+Before selecting any booking supplier or payment service provider, follow [RESERVATION-PSP-ONBOARDING.md](./RESERVATION-PSP-ONBOARDING.md). It defines sandbox, idempotency, webhooks, reconciliation, privacy, approval and production-readiness gates; it does not select or authorize a provider.
+
 ## Reservation and payment boundaries
 
 See [COMMERCE-CONTRACTS.md](./COMMERCE-CONTRACTS.md). Provider-neutral reservation and payment intent contracts now define minimal data, versioned state transitions, duplicate provider-event handling and fail-closed operation decisions. They are deliberately not connected to the Agent tool registry, Supabase or a supplier/PSP. Booking, checkout, capture, cancellation and refund remain disabled until providers, credentials, durable persistence, webhook verification and explicit approvals are in place. These modules reject traveler identity details and all cardholder/token fields.
