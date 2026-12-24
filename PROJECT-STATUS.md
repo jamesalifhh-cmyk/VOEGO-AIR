@@ -109,7 +109,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 
 | PR | Fase | Implementação preparada | Estado real |
 |---|---:|---|---|
-| [#48 — contratos de comércio](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/48) | 8 e 9 | Máquina de estados para reservas e intenções de pagamento, controles de versão/idempotência em memória, allowlists de dados, referências externas e bloqueio fechado de operações. | Draft aberto; head `c17fbd8196f62bf3a3d1fd69c9f48b3388850fce`; GitHub reporta mergeable. Empilhado sobre PR #39. Sem fornecedor/PSP, API real ou banco transacional; testes desta etapa não executados. |
+| [#48 — contratos de comércio](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/48) | 8 e 9 | Máquina de estados para reservas e intenções de pagamento, controles de versão/idempotência em memória, allowlists de dados, referências externas e bloqueio fechado de operações. | Draft aberto; head `9f1b9bead94a06e0f57e3a51449f3438560f63c8`; GitHub reporta mergeable. Empilhado sobre PR #39. Sem fornecedor/PSP, API real ou banco transacional; testes desta etapa não executados. |
 | [#49 — contratos de suporte e operações](https://github.com/jamesalifhh-cmyk/VOEGO-AIR/pull/49) | 10 | Rascunhos de atendimento, marketing com disclosure afiliado e planos operacionais com rollback obrigatório; runbook proposto de incidentes, conciliação, privacidade e escalonamento. | Draft aberto; head `e14cd4c4526deba71d4879a9add1d4a7b83e5c23`; GitHub reporta `mergeable=false` após avanço da branch-base. Atualização/rebase fica para a fase de integração. Sem plataformas conectadas, mensagens enviadas, publicações ou execução de infraestrutura. |
 
 Os arquivos de teste foram adicionados como especificações executáveis, mas permanecem sem execução conforme o escopo desta etapa. A existência de contratos não muda o estado de homologação de produção.
@@ -178,15 +178,15 @@ A documentação de seleção de fornecedor e PSP está em `agent-runtime/RESERV
 - PR #40 (`fix/admin-recovery-redirect`) corrige o redirecionamento de recuperação de senha para a origem e o caminho da implantação atual, sem fixar o domínio Vercel.
 - `ADMIN_SETUP.md` agora documenta a allowlist do Supabase Auth para GitHub Pages, o requisito TOTP/AAL2 e o alerta de proteção contra senhas vazadas.
 - `scripts/validate_site.py` verifica a origem/caminho do redirect, o bloqueio por função administrativa + AAL2 e o uso exclusivo da chave publishable no navegador.
-- CI PR #40: workflow #51509190917 passou; PR continua draft, aberta e não mesclada.
+- CI PR #40: workflow #51648055420 passou no head atual `61acc53c4cb10ca633f7789133aae8590c8125aa`; PR continua draft, aberta e não mesclada.
 - PR #25 foi reforçada para que o job de publicação só execute em `refs/heads/main`, inclusive em dispatch manual; teste automatizado e documentação foram atualizados. Workflow #51509273674 passou; PR permanece draft, aberta e não mesclada.
 - Nenhuma senha, configuração de autenticação, segredo, publicação ou merge foi alterado/executado.
 
 ## Documentação de arquitetura e onboarding — 24/12/2026
 
 - PR #41 adiciona `README.md` na raiz com arquitetura atual, estrutura, comandos locais, limites de segurança e distinção entre branches de desenvolvimento e produção.
-- PR #41 está aberta, draft e ainda aguarda CI #51509388018; não mesclada.
-- PRs #25, #40 e #41 permanecem draft e não mescladas. PR #25 e #40 estão mergeable; CI #51509273674 e #51509190917 passaram, respectivamente.
+- PR #41 está aberta, draft e não mesclada; o head atual `2d87e1f8f93da448cf7c9e2359c593fe6d0b05ba` passou no workflow #51647838861.
+- PRs #25, #40 e #41 permanecem draft e não mescladas. PRs #25, #40 e #41 estão mergeable; os workflows #51509273674 (PR #25), #51648055420 (PR #40) e #51647838861 (PR #41) passaram nos heads registrados.
 - Nenhuma dessas mudanças foi publicada em produção.
 
 ## Hardening adicional do Agent — 24/12/2026
@@ -279,7 +279,7 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 
 - Cadeia do Agent #9 → #33 → #36 → #39: continua aberta, draft e não mesclada; dependências e gates devem ser preservados. Testes unitários já passaram em execuções anteriores, mas os checks externos Workers tiveram falhas e os previews Supabase foram ignorados em algumas execuções. Isso não equivale a integração do runtime.
 - PR #8 (redesign VOEGO AIR 2.0): continua aberta, draft e isolada em /design-preview/; validação da prévia e validação geral do site passaram. A integração na homepage continua condicionada a revisão humana.
-- PR #42 (este checklist): continua draft, sem merge; atualizado para registrar o estado real. A validação estática deste head passou no run 51644043057.
+- PR #42 (este checklist): continua draft, sem merge; head atual `8cfa472e8ab86bcbffda753edc111e86382ab012` passou no workflow de qualidade #51648531590.
 - PR #45: correção do selo de manutenção no repositório de engenharia; o workflow Validate static website passou no run 51643222695. O check externo Workers Builds falhou (159630891097); a causa ainda não foi diagnosticada e esse check não substitui a validação estática.
 - PR #46: proteção do validador contra âncoras internas inexistentes e links mailto sem destinatário; workflow Validate static website aprovado no run 51643551446. PR segue draft, sem merge.
 - PR #47: canonical, Open Graph, Schema.org, sitemap e robots do host legado alinhados ao domínio oficial; workflow Validate static website aprovado no run 51643954717. PR segue draft, sem merge.
@@ -289,6 +289,6 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 
 - O trabalho desta etapa cobre preparação de contratos e documentação nas fases 1, 8, 9 e 10.
 - Por solicitação do usuário, os testes finais, testes integrados, integração/merge das PRs dependentes e homologação ponta a ponta permanecem para etapa posterior.
-- PRs #48 e #49 estão em draft e não foram mescladas. PR #48 reporta mergeable; PR #49 reporta `mergeable=false` depois de a branch-base avançar, e a atualização da branch está reservada para a fase de integração. Os checks de CI dos heads atuais não foram confirmados; não declarar aprovação.
+- PRs #48 e #49 estão em draft e não foram mescladas. PR #48 reporta mergeable; PR #49 reporta `mergeable=false` depois de a branch-base avançar, e a atualização da branch está reservada para a fase de integração. A consulta de workflows não encontrou runs associados aos heads atuais #48 e #49; os testes desta etapa não foram executados.
 - A fase 11 permanece pendente e não deve ser marcada como concluída.
 - A Leaked Password Protection segue bloqueada pelo plano Free da organização Supabase; a documentação atual consultada informa requisito Pro ou superior. Nenhuma alteração de plano ou configuração foi realizada.
