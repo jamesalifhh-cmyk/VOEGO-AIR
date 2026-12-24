@@ -1,0 +1,86 @@
+# Supabase — referência observada do schema
+
+**Auditoria:** 24/12/2026  
+**Projeto:** `iktcdnqwpkurwnmodfqc`  
+**Região:** `sa-east-1`  
+**Estado:** `ACTIVE_HEALTHY`  
+**PostgreSQL:** 17.12
+
+> Este documento é um registro de observação somente leitura, não uma migration executável nem um backup. Os corpos SQL originais das nove migrations remotas não foram recuperados. Não reproduzir DDL por inferência nem tratar este arquivo como mecanismo de restauração.
+
+## Inventário de tabelas públicas
+
+| Tabela | Registros observados | RLS | Uso |
+|---|---:|---|---|
+| `destinations` | 4 | Ativo | Catálogo público de destinos |
+| `articles` | 3 | Ativo | Conteúdo editorial |
+| `offers` | 0 | Ativo | Ofertas publicadas/rascunhos; nenhuma oferta real cadastrada |
+| `site_settings` | 3 | Ativo | Configurações públicas permitidas e configurações administrativas |
+| `newsletter_subscribers` | 0 | Ativo | Inscrições com consentimento explícito |
+
+As contagens são um retrato da consulta de 24/12/2026 e podem mudar. Não foram alteradas linhas durante a auditoria.
+
+## Regras de integridade observadas
+
+- Conteúdo exige título não vazio.
+- Slugs devem estar em minúsculas, no formato kebab-case e são únicos; há índices para unicidade literal e normalizada.
+- Imagens e links externos aceitos pelo schema devem usar HTTPS.
+- Destinos, artigos e ofertas restringem status a `draft` ou `published`.
+- Categorias de ofertas estão limitadas a `flight`, `stay`, `tour`, `car`, `digital` e `other`.
+- Artigos restringem `reading_minutes` ao intervalo de 1 a 60.
+- Newsletter exige endereço normalizado, formato de e-mail e `consent = true`; há unicidade de e-mail normalizada.
+- As tabelas de conteúdo e configurações usam triggers `BEFORE UPDATE` para manter `updated_at`.
+
+## Políticas RLS e privilégios observados
+
+### Destinos, artigos e ofertas
+- `anon` e `authenticated` podem ler registros publicados.
+- Administradores autenticados podem ler também rascunhos quando o JWT contém `app_metadata.role = admin` e `aal = aal2`.
+- Inserção, atualização e exclusão são restritas a `authenticated` e às mesmas duas condições de administrador + AAL2. Políticas de UPDATE têm `USING` e `WITH CHECK`.
+
+### Configurações
+- A leitura pública é restrita às chaves `brand`, `contact` e `seo`.
+- Leitura administrativa e todas as operações de escrita exigem administrador em `app_metadata` com sessão AAL2.
+
+### Newsletter
+- Há política de INSERT para `anon` e `authenticated`, condicionada a `consent IS TRUE`.
+- Não há política de leitura pública nem concessão de SELECT para `anon`.
+- O conteúdo de assinantes não deve ser consultado por clientes públicos.
+
+A autorização administrativa usa `app_metadata`, não `user_metadata` editável pelo usuário. A chave `service_role` nunca deve ser incluída no frontend.
+
+## Histórico remoto de migrations
+
+O Supabase reportou estas nove versões aplicadas, em ordem:
+
+| Versão | Nome |
+|---|---|
+| `20261221093259` | `voego_air_content_cms` |
+| `20261221093536` | `optimize_voego_admin_rls` |
+| `20261222135152` | `create_newsletter_subscribers` |
+| `20261222223707` | `optimize_aal2_rls_policy_jwt_evaluation` |
+| `20261222225157` | `enforce_unique_content_slugs_and_newsletter_emails` |
+| `20261223040035` | `enforce_content_integrity_checks` |
+| `20261223040315` | `combine_admin_role_and_aal2_policies` |
+| `20261223040330` | `correct_site_settings_admin_aal2_policies` |
+| `20261223041519` | `secure_admin_reads_and_optimize_rls_jwt` |
+
+**Limitação:** a API de migrations disponível retornou versões e nomes, não o conteúdo SQL. O repositório não contém esses nove arquivos. Portanto, a estrutura não é reproduzível a partir deste histórico de Git. Antes de criar migrations incrementais, recuperar uma baseline confiável do schema remoto em ambiente controlado, conferir cada função, constraint, índice, trigger, grant e política, e só então versionar arquivos replayáveis. Não criar uma migration retroativa com SQL presumido.
+
+## Autenticação e bloqueios de plano
+
+- O painel administrativo exige `app_metadata.role = admin` e MFA TOTP/AAL2.
+- A URL de retorno de recuperação precisa estar autorizada no Supabase Auth: `https://voego-air.github.io/admin.html`. A configuração do Auth não pôde ser lida nem alterada pelas ferramentas disponíveis; confirmar a allowlist no Dashboard.
+- A organização Supabase foi identificada no plano **Free**. A documentação vigente do Supabase informa que Leaked Password Protection requer plano Pro ou superior. O Advisor mantém o alerta `auth_leaked_password_protection`; não é possível registrá-lo como resolvido sem mudança de plano e habilitação confirmada.
+- Nenhuma Edge Function foi identificada na auditoria anterior.
+
+## Procedimento seguro para mudanças futuras
+
+1. Recuperar e revisar a baseline SQL real antes de declarar o schema reproduzível.
+2. Criar migrations novas e incrementais em branch, nunca substituir as nove versões históricas por reconstruções aproximadas.
+3. Rever RLS, grants, `USING`, `WITH CHECK`, exposição ao Data API, funções e triggers para cada nova tabela.
+4. Não expor `service_role`, segredos de fornecedores, tokens de pagamento ou dados pessoais em código client-side.
+5. Aplicar mudanças primeiro em ambiente não produtivo; produção e dados reais permanecem fora desta auditoria.
+6. Após cada DDL aprovado, verificar o resultado com consultas read-only e os Advisors do Supabase.
+
+**Escopo realizado:** inspeção de metadados, tabelas, constraints, índices, triggers, policies, grants, histórico de migrations e plano da organização. Nenhuma escrita SQL, migration, alteração de Auth ou mudança de plano foi executada.
