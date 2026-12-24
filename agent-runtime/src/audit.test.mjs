@@ -147,3 +147,89 @@ test("keeps execution audit available when operator pricing configuration is inv
   assert.equal(record.status, "completed");
   assert.equal("estimatedCost" in record, false);
 });
+
+
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { writeExecutionJournal, aggregateAuditRecords } from "./audit.mjs";
+
+test("writes start and finish journal events without task, output, or credentials", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "voego-agent-journal-"));
+  try {
+    const record = createAuditRecord({
+      result: {
+        status: "completed",
+        department: "marketing",
+        model: "mock-model",
+        usage: { input_tokens: 12, output_tokens: 7, api_key: "must-not-persist" },
+        task: "PRIVATE TASK",
+        result: "PRIVATE RESPONSE",
+      },
+      environment: { GITHUB_RUN_ID: "9988", GITHUB_RUN_ATTEMPT: "1" },
+      startedAt: 1000,
+      finishedAt: 1400,
+    });
+    const path = await writeExecutionJournal(record, { event: "started", directory });
+    await writeExecutionJournal(record, { event: "finished", directory });
+    const lines = (await readFile(path, "utf8")).trim().split(String.fromCharCode(10)).map((line) => JSON.parse(line));
+    assert.deepEqual(lines.map((entry) => entry.event), ["started", "finished"]);
+    assert.equal(lines[0].record.executionId, "9988.1");
+    const serialized = JSON.stringify(lines);
+    assert.doesNotMatch(serialized, /PRIVATE TASK|PRIVATE RESPONSE|must-not-persist|api_key/);
+    assert.deepEqual(lines[1].record.usage, { input_tokens: 12, output_tokens: 7 });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("journal rejects unsafe identifiers and unsupported event names", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "voego-agent-journal-"));
+  try {
+    await assert.rejects(
+      writeExecutionJournal({ executionId: "../escape", status: "completed" }, { event: "finished", directory }),
+      /safe execution identifier/,
+    );
+    await assert.rejects(
+      writeExecutionJournal({ executionId: "safe-run", status: "completed" }, { event: "resume", directory }),
+      /started or finished/,
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("aggregates token usage, statuses, duration and only explicit cost estimates", () => {
+  const records = [
+    createAuditRecord({
+      result: {
+        status: "completed", model: "model-a",
+        usage: { input_tokens: 100, output_tokens: 50 },
+      },
+      environment: { GITHUB_RUN_ID: "run-a", GITHUB_RUN_ATTEMPT: "1" },
+      pricing: { model: "model-a", rates: { input_tokens: 2, output_tokens: 4 } },
+      startedAt: 1000, finishedAt: 1500,
+    }),
+    createAuditRecord({
+      result: { status: "failed", usage: { input_tokens: 20 } },
+      environment: { GITHUB_RUN_ID: "run-b", GITHUB_RUN_ATTEMPT: "1" },
+      startedAt: 2000, finishedAt: 2250,
+    }),
+  ];
+  const summary = aggregateAuditRecords(records);
+  assert.equal(summary.totalExecutions, 2);
+  assert.deepEqual(summary.byStatus, { completed: 1, failed: 1 });
+  assert.deepEqual(summary.usage, {
+    input_tokens: 120, output_tokens: 50,
+    cache_creation_input_tokens: 0, cache_read_input_tokens: 0,
+  });
+  assert.equal(summary.pricedExecutions, 1);
+  assert.equal(summary.unpricedExecutions, 1);
+  assert.equal(summary.totalDurationMs, 750);
+  assert.equal(summary.estimatedCostUsd, 0.0004);
+});
+
+test("history aggregation rejects oversized or malformed inputs", () => {
+  assert.throws(() => aggregateAuditRecords(null), /at most 10000/);
+  assert.throws(() => aggregateAuditRecords([{ executionId: "../bad" }]), /safe execution identifier/);
+});
