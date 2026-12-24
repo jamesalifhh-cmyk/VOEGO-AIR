@@ -290,9 +290,12 @@ test("cross-platform performance report is available to Marketing and Finance wi
     periodStart: "2026-12-01",
     periodEnd: "2026-12-07",
     retrievedAt: "2026-12-23T10:00:00.000Z",
+    attributionWindow: null,
     sourceApiVersion: "v26",
     paginationComplete: true,
-    campaigns: [{ campaignId: "1", campaignName: "VOEGO", metrics: { spend: 100, clicks: 20 } }],
+    hasMore: false,
+    returned: 1,
+    campaigns: [{ campaignId: "1", campaignName: "VOEGO", paginationComplete: true, metrics: { spend: 100, clicks: 20 } }],
   };
   const result = await registry.execute("marketing_build_performance_report", { reports: [report] }, "finance");
   assert.equal(result.data.campaignCount, 1);
