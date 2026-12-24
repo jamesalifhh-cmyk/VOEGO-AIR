@@ -164,9 +164,12 @@ test("creative brief batch enforces 30-40 range and required campaign context", 
   assert.throws(() => createCreativeBriefBatch({ targetCount: 29 }), /between 30 and 40/);
   assert.throws(() => createCreativeBriefBatch({ targetCount: 41 }), /between 30 and 40/);
   assert.throws(() => createCreativeBriefBatch({ objective: "Teste" }), /offer/);
-  assert.equal(createCreativeBriefBatch({
+  const maximumBatch = createCreativeBriefBatch({
     objective: "Objetivo", offer: "Oferta", targetAudience: "Público", targetCount: 40,
-  }).briefs.length, 40);
+  });
+  assert.equal(maximumBatch.briefs.length, 40);
+  assert.equal(new Set(maximumBatch.briefs.map((brief) => brief.angleId + ":" + brief.format)).size, 40);
+  assert.equal(maximumBatch.uniqueAngles, 7);
 });
 
 
