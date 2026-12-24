@@ -1,0 +1,59 @@
+name: Claude API validation
+
+on:
+  pull_request:
+    paths:
+      - "agent-runtime-claude/**"
+      - ".github/workflows/claude-api-validation.yml"
+  workflow_dispatch:
+    inputs:
+      live_smoke_test:
+        description: "Call the Anthropic API (may incur usage charges)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claude-api-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: Claude client unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run tests
+        working-directory: agent-runtime-claude
+        run: npm test
+
+  live-smoke-test:
+    name: Optional live Claude API smoke test
+    if: github.event_name == 'workflow_dispatch' && inputs.live_smoke_test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Claude API connection
+        working-directory: agent-runtime-claude
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL || 'claude-sonnet-5-6' }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Configure ANTHROPIC_API_KEY in repository Actions secrets."
+            exit 1
+          fi
+          npm run smoke
