@@ -110,7 +110,7 @@ jobs:
           VOEGO_AGENT_ALLOW_PAID_CALL: ${{ inputs.approve_paid_call && 'true' || 'false' }}
           VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: ${{ inputs.approve_external_connectors && 'true' || 'false' }}
           ANTHROPIC_API_KEY: ${{ inputs.approve_paid_call && secrets.ANTHROPIC_API_KEY || '' }}
-          GITHUB_TOKEN: ${{ inputs.approve_paid_call && secrets.GITHUB_TOKEN || '' }}
+          GITHUB_TOKEN: ${{ inputs.approve_paid_call && inputs.approve_external_connectors && secrets.GITHUB_TOKEN || '' }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           VOEGO_AGENT_MODEL_PRICING_JSON: ${{ vars.VOEGO_AGENT_MODEL_PRICING_JSON || '' }}
           VOEGO_OSM_NOMINATIM_URL: ${{ inputs.approve_external_connectors && secrets.VOEGO_OSM_NOMINATIM_URL || '' }}
