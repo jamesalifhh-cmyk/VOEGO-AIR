@@ -220,6 +220,18 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - Workflow #51510153631 aprovado no head `6116560a69e2b4e969eb2a73a24a347e30111694`; a execução de push #51510144436 também passou.
 - Nenhuma chamada real Skyscanner foi executada. PR #32 permanece draft, aberta e não mesclada.
 
+
+## Revalidação da cadeia do Agent — 24/12/2026
+
+- A cadeia de dependências foi consultada novamente no GitHub: PR #9 (fundação), #33 (revisão recorrente), #36 (executor isolado) e #39 (integração do executor) continuam abertas, draft, não mescladas e mergeable.
+- PR #9: workflow de validação do runtime aprovado no head `bdbb94e92ec0b773655fa1015a153f8a5c06f4f0`.
+- PR #33: workflow #51506552733 aprovado no head `112089d08c279a9ce2965d09882a6dfc06d4655a`; execução manual/recorrente permanece limitada, com agenda desligada por padrão.
+- PR #36: workflows #51507081131 e #51507093423 aprovados; executor isolado valida a proposta antes de qualquer escrita e limita arquivos e caminhos.
+- PR #39: workflow #51509922999 (run #804) aprovado no head `26fbcad212b566a4760c6db3799722fdda0e2a0f`; todos os passos passaram, incluindo testes, sintaxe, gates de aprovação, isolamento de secrets e validação do workflow de engenharia.
+- O workflow de engenharia só inicia em `main` com duas aprovações independentes (chamada paga e escrita no repositório), injeta segredos na etapa final, cria PR draft e não faz merge/deploy. Nenhuma execução paga ou gravação real pelo Agent foi realizada.
+- Próximo bloqueio: revisão e autorização humana para integrar a cadeia na ordem #9 → #33 → #36 → #39; antes de executar o modo pago, configurar `ANTHROPIC_API_KEY` como GitHub Actions secret e autorizar explicitamente cada execução.
+- As quatro PRs continuam não mescladas. Nenhuma alteração em `main`, publicação ou operação externa foi realizada nesta atualização.
+
 ## Critério de progresso
 
 Não publicar percentual global baseado apenas em arquivos criados ou testes isolados. Atualizar cada fase conforme merge, validação integrada, acesso real aos fornecedores e homologação operacional forem comprovados.
