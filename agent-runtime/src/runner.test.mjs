@@ -1032,6 +1032,26 @@ test("routes Customer Support tasks to a specialist and injects privacy guardrai
   assert.match(request.system, /Não solicite senhas/);
 });
 
+test("routes Travel tasks to a specialist and injects booking and evidence guardrails", async () => {
+  let request;
+  const result = await runTask({
+    task: "Montar roteiro de sete dias com sequência de passeios",
+    requestedDepartment: "travel",
+    allowPaidCall: true,
+    environment: { VOEGO_AGENT_ALLOW_PAID_CALLS: "true" },
+    client: { createMessage: async (payload) => {
+      request = payload;
+      return { text: "Roteiro estruturado para revisão.", model: "mock", usage: null };
+    } },
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.travelSpecialist, "itinerary_planner");
+  assert.equal(result.travelSpecialistName, "Planejador de Roteiros");
+  assert.match(request.system, /Especialista de Viagens: Planejador de Roteiros/);
+  assert.match(request.system, /Não invente preço, horário, disponibilidade/);
+  assert.match(request.system, /Não confirme passagens, hospedagens/);
+});
+
 test("exposes Meta Ads Insights only after the independent external-connector approval", async () => {
   const environment = {
     VOEGO_AGENT_ALLOW_PAID_CALLS: "true",

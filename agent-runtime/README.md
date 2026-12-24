@@ -242,3 +242,8 @@ The Operations department now has six focused profiles: operations manager, proc
 ### Customer Support specialist profiles
 
 The Customer Support department now has six focused profiles: triage analyst, booking specialist, changes and cancellations specialist, refunds and billing specialist, travel disruption specialist, and Customer Success specialist. The runtime selects a profile from the task wording, accepts an explicit identifier through `--support-specialist`, and falls back to triage when intent is ambiguous. The instructions require minimum-necessary data collection, verified policies and identity checks, clear separation of confirmed facts from pending information, and escalation of urgent safety or disruption cases. Profile selection does not authorize bookings, changes, cancellations, check-in, ticket issuance, charges, refunds, account changes or external messages.
+
+
+### Travel specialist profiles
+
+The Travel department now has six focused profiles: destination researcher, itinerary planner, transport and route analyst, lodging and experiences analyst, documentation and requirements analyst, and travel risk analyst. The runtime selects a profile from task wording, accepts an explicit identifier through `--travel-specialist`, and falls back to destination research for ambiguous tasks. Instructions require current official sources for entry, immigration, health and safety requirements; distinguish estimates from verified prices, schedules and availability; and consider accessibility, connections, baggage, time zones and contingencies. Profile selection does not authorize bookings, payments or commitments.

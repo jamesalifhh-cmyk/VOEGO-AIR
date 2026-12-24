@@ -7,6 +7,7 @@ on:
       - agent/finance-specialists-foundation
       - agent/operations-specialists-foundation
       - agent/customer-support-specialists-foundation
+      - agent/travel-specialists-foundation
   pull_request:
     branches:
       - main
