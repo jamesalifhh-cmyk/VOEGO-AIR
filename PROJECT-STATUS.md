@@ -645,3 +645,12 @@ Heads e metadados consultados diretamente no GitHub nesta retomada. A coluna "me
 As sete branches passaram pela verificação estrutural por leitura dos arquivos: timeout configurável por requisição, combinação do AbortSignal, validação de links HTTPS seguros, quatro casos novos de regressão e checagem de sintaxe dos arquivos no pacote. Essa leitura **não executou** `npm test`, `npm run check` nem GitHub Actions. Os resultados históricos (runs #762–#758) se referem aos heads anteriores e não cobrem as alterações desta retomada.
 
 O fluxo real continua bloqueado até aprovação comercial/credencial Skyscanner e autorização específica do smoke test. Nenhuma chamada real, reserva ou cobrança foi realizada. As PRs continuam draft e não foram rebaseadas/mescladas.
+
+
+## Correção adicional do gate de conectores — 24/12/2026
+
+- Revisão estática do workflow `.github/workflows/agent-continuous.yml` identificou que a aprovação manual `approve_external_connectors` era armazenada em `AGENT_APPROVE_EXTERNAL_CONNECTORS`, mas não era propagada para a variável que o runtime realmente consulta: `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS`.
+- Corrigido na branch da PR #39: o job agora mapeia explicitamente `VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS: ${{ env.AGENT_APPROVE_EXTERNAL_CONNECTORS }}` na etapa de execução. O gate continua desligado por padrão; a variável só recebe `true` quando a entrada de aprovação for marcada. O token GitHub permanece condicionado à aprovação paga e à aprovação de conectores.
+- Documentação `agent-runtime/ENGINEERING-AUTOMATION.md` atualizada para registrar o contrato entre workflow e runtime.
+- Commits desta correção: workflow `c0cdc59a77953464c94417ef8d398b0dbbca0dee`; documentação `9013fb5975b94249330ab96b902c3c642e300c2e`.
+- PR #39 head após as alterações: `9013fb5975b94249330ab96b902c3c642e300c2e`; continua draft/open e não mergeável segundo a leitura da API. Nenhum teste foi executado nesta correção, por permanecerem reservados os testes finais. Nenhuma chamada paga ou conector externo foi acionado.
