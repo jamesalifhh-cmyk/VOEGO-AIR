@@ -341,3 +341,13 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - PR #23 head atual: `6ba2bedb64aec91655dcb0ab32ea03416eef99d7`, draft/open/mergeable.
 - PR #24 head atual: `806f050cbd7b8be607c095dc744672fe12628474`, draft/open; ficou não-mergeable após a atualização da branch-base #23. O rebase permanece reservado à fase de integração.
 - Nenhum teste foi executado após a alteração. Os workflows históricos #729 (PR #23) e #638 (PR #24) cobrem heads anteriores e não são evidência de validação dos heads atuais.
+
+
+## Supply chain e least privilege dos workflows — 24/12/2026
+
+- PR #23 head atual: `73678d10bcd8812cb73a4e4c263d53754a0cf213`, draft/open/mergeable.
+- PR #24 head atual: `3b460d424e34a5bd551bd762e8548186fb934e61`, draft/open/não mergeable enquanto a base #23 avança; atualização de base reservada à integração.
+- Actions externas nos quatro workflows do runtime/site/extensão foram fixadas em commits oficiais: checkout v5.0.0 `08c6903cd8c0fde910a37f88322edcfb5dd907a8`, setup-node v5.0.0 `a0853c24544627f65ddf259abe73b1d18a591444`, upload-artifact v4.6.2 `ea165f8d65b6e75b540449e92b4886f43607fa02`, checkout v4.2.2 `11bd71901bbe5b1630ceea73d27597364c9af683`, setup-python v5.6.0 `a26af69be951a213d495a4c3e4e4022e16d87065`.
+- O workflow `agent-validation.yml` passou a conter uma verificação estática para exigir SHA de 40 caracteres em todas as Actions externas e evitar retorno acidental a tags móveis.
+- `GITHUB_TOKEN` passou a ser disponibilizado somente com aprovação simultânea de chamada paga e de conectores externos. Permissões do workflow continuam estritamente read-only para `contents`, `issues` e `pull-requests`; o cliente de escrita continua fora do workflow manual.
+- As alterações atuais em #23/#24 não foram executadas em CI por solicitação de reservar testes finais; os workflows históricos citados nos PRs cobrem commits anteriores e não atestam esses heads.
