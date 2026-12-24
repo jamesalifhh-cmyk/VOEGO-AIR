@@ -112,6 +112,8 @@ jobs:
           GITHUB_TOKEN: ${{ inputs.approve_paid_call && secrets.GITHUB_TOKEN || '' }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           VOEGO_AGENT_MODEL_PRICING_JSON: ${{ vars.VOEGO_AGENT_MODEL_PRICING_JSON || '' }}
+          VOEGO_AGENT_JOURNAL_ENABLED: "true"
+          VOEGO_AGENT_JOURNAL_DIR: ".agent-history"
           VOEGO_OSM_NOMINATIM_URL: ${{ inputs.approve_external_connectors && secrets.VOEGO_OSM_NOMINATIM_URL || '' }}
           VOEGO_OSM_ROUTING_URL: ${{ inputs.approve_external_connectors && secrets.VOEGO_OSM_ROUTING_URL || '' }}
           VOEGO_OSM_USER_AGENT: ${{ inputs.approve_external_connectors && secrets.VOEGO_OSM_USER_AGENT || '' }}
@@ -139,3 +141,12 @@ jobs:
             args+=(--department "${AGENT_DEPARTMENT}")
           fi
           node src/runner.mjs "${args[@]}"
+
+      - name: Archive privacy-safe execution journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-execution-${{ github.run_id }}-${{ github.run_attempt }}
+          path: agent-runtime/.agent-history/*.jsonl
+          if-no-files-found: ignore
+          retention-days: 90
