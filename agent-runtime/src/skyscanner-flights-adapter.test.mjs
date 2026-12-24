@@ -292,3 +292,22 @@ test("ranks flight itineraries by cheapest price, then fewer stops, then duratio
     "skyscanner-itinerary1",
   ]);
 });
+
+
+test("keeps unknown-price itineraries last with a stable ID tie-break", async () => {
+  const searchPayload = payload();
+  searchPayload.content.results.itineraries = {
+    unknownB: { legIds: [], pricingOptions: [{ price: { amount: null }, items: [{ deepLink: "https://www.skyscanner.net/flight/unknown-b" }] }] },
+    unknownA: { legIds: [], pricingOptions: [{ price: { amount: null }, items: [{ deepLink: "https://www.skyscanner.net/flight/unknown-a" }] }] },
+  };
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    fetchImpl: async () => response(searchPayload),
+  });
+  const result = await client.createSearch(query);
+  assert.deepEqual(result.snapshot.items.map((item) => item.id), [
+    "skyscanner-unknownA",
+    "skyscanner-unknownB",
+  ]);
+  assert.ok(result.snapshot.items.every((item) => item.price.amount === null && item.availability === "unknown"));
+});
