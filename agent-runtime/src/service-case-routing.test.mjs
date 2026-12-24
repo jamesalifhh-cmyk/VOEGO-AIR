@@ -97,3 +97,12 @@ test("overlapping request categories are not guessed", () => {
   assert.equal(plan.requiresHumanTriage, true);
   assert.deepEqual(plan.steps.map((step) => step.specialistId), ["support_triage"]);
 });
+
+test("explicit normal urgency cannot downgrade emergency signals", () => {
+  const plan = createServiceCasePlan({
+    request: "Estou em perigo imediato e preciso de socorro.",
+    urgency: "normal",
+  });
+  assert.equal(plan.urgency, "high");
+  assert.equal(plan.requiresHumanTriage, true);
+});
