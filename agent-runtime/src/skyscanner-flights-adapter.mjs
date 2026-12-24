@@ -210,7 +210,7 @@ function normalizeResults(payload, query, sessionToken, now, searchRef = null) {
     if (stopDifference !== 0) return stopDifference;
     const durationDifference = compareMetric(metric(left, "durationMinutes"), metric(right, "durationMinutes"));
     if (durationDifference !== 0) return durationDifference;
-    return left.id.localeCompare(right.id);
+    return left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
   });
   const status = payload?.status === "RESULT_STATUS_COMPLETE" ? "complete"
     : payload?.status === "RESULT_STATUS_FAILED" ? "failed" : "running";
