@@ -164,14 +164,9 @@ for page in pages:
     for reference in parser.links_without_noopener:
         ERRORS.append(f"{page.name}: target=_blank link missing rel=noopener ({reference})")
     if page.name in PUBLIC_PAGES:
-        # The current homepage intentionally overlays the full page with a
-        # full-screen maintenance dialog. Both headings exist in the DOM,
-        # but only one is visually presented while maintenance mode is active.
-        maintenance_overlay = (
-            page.name == "index.html"
-            and 'id="voego-maintenance-title"' in page.read_text(encoding="utf-8")
-        )
-        expected_h1_count = 2 if maintenance_overlay else 1
+        # The maintenance notice uses h2; every public page still has one
+        # page-level h1, regardless of whether maintenance mode is active.
+        expected_h1_count = 1
         if parser.heading_levels.count(1) != expected_h1_count:
             ERRORS.append(
                 f"{page.name}: public page must contain exactly {expected_h1_count} h1 heading(s)"
