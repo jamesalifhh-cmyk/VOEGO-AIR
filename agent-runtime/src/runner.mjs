@@ -46,12 +46,19 @@ export async function runTask({
   const departmentTools = getDepartmentGitHubTools(routing.department);
   const registries = [];
   let engineeringProposal;
+  let engineeringProposalCount = 0;
+  let engineeringProposalRejected = false;
   if (departmentTools.length > 0 && environment.GITHUB_TOKEN && environment.GITHUB_REPOSITORY) {
     registries.push(createToolRegistry({
       githubReadClient: githubReadClient || createGitHubReadClient({ token: environment.GITHUB_TOKEN, repository: environment.GITHUB_REPOSITORY }),
       allowedTools: departmentTools,
       onChangeProposal: (proposal) => {
-        if (engineeringProposal) throw new Error("Only one engineering proposal may be submitted per task.");
+        engineeringProposalCount += 1;
+        if (engineeringProposalCount > 1) {
+          engineeringProposal = undefined;
+          engineeringProposalRejected = true;
+          throw new Error("Only one engineering proposal may be submitted per task.");
+        }
         engineeringProposal = proposal;
       },
     }));
@@ -91,6 +98,15 @@ export async function runTask({
   } catch (error) {
     if (signal?.aborted) return { status: "cancelled", department: routing.department, routingConfidence: routing.confidence, message: "Execução cancelada durante a chamada ao modelo." };
     throw error;
+  }
+
+  if (engineeringProposalRejected) {
+    return {
+      status: "proposal_rejected",
+      department: routing.department,
+      routingConfidence: routing.confidence,
+      message: "Mais de uma proposta de engenharia foi enviada nesta tarefa. Nenhuma alteração foi gravada; envie uma única proposta para revisão.",
+    };
   }
 
   let engineeringExecution;
