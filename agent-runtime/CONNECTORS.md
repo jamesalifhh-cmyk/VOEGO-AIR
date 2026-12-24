@@ -176,4 +176,4 @@ The runner writes one JSONL file per execution ID, containing only safe lifecycl
 
 ### VOEGO AIR creative brief batch
 
-The deterministic Marketing module can generate 30–40 reviewable creative briefs across six angles (value clarity, planning friction, discovery, decision support, process transparency and seasonal planning) and six Meta/Google formats. The default batch is 36. Each item includes a test hypothesis and explicit proof requirement. This is a brief generator, not an image/video generator or campaign publisher. All assets and claims require human review.
+The deterministic Marketing module can generate 30–40 reviewable creative briefs across seven angles (value clarity, planning friction, discovery, decision support, process transparency, seasonal planning and objection handling) and six Meta/Google formats. The default batch is 36. Each item includes a test hypothesis and explicit proof requirement. This is a brief generator, not an image/video generator or campaign publisher. All assets and claims require human review.
