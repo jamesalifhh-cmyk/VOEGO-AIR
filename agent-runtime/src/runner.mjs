@@ -113,7 +113,7 @@ export async function runTask({
       ? JSON.parse(environment.VOEGO_SUPABASE_TABLES_JSON)
       : undefined;
     for (const [connector, handlers] of Object.entries(connectorHandlers ?? {})) {
-      if (connector !== "marketing_local") externalHandlers[connector] = handlers;
+      if (connector !== "marketing_local" && connector !== "travel_local") externalHandlers[connector] = handlers;
     }
     if (osmHandlers) externalHandlers.openstreetmap = { ...connectorHandlers?.openstreetmap, ...osmHandlers };
     if (supabaseHandlers) externalHandlers.supabase = { ...connectorHandlers?.supabase, ...supabaseHandlers };
