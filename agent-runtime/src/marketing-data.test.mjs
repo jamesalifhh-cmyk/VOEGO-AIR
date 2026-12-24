@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aggregateCampaignSnapshots, aggregateCampaignSnapshotsByScope, buildMarketingPerformanceReport, calculateSnapshotPerformance, normalizeCampaignSnapshot } from "./marketing-data.mjs";
+import { aggregateCampaignSnapshots, aggregateCampaignSnapshotsByScope, buildMarketingPerformanceReport, calculateSnapshotPerformance, evaluateCampaignOptimization, normalizeCampaignSnapshot } from "./marketing-data.mjs";
 
 const snapshot = (overrides = {}) => ({
   provider: "meta_ads",
@@ -180,4 +180,71 @@ test("marks a performance report partial when a source metric or pagination is i
   assert.equal(report.scopes[0].dataQuality, "partial");
   assert.equal(report.scopes[0].paginationComplete, false);
   assert.equal(report.scopes[0].calculated.ctrPercent, null);
+});
+
+
+test("marks a campaign as a scale candidate only when explicit CPA, ROAS and sample thresholds pass", () => {
+  const result = evaluateCampaignOptimization(snapshot(), {
+    minimumConversions: 5,
+    minimumPeriodDays: 7,
+    targetCpa: 25,
+    targetRoas: 6,
+  });
+  assert.equal(result.status, "scale_candidate");
+  assert.equal(result.observed.cpa, 20);
+  assert.equal(result.observed.roas, 7);
+  assert.equal(result.actionsExecuted, false);
+  assert.equal(result.budgetChangeAuthorized, false);
+});
+
+test("routes spend beyond an explicit no-conversion threshold to human pause review", () => {
+  const result = evaluateCampaignOptimization(snapshot({
+    metrics: { spend: 300, impressions: 10000, clicks: 100, conversions: 0, conversionValue: 0 },
+  }), {
+    minimumConversions: 3,
+    minimumPeriodDays: 7,
+    maxSpendWithoutConversions: 200,
+  });
+  assert.equal(result.status, "pause_review");
+  assert.match(result.recommendation, /nenhuma pausa foi executada/);
+});
+
+test("refuses optimization decisions when data, pagination or minimum window is incomplete", () => {
+  const partial = evaluateCampaignOptimization(snapshot({
+    paginationComplete: false,
+    metrics: { spend: 100, impressions: null, clicks: 20, conversions: 5, conversionValue: 700 },
+  }), {
+    minimumConversions: 5, minimumPeriodDays: 7, targetCpa: 25, targetRoas: 6,
+  });
+  assert.equal(partial.status, "insufficient_data");
+  const shortWindow = evaluateCampaignOptimization(snapshot({
+    periodStart: "2026-12-07", periodEnd: "2026-12-07",
+  }), {
+    minimumConversions: 5, minimumPeriodDays: 7, targetCpa: 25, targetRoas: 6,
+  });
+  assert.equal(shortWindow.status, "insufficient_data");
+});
+
+test("holds campaigns that miss configured targets and requires both targets for scale", () => {
+  const hold = evaluateCampaignOptimization(snapshot(), {
+    minimumConversions: 5, minimumPeriodDays: 7, targetCpa: 10, targetRoas: 8,
+  });
+  assert.equal(hold.status, "hold");
+  const review = evaluateCampaignOptimization(snapshot(), {
+    minimumConversions: 5, minimumPeriodDays: 7, targetCpa: 25,
+  });
+  assert.equal(review.status, "review_required");
+});
+
+test("rejects optimization policies with missing, unsafe or incomplete thresholds", () => {
+  assert.throws(() => evaluateCampaignOptimization(snapshot(), {}), /minimumConversions/);
+  assert.throws(() => evaluateCampaignOptimization(snapshot(), {
+    minimumConversions: 5, minimumPeriodDays: 7,
+  }), /At least one explicit/);
+  assert.throws(() => evaluateCampaignOptimization(snapshot(), {
+    minimumConversions: 5, minimumPeriodDays: 7, targetCpa: -1,
+  }), /non-negative/);
+  assert.throws(() => evaluateCampaignOptimization(snapshot(), {
+    minimumConversions: 5, minimumPeriodDays: 7, targetRoas: 4, surprise: true,
+  }), /unsupported fields/);
 });
