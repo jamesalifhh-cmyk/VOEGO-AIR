@@ -182,3 +182,59 @@ test("autosuggest validates search terms and bounded result limits", async () =>
   await assert.rejects(client.suggestPlaces({ searchTerm: "London", limit: 50 }), /between 1 and 20/);
   await assert.rejects(client.suggestPlaces({ searchTerm: "London", unexpected: true }), /unsupported fields/);
 });
+
+
+test("refreshes only an itinerary from its search and polls with GET", async () => {
+  const calls = [];
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    now: () => Date.parse("2027-01-01T10:00:00.000Z"),
+    fetchImpl: async (url, options) => {
+      calls.push({ url, method: options.method, body: options.body ? JSON.parse(options.body) : undefined });
+      if (url.endsWith("/search/create")) return response(payload());
+      if (url.endsWith("/itineraryrefresh/create/session-token-123")) {
+        return response({ refreshSessionToken: "refresh-session-456", status: "RESULT_STATUS_INCOMPLETE" });
+      }
+      if (url.endsWith("/itineraryrefresh/poll/refresh-session-456")) {
+        return response({
+          refreshSessionToken: "refresh-session-456",
+          status: "RESULT_STATUS_COMPLETE",
+          content: { results: { itineraries: {
+            itinerary1: { pricingOptions: [
+              { price: { amount: "1499.90", unit: "PRICE_UNIT_PER_ADULT", updateStatus: "PRICE_UPDATE_STATUS_UPDATED" }, items: [{ deepLink: "https://www.skyscanner.net/transport/flights/gru/lis/updated/" }] },
+              { price: { amount: "1550.00" }, items: [{ deepLink: "http://unsafe.example/booking" }] },
+            ] },
+          } } },
+        });
+      }
+      throw new Error("Unexpected Skyscanner endpoint.");
+    },
+  });
+  const search = await client.createSearch(query);
+  assert.match(search.searchRef, /^[0-9a-f-]{36}$/i);
+  const refreshed = await client.refreshItinerary({ searchRef: search.searchRef, itineraryId: "skyscanner-itinerary1" }, { pollIntervalMs: 0 });
+  assert.equal(refreshed.status, "complete");
+  assert.equal(refreshed.refreshComplete, true);
+  assert.equal(refreshed.prices.length, 1);
+  assert.equal(refreshed.prices[0].amount, 1499.9);
+  assert.equal(refreshed.prices[0].currency, "BRL");
+  assert.equal(refreshed.liveAvailabilityVerified, false);
+  assert.deepEqual(calls.map((call) => call.method), ["POST", "POST", "GET"]);
+  assert.deepEqual(calls[1].body, { itineraryId: "itinerary1" });
+});
+
+test("does not refresh an itinerary outside the server-held search session", async () => {
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    fetchImpl: async () => response(payload()),
+  });
+  const search = await client.createSearch(query);
+  await assert.rejects(
+    client.refreshItinerary({ searchRef: search.searchRef, itineraryId: "skyscanner-another-search" }),
+    /does not belong to this search session/,
+  );
+  await assert.rejects(
+    client.refreshItinerary({ searchRef: "00000000-0000-4000-8000-000000000000", itineraryId: "skyscanner-itinerary1" }),
+    /unknown or expired/,
+  );
+});
