@@ -312,16 +312,22 @@ export async function main(args = process.argv.slice(2), options = {}) {
   const stdout = options.stdout ?? process.stdout;
   const stderr = options.stderr ?? process.stderr;
   const startedAt = Date.now();
+  const journalEnabled = environment.VOEGO_AGENT_JOURNAL_ENABLED === "true";
+  const journalDirectory = typeof environment.VOEGO_AGENT_JOURNAL_DIR === "string" && environment.VOEGO_AGENT_JOURNAL_DIR.trim()
+    ? environment.VOEGO_AGENT_JOURNAL_DIR
+    : ".agent-history";
   const initialAudit = createAuditRecord({
     result: { status: "running" },
     environment,
     startedAt,
     finishedAt: startedAt,
   });
-  try {
-    await writeExecutionJournal(initialAudit, { event: "started" });
-  } catch {
-    stderr.write("Não foi possível iniciar o diário local de execução.\n");
+  if (journalEnabled) {
+    try {
+      await writeExecutionJournal(initialAudit, { event: "started", directory: journalDirectory });
+    } catch {
+      stderr.write("Não foi possível iniciar o diário local de execução.\n");
+    }
   }
   if (useProcessSignals) {
     process.once("SIGINT", onProcessSignal);
@@ -336,8 +342,10 @@ export async function main(args = process.argv.slice(2), options = {}) {
       try { await writeGitHubAuditSummary(audit, { environment }); } catch {
         stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\n");
       }
-      try { await writeExecutionJournal(audit, { event: "finished" }); } catch {
-        stderr.write("Não foi possível finalizar o diário local de execução.\n");
+      if (journalEnabled) {
+        try { await writeExecutionJournal(audit, { event: "finished", directory: journalDirectory }); } catch {
+          stderr.write("Não foi possível finalizar o diário local de execução.\n");
+        }
       }
       stderr.write("Agent interrompido por erro. Detalhes internos foram omitidos para proteger dados sensíveis.\n");
       throw new Error("Agent execution failed.");
@@ -346,8 +354,10 @@ export async function main(args = process.argv.slice(2), options = {}) {
     try { await writeGitHubAuditSummary(audit, { environment }); } catch {
       stderr.write("Não foi possível gravar o resumo de auditoria desta execução.\n");
     }
-    try { await writeExecutionJournal(audit, { event: "finished" }); } catch {
-      stderr.write("Não foi possível finalizar o diário local de execução.\n");
+    if (journalEnabled) {
+      try { await writeExecutionJournal(audit, { event: "finished", directory: journalDirectory }); } catch {
+        stderr.write("Não foi possível finalizar o diário local de execução.\n");
+      }
     }
     const auditedResult = { ...result, audit };
     stdout.write(`${formatCliOutput(auditedResult)}\n`);
