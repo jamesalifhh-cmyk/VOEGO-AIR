@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aggregateCampaignSnapshots, aggregateCampaignSnapshotsByScope, calculateSnapshotPerformance, normalizeCampaignSnapshot } from "./marketing-data.mjs";
+import { aggregateCampaignSnapshots, aggregateCampaignSnapshotsByScope, buildMarketingPerformanceReport, calculateSnapshotPerformance, normalizeCampaignSnapshot } from "./marketing-data.mjs";
 
 const snapshot = (overrides = {}) => ({
   provider: "meta_ads",
@@ -148,4 +148,35 @@ test("keeps missing and zero-denominator campaign metrics null", () => {
 test("rejects malformed performance snapshot metrics", () => {
   assert.throws(() => calculateSnapshotPerformance({ metrics: { spend: -1 } }), /finite non-negative/);
   assert.throws(() => calculateSnapshotPerformance(null), /normalized campaign snapshot/);
+});
+
+
+test("builds a cross-platform report without combining unrelated currencies or providers", () => {
+  const meta = snapshot();
+  const google = snapshot({
+    provider: "google_ads", accountId: "1234567890", campaignId: "google_1",
+    campaignName: "VOEGO Google Search", sourceApiVersion: "v26",
+  });
+  const usd = snapshot({
+    provider: "google_ads", accountId: "9876543210", campaignId: "google_2",
+    currency: "USD", sourceApiVersion: "v26",
+  });
+  const report = buildMarketingPerformanceReport([meta, google, usd]);
+  assert.equal(report.status, "complete");
+  assert.equal(report.campaignScopes, 3);
+  assert.equal(report.campaignCount, 3);
+  assert.equal(report.crossScopeTotalsCombined, false);
+  assert.equal(report.scopes.length, 3);
+  assert.deepEqual(report.scopes.map((scope) => scope.currency), ["BRL", "BRL", "USD"]);
+  assert.ok(report.scopes.every((scope) => scope.profitabilityAvailable === false));
+});
+
+test("marks a performance report partial when a source metric or pagination is incomplete", () => {
+  const { buildMarketingPerformanceReport } = requireMarketingData();
+  const report = buildMarketingPerformanceReport([
+    snapshot({ paginationComplete: false, metrics: { spend: 100, impressions: null, clicks: 10, conversions: 2, conversionValue: 200 } }),
+  ]);
+  assert.equal(report.status, "partial_data");
+  assert.equal(report.scopes[0].dataQuality, "partial");
+  assert.equal(report.scopes[0].calculated.ctrPercent, null);
 });
