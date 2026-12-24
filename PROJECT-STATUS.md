@@ -331,3 +331,13 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - README e `OPERATIONS-READINESS.md` documentam as categorias mascaradas e as limitações: a filtragem por padrões não é DLP completa e pode não identificar nomes, telefones, endereços, documentos atípicos ou dados sensíveis indiretos.
 - Novos casos de regressão foram adicionados a `model-collaboration.test.mjs`, mas nenhum teste foi executado nesta etapa. O CI #638 é histórico do head anterior às mudanças e não cobre o head atual `5288c05ceb2a17f4b13904201b309956b7475374`.
 - PR #24 permanece draft e dependente da PR #23. Não foi realizado rebase, merge, chamada paga ou chamada real a provedor.
+
+
+## Menor privilégio do token GitHub no Agent — 24/12/2026
+
+- PR #23 (`feat/openai-provider-adapter`) e sua dependente #24 passaram a exigir simultaneamente aprovação de chamada paga e aprovação de conectores externos antes de injetar `GITHUB_TOKEN` no passo de execução.
+- A validação estática em `.github/workflows/agent-validation.yml` agora verifica os dois gates e exige permissões de workflow exclusivamente `read` para `contents`, `issues` e `pull-requests`.
+- O README do runtime documenta a fronteira: ferramentas do GitHub são somente leitura neste workflow; o cliente de escrita preparado não está conectado ao fluxo manual.
+- PR #23 head atual: `6ba2bedb64aec91655dcb0ab32ea03416eef99d7`, draft/open/mergeable.
+- PR #24 head atual: `806f050cbd7b8be607c095dc744672fe12628474`, draft/open; ficou não-mergeable após a atualização da branch-base #23. O rebase permanece reservado à fase de integração.
+- Nenhum teste foi executado após a alteração. Os workflows históricos #729 (PR #23) e #638 (PR #24) cobrem heads anteriores e não são evidência de validação dos heads atuais.
