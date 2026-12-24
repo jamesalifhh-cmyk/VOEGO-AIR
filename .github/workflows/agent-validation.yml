@@ -80,6 +80,25 @@ jobs:
             abort "Google Ads secrets must not be exposed at job scope" if google_secret_names.any? { |name| workflow.fetch("jobs").fetch("execute").fetch("env", {}).key?(name) }
           '
 
+      - name: Validate explicit model provider selection and secret isolation
+        run: |
+          ruby -e '
+            require "yaml"
+            workflow = YAML.load_file("../.github/workflows/agent-task.yml")
+            inputs = workflow.fetch("on").fetch("workflow_dispatch").fetch("inputs")
+            providers = inputs.fetch("provider").fetch("options")
+            abort "Provider selection must support Anthropic and OpenAI only" unless providers == ["anthropic", "openai"]
+            execute = workflow.fetch("jobs").fetch("execute")
+            env = execute.fetch("steps").find { |step| step["name"] == "Execute task" }.fetch("env")
+            abort "Provider selection must be passed to the runtime" unless env.fetch("VOEGO_AGENT_PROVIDER").include?("inputs.provider")
+            { "ANTHROPIC_API_KEY" => "anthropic", "OPENAI_API_KEY" => "openai" }.each do |secret, provider|
+              mapping = env.fetch(secret)
+              abort "#{secret} must require paid-call approval" unless mapping.include?("inputs.approve_paid_call")
+              abort "#{secret} must be scoped to its provider" unless mapping.include?("inputs.provider == '#{provider}'")
+              abort "#{secret} must remain a repository secret" unless mapping.include?("secrets.#{secret}")
+            end
+            abort "Provider API keys must not be exposed at job scope" if execute.fetch("env", {}).key?("ANTHROPIC_API_KEY") || execute.fetch("env", {}).key?("OPENAI_API_KEY")
+          '
       - name: Validate GitHub write adapter safety boundaries
         run: |
           ruby -e '
