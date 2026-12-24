@@ -372,3 +372,14 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - Run #51652353154 — Extension quality and package: sucesso.
 - Run #51652353164 — Claude API validation: sucesso nos testes unitários do cliente Claude; job de smoke test real ficou `skipped`. Nenhuma credencial Anthropic foi usada.
 - PR #6 permanece draft/open/mergeable. Esses checks cobrem a branch de segurança do site oficial, não integração Supabase nem homologação ponta a ponta.
+
+
+## Hardening da integração Skyscanner — 24/12/2026
+
+- PR #32 (`feat/skyscanner-live-validation`) foi atualizada e permanece draft/open, base na PR #31, com `mergeable=false` enquanto a cadeia não for integrada/rebaseada.
+- Actions externas nos cinco workflows da branch foram fixadas em SHA oficial imutável; todos os checkouts desativam persistência de credenciais.
+- `.github/workflows/agent-validation.yml` verifica estáticamente todos os hashes de Action, `persist-credentials: false`, branch `main`, ambas as aprovações e escopo restrito de `SKYSCANNER_API_KEY`.
+- `.github/workflows/skyscanner-live-validation.yml` continua exigindo `live_smoke_test` e `approve_external_connectors`, ambos false por padrão; a chave é injetada somente no passo que realiza uma busca e um refresh. Não há criação de reserva ou captura de pagamento.
+- `agent-runtime/src/skyscanner-flights-adapter.mjs` passou a impor timeout HTTP de 30 segundos por padrão, configurável entre 1–120 s, combinado com cancelamento do chamador. Testes de regressão foram escritos, sem execução.
+- `SKYSCANNER-ONBOARDING.md` documenta a nova proteção e limitações. Nenhuma credencial, aprovação comercial ou chamada real foi usada.
+- Head atual PR #32: `1d39c68dbbde566c80641f872e561295be1293ce`. Nenhuma integração foi feita.
