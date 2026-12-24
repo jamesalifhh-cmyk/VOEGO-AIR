@@ -13,7 +13,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - A auditoria read-only foi ampliada para confirmar colunas, constraints, índices, triggers, políticas RLS e grants das cinco tabelas públicas.
 - O arquivo `supabase/SCHEMA-REFERENCE.md` registra o estado observado, contagens, políticas, limites de Auth e as nove versões remotas de migrations.
 - A organização Supabase está no plano **Free**. A documentação oficial informa que Leaked Password Protection exige Pro ou superior; o alerta de segurança permanece pendente e não foi alterado.
-- Os corpos SQL originais das nove migrations não foram retornados pelas ferramentas. Nenhum SQL foi inventado nem aplicado. A fase 1 continua parcial até existir uma baseline reproduzível e ambientes homologados.
+- Os corpos SQL originais das nove migrations não foram retornados pelas ferramentas. Foi criado `supabase/SCHEMA-SNAPSHOT.sql`, um snapshot DDL derivado do catálogo vivo, e ampliada a documentação de `supabase/SCHEMA-REFERENCE.md`. O snapshot não é apresentado como histórico original nem foi aplicado; sua restauração e comparação em homologação permanecem para a etapa de integração/testes finais.
 
 ## Fases
 
@@ -22,7 +22,7 @@ Este arquivo é a referência contínua das 12 fases. Uma fase só é marcada co
 - [ ] Contratos entre site, Agent, serviços e dados homologados.
 - [ ] Ambientes de desenvolvimento, homologação e produção comprovados.
 
-**Estado:** parcial. Há runtime e contratos em branches. O projeto Supabase está ativo (`ACTIVE_HEALTHY`) e possui esquema CMS com cinco tabelas públicas protegidas por RLS; porém, as nove migrações aplicadas no banco ainda não estão versionadas no repositório e os ambientes não foram comprovados.
+**Estado:** parcial. Há runtime e contratos em branches. O projeto Supabase está ativo (`ACTIVE_HEALTHY`) e possui esquema CMS com cinco tabelas públicas protegidas por RLS. O snapshot DDL e o inventário de policies/grants agora estão versionados em branch; as nove migrations históricas continuam sem seus corpos SQL originais, e o snapshot ainda não foi restaurado/comparado em homologação. Os ambientes também não foram comprovados.
 
 ### 2. Redesign VOEGO AIR 2.0
 - [ ] Redesign integrado na branch principal.
@@ -142,7 +142,7 @@ A documentação de seleção de fornecedor e PSP está em `agent-runtime/RESERV
 - Tabelas públicas verificadas: `destinations` (4 registros), `articles` (3), `offers` (0), `newsletter_subscribers` (0) e `site_settings` (3). RLS está habilitado em todas.
 - Políticas verificadas: visitantes leem apenas destinos/artigos/ofertas publicados; configurações públicas limitadas às chaves `brand`, `contact` e `seo`; administradores precisam de `app_metadata.role=admin` e `aal2` para escrita; newsletter permite inserção com consentimento e não concede leitura pública.
 - Grants conferidos: `anon` e `authenticated` possuem `INSERT` na newsletter, restrito pela policy a `consent IS TRUE`; nenhum dos dois possui `SELECT` público nessa tabela. Privilégios de escrita de conteúdo exigem autenticação e passam pelas políticas RLS.
-- Migrações registradas no projeto remoto: 9. O repositório agora contém `supabase/SCHEMA-REFERENCE.md`, uma fotografia somente leitura do schema, políticas, grants, constraints, índices e triggers. Os corpos SQL das nove migrations continuam ausentes; não há ainda histórico SQL replayável/versionado e não foi feita alteração de esquema ou de dados.
+- Migrações registradas no projeto remoto: 9. O repositório contém `supabase/SCHEMA-REFERENCE.md` e `supabase/SCHEMA-SNAPSHOT.sql`, com a fotografia do schema, constraints, índices, triggers, 17 policies, grants e ACL da função. O snapshot foi derivado de consultas read-only; não reconstrói os nove arquivos históricos, não inclui dados e ainda precisa de restauração/comparação em ambiente temporário. Nenhuma alteração de esquema ou de dados foi aplicada ao projeto remoto.
 - Edge Functions: nenhuma implantada.
 - Advisors: nenhum alerta de performance ou saúde; um alerta de segurança permanece — proteção contra senhas vazadas desativada. A correção depende de configuração de Auth no painel, não disponível pelas ferramentas conectadas nesta sessão.
 - Documentação consultada: changelog oficial até 23/12/2026 e guia atual de RLS. Não foi identificada mudança recente que invalide as políticas auditadas.
@@ -292,3 +292,16 @@ Não publicar percentual global baseado apenas em arquivos criados ou testes iso
 - PRs #48 e #49 estão em draft e não foram mescladas. PR #48 reporta mergeable; PR #49 reporta `mergeable=false` depois de a branch-base avançar, e a atualização da branch está reservada para a fase de integração. A consulta de workflows não encontrou runs associados aos heads atuais #48 e #49; os testes desta etapa não foram executados.
 - A fase 11 permanece pendente e não deve ser marcada como concluída.
 - A Leaked Password Protection segue bloqueada pelo plano Free da organização Supabase; a documentação atual consultada informa requisito Pro ou superior. Nenhuma alteração de plano ou configuração foi realizada.
+
+
+## Retomada de execução — auditoria e preparação de schema — 24/12/2026
+
+- Reconsulta ao GitHub confirmou o estado atual do repositório legado: PR #40 (head `61acc53c4cb10ca633f7789133aae8590c8125aa`), #41 (head `2d87e1f8f93da448cf7c9e2359c593fe6d0b05ba`) e #42 (branch do checklist) continuam abertas, draft e sem merge.
+- PR #48 continua aberta/draft/mergeable, head `9f1b9bead94a06e0f57e3a51449f3438560f63c8`; PR #49 continua aberta/draft, head `e14cd4c4526deba71d4879a9add1d4a7b83e5c23`, com `mergeable=false` por divergência da branch-base. A atualização/rebase da branch faz parte da integração e não foi executada.
+- Consulta read-only atual confirmou cinco tabelas, 17 policies, 25 constraints de negócio/PK/UNIQUE (sem contar os NOT NULL internos), 13 índices, quatro triggers, a função `public.set_updated_at()`, grants por role e nove migrations remotas.
+- Novo artefato `supabase/SCHEMA-SNAPSHOT.sql`: DDL do schema público observado, com tabelas, constraints, índices normalizados, função, triggers, RLS, policies e grants. O artefato é um snapshot de catálogo, não migração histórica nem backup de dados; sua aplicação foi deliberadamente evitada.
+- `supabase/SCHEMA-REFERENCE.md` agora contém expressões RLS detalhadas, matriz de grants e limitações do snapshot.
+- O Advisor de segurança foi consultado novamente e ainda reporta somente o aviso `auth_leaked_password_protection` nesta categoria. A documentação oficial atual confirma que a proteção contra senhas vazadas requer Pro ou superior: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection. A organização está no Free; upgrade/habilitação depende de autorização de custo e não foi feito.
+- A documentação oficial confirma que redirects precisam estar em Auth > URL Configuration: https://supabase.com/docs/guides/auth/redirect-urls. O allowlist do projeto não é exposto pelas ferramentas conectadas; o valor pretendido continua `https://voego-air.github.io/admin.html`, mas não está confirmado no Dashboard.
+- Os testes finais, a restauração do snapshot em ambiente temporário, testes integrados, rebase/merge das PRs dependentes e homologação ponta a ponta continuam deliberadamente reservados para a etapa posterior.
+- Nenhuma alteração foi feita na branch `main`, em produção, nas configurações de Auth, no plano Supabase, ou em fornecedores externos.
