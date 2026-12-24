@@ -151,7 +151,7 @@ The tool is exposed only to Marketing and Research and only when the separate ex
 
 ### Google Ads reporting adapter (implemented, read-only, disabled by default)
 
-\`src/google-ads-adapter.mjs\` uses the Google Ads REST \`GoogleAdsService.Search\` endpoint with fixed GAQL reporting queries. It obtains a short-lived OAuth access token by exchanging a server-side refresh token, reads customer currency and timezone, and fetches campaign-level impressions, clicks, cost, conversions and conversion value. It converts \`cost_micros\` into the account currency's major unit, preserves reporting dates and timezone, normalizes each campaign through \`src/marketing-data.mjs\`, limits date windows to 90 days and campaign output to 500 rows, and marks capped results incomplete. It never sends a mutation request.
+\`src/google-ads-adapter.mjs\` uses the Google Ads REST \`GoogleAdsService.Search\` endpoint with fixed GAQL reporting queries. It obtains a short-lived OAuth access token by exchanging a server-side refresh token, reads customer currency and timezone, and fetches campaign-level impressions, clicks, cost, conversions and conversion value. It converts \`cost_micros\` into the account currency's major unit, preserves reporting dates and timezone, normalizes each campaign through \`src/marketing-data.mjs\`, limits date windows to 90 days and returns at most eight compact campaign rows per page to stay within the Agent's 4,000-character tool-result budget. It uses a numeric campaign-ID keyset cursor (`afterCampaignId` / `nextAfterCampaignId`) to fetch subsequent pages and marks incomplete pages explicitly. It never sends a mutation request.
 
 Required server-side settings:
 
