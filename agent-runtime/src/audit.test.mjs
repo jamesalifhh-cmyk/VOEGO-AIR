@@ -267,3 +267,58 @@ test("ledger retains interrupted runs that have a start event but no finish even
   assert.equal(summary.totalExecutions, 1);
   assert.deepEqual(summary.byStatus, { running: 1 });
 });
+
+
+test("journal reader validates bounded JSONL envelopes and recovery identifies unfinished runs", async () => {
+  const started = createAuditRecord({
+    result: { status: "running", department: "marketing" },
+    environment: { GITHUB_RUN_ID: "recovery-run", GITHUB_RUN_ATTEMPT: "1" },
+    startedAt: 1000, finishedAt: 1000,
+  });
+  const finished = createAuditRecord({
+    result: { status: "completed", department: "finance" },
+    environment: { GITHUB_RUN_ID: "recovery-run", GITHUB_RUN_ATTEMPT: "1" },
+    executionId: started.executionId,
+    startedAt: 1000, finishedAt: 2000,
+  });
+  const contents = [
+    JSON.stringify({ event: "started", recordedAt: "2026-12-23T10:00:00.000Z", record: started }),
+    JSON.stringify({ event: "finished", recordedAt: "2026-12-23T10:00:01.000Z", record: finished }),
+    JSON.stringify({ event: "started", recordedAt: "2026-12-23T10:02:00.000Z", record: createAuditRecord({
+      result: { status: "running", department: "engineering" },
+      environment: { GITHUB_RUN_ID: "recovery-run-2", GITHUB_RUN_ATTEMPT: "1" },
+      startedAt: 3000, finishedAt: 3000,
+    }) }),
+  ].join("\n");
+  const entries = await readExecutionJournal(".agent-history/recovery.jsonl", { read: async () => contents });
+  const recovery = classifyExecutionRecovery(entries);
+  assert.equal(recovery.totalExecutions, 2);
+  assert.equal(recovery.completedExecutions, 1);
+  assert.equal(recovery.interruptedExecutions, 1);
+  assert.equal(recovery.automaticReplay, false);
+  assert.equal(recovery.interrupted[0].status, "interrupted_needs_review");
+  assert.equal(recovery.interrupted[0].recoveryAction, "human_review_before_manual_rerun");
+  const report = formatExecutionRecoveryReport(recovery);
+  assert.match(report, /Automatic replay: disabled/);
+  assert.match(report, /recovery-run-2\.1/);
+  assert.doesNotMatch(report, /Task text|model output/);
+});
+
+test("journal reader rejects malformed JSON, unsupported events and oversized content", async () => {
+  await assert.rejects(readExecutionJournal("history.jsonl", { read: async () => "{bad}\n" }), /malformed JSON/);
+  await assert.rejects(readExecutionJournal("history.jsonl", { read: async () => JSON.stringify({
+    event: "deleted", recordedAt: "2026-12-23T10:00:00.000Z", record: {},
+  }) }), /invalid event envelope/);
+  await assert.rejects(readExecutionJournal("history.jsonl", { read: async () => "x".repeat(10_000_001) }), /10 MB/);
+});
+
+test("recovery report escapes untrusted identifiers by rejecting unsafe identifiers", () => {
+  const report = {
+    totalExecutions: 1,
+    interruptedExecutions: 1,
+    interrupted: [{ executionId: "| injected |", startedAt: "not a date", departments: ["marketing"] }],
+  };
+  const rendered = formatExecutionRecoveryReport(report);
+  assert.doesNotMatch(rendered, /\| injected \|/);
+  assert.match(rendered, /invalid-id/);
+});
