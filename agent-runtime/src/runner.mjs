@@ -93,6 +93,21 @@ export async function runTask({
   } else if (routing.department === "travel") {
     externalHandlers.travel_local = {
       travel_prepare_search: (input) => createTravelSearchRequest(input),
+      skyscanner_connector_status: () => {
+        const credentialConfigured = typeof environment.SKYSCANNER_API_KEY === "string" && environment.SKYSCANNER_API_KEY.trim().length > 0;
+        const connectorApprovalEnabled = environment.VOEGO_AGENT_ALLOW_EXTERNAL_CONNECTORS === "true";
+        return {
+          provider: "Skyscanner",
+          status: credentialConfigured && connectorApprovalEnabled ? "ready_for_operator_test"
+            : !connectorApprovalEnabled ? "connector_approval_required" : "credential_required",
+          credentialConfigured,
+          connectorApprovalEnabled,
+          providerAccessVerified: false,
+          liveSearchExecuted: false,
+          bookingEnabled: false,
+          paymentEnabled: false,
+        };
+      },
     };
   } else if (routing.department === "finance") {
     externalHandlers.marketing_local = {
