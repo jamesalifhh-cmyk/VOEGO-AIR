@@ -21,15 +21,20 @@ function extractUserContext(messages) {
 function redactCommonSensitiveData(value) {
   if (typeof value !== "string") return "";
   return value
-    .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, "[REDACTED_AUTH_TOKEN]")
-    .replace(/\bsk-[A-Za-z0-9_-]{16,}\b/g, "[REDACTED_API_KEY]")
-    .replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/gi, "[REDACTED_GITHUB_TOKEN]")
-    .replace(/\bgh[pousr]_[A-Za-z0-9]{20,}\b/gi, "[REDACTED_GITHUB_TOKEN]")
-    .replace(/\bAKIA[0-9A-Z]{16}\b/g, "[REDACTED_AWS_KEY]")
-    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[REDACTED_EMAIL]")
-    .replace(/\b\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2}\b/g, "[REDACTED_CPF]")
-    .replace(/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/g, "[REDACTED_CNPJ]")
-    .replace(/\b(?:\d[ -]?){13,19}\b/g, "[REDACTED_CARD]");
+    .replace(/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\\s\\S]*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g, "[REDACTED_PRIVATE_KEY]")
+    .replace(/\\bBearer\\s+[A-Za-z0-9._~+/-]+=*/gi, "[REDACTED_AUTH_TOKEN]")
+    .replace(/\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b/g, "[REDACTED_JWT]")
+    .replace(/\\bAIza[0-9A-Za-z_-]{20,}\\b/g, "[REDACTED_GOOGLE_API_KEY]")
+    .replace(/\\bxox[baprs]-[A-Za-z0-9-]{10,}\\b/g, "[REDACTED_SLACK_TOKEN]")
+    .replace(/\\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\\b/g, "[REDACTED_PAYMENT_SECRET]")
+    .replace(/\\bsk-[A-Za-z0-9_-]{16,}\\b/g, "[REDACTED_API_KEY]")
+    .replace(/\\bgithub_pat_[A-Za-z0-9_]{20,}\\b/gi, "[REDACTED_GITHUB_TOKEN]")
+    .replace(/\\bgh[pousr]_[A-Za-z0-9]{20,}\\b/gi, "[REDACTED_GITHUB_TOKEN]")
+    .replace(/\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b/g, "[REDACTED_AWS_KEY]")
+    .replace(/\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/gi, "[REDACTED_EMAIL]")
+    .replace(/\\b\\d{3}[.\\s]?\\d{3}[.\\s]?\\d{3}[-.\\s]?\\d{2}\\b/g, "[REDACTED_CPF]")
+    .replace(/\\b\\d{2}\\.\\d{3}\\.\\d{3}\\/\\d{4}-\\d{2}\\b/g, "[REDACTED_CNPJ]")
+    .replace(/\\b(?:\\d[ -]?){13,19}\\b/g, "[REDACTED_CARD]");
 }
 
 function hasToolCalls(response) {
