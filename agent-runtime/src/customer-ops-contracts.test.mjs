@@ -30,6 +30,14 @@ test("support replies are drafts and reject common sensitive identifiers", () =>
     subject: "Retorno",
     body: "Envie para cliente@example.com",
   }), /must not contain/);
+  assert.throws(() => createSupportReplyDraft({
+    caseReference: "12345678901",
+    category: "general",
+    priority: "normal",
+    language: "pt-BR",
+    subject: "Retorno",
+    body: "Mensagem sem identificadores.",
+  }), /opaque, non-personal/);
 });
 
 test("support draft rejects personal fields outside its allowlist", () => {
