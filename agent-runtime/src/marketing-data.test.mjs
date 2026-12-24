@@ -37,6 +37,8 @@ test("rejects unsupported providers, unknown fields and malformed identifiers", 
 
 test("rejects invalid date ranges, timezone, currency and metric values", () => {
   assert.throws(() => normalizeCampaignSnapshot(snapshot({ periodStart: "2026-12-08", periodEnd: "2026-12-01" })), /must not be after/);
+  assert.throws(() => normalizeCampaignSnapshot(snapshot({ periodStart: "2026-02-30" })), /real calendar date/);
+  assert.throws(() => normalizeCampaignSnapshot(snapshot({ retrievedAt: "2026-02-30T12:00:00Z" })), /real calendar date/);
   assert.throws(() => normalizeCampaignSnapshot(snapshot({ accountTimezone: "Mars/Olympus" })), /valid IANA timezone/);
   assert.throws(() => normalizeCampaignSnapshot(snapshot({ currency: "brl" })), /three-letter uppercase/);
   assert.throws(() => normalizeCampaignSnapshot(snapshot({ metrics: { spend: -1 } })), /non-negative/);
