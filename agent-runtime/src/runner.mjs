@@ -50,6 +50,7 @@ export async function runTask({
   const externalHandlers = {};
   if (routing.department === "marketing") {
     externalHandlers.marketing_local = {
+      marketing_calculate_metrics: (input) => calculateMarketingMetrics(input),
       marketing_create_campaign_blueprint: (input) => createMarketingCampaignBlueprint(input),
       marketing_create_creative_brief_batch: (input) => {
         const batch = createCreativeBriefBatch(input);
