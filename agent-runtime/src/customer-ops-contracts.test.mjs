@@ -69,6 +69,32 @@ test("marketing draft requires affiliate disclosure and never publishes", () => 
   assert.throws(() => createMarketingDraft({ ...input, destinationUrl: "javascript:alert(1)" }), /HTTPS/);
 });
 
+test("marketing and operations drafts reject common personal and payment patterns", () => {
+  const marketing = {
+    campaignName: "Campanha",
+    channel: "website",
+    objective: "Apresentar conteúdo público.",
+    content: "Conheça nossos destinos.",
+    isAffiliate: false,
+  };
+  assert.throws(
+    () => createMarketingDraft({ ...marketing, content: "Contato cliente@example.com" }),
+    /must not contain common/,
+  );
+  assert.throws(
+    () => createOperationsChangePlan({
+      title: "Plano operacional",
+      objective: "Executar mudança segura.",
+      riskLevel: "low",
+      ownerRole: "operations",
+      preconditions: ["Backup"],
+      steps: ["Contatar admin@example.com"],
+      rollbackSteps: ["Restaurar"],
+    }),
+    /must not contain common/,
+  );
+});
+
 test("operations plans require prerequisites, implementation and rollback steps", () => {
   const plan = createOperationsChangePlan({
     title: "Atualizar configuração de serviço",
