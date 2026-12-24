@@ -19,6 +19,7 @@ import { createGoogleAdsHandlersFromEnvironment } from "./google-ads-adapter.mjs
 import { buildMarketingPerformanceReportFromReports, evaluateCampaignOptimization } from "./marketing-data.mjs";
 import { buildRevenueReconciliation } from "./marketing-reconciliation.mjs";
 import { createServiceCasePlan } from "./service-case-routing.mjs";
+import { createTravelSearchRequest } from "./travel-search.mjs";
 
 const SYSTEM_PROMPT = [
   "Você é o Agent interno da VOEGO AIR.",
@@ -87,6 +88,10 @@ export async function runTask({
           publicationAuthorized: false,
         };
       },
+    };
+  } else if (routing.department === "travel") {
+    externalHandlers.travel_local = {
+      travel_prepare_search: (input) => createTravelSearchRequest(input),
     };
   } else if (routing.department === "finance") {
     externalHandlers.marketing_local = {
