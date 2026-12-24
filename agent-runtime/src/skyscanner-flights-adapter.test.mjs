@@ -286,3 +286,62 @@ test("bounds leg and segment reference processing before resolving provider data
   assert.equal(details.legs.length, 4);
   assert.equal(details.legs[0].segments.length, 10);
 });
+
+
+
+test("bounds provider HTTP requests with a timeout", async () => {
+  let requestSignal;
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    timeoutMs: 1_000,
+    fetchImpl: async (_url, options) => {
+      requestSignal = options.signal;
+      return new Promise((_resolve, reject) => {
+        options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
+      });
+    },
+  });
+  await assert.rejects(client.createSearch(query), (error) => error?.name === "TimeoutError");
+  assert.equal(requestSignal.aborted, true);
+});
+
+test("combines caller cancellation with the provider request timeout", async () => {
+  const controller = new AbortController();
+  let requestSignal;
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    timeoutMs: 5_000,
+    fetchImpl: async (_url, options) => {
+      requestSignal = options.signal;
+      return new Promise((_resolve, reject) => {
+        options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
+      });
+    },
+  });
+  const pending = client.createSearch(query, { signal: controller.signal });
+  controller.abort();
+  await assert.rejects(pending, (error) => error?.name === "AbortError");
+  assert.equal(requestSignal.aborted, true);
+});
+
+test("rejects invalid timeout settings", () => {
+  assert.throws(() => createSkyscannerFlightsClient({ apiKey: "test-key", timeoutMs: 999 }), /timeoutMs/);
+  assert.throws(() => createSkyscannerFlightsClient({ apiKey: "test-key", timeoutMs: 120_001 }), /timeoutMs/);
+});
+
+test("does not return supplier links with credentials, local hosts or non-HTTPS schemes", async () => {
+  const unsafePayload = payload();
+  unsafePayload.content.results.itineraries.itinerary1.pricingOptions = [
+    { price: { amount: "100.00" }, items: [{ deepLink: "https://user:pass@provider.example/checkout" }] },
+    { price: { amount: "110.00" }, items: [{ deepLink: "http://provider.example/checkout" }] },
+    { price: { amount: "120.00" }, items: [{ deepLink: "https://localhost/checkout" }] },
+    { price: { amount: "130.00" }, items: [{ deepLink: "https://192.168.1.10/checkout" }] },
+  ];
+  const client = createSkyscannerFlightsClient({
+    apiKey: "test-key",
+    fetchImpl: async () => response(unsafePayload),
+  });
+  const result = await client.createSearch(query);
+  assert.equal(result.snapshot.items.length, 0);
+});
+
